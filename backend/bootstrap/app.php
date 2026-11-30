@@ -3,6 +3,7 @@
 use App\Exceptions\AppException;
 use App\Http\Middleware\EnsureJsonResponse;
 use App\Http\Middleware\IdentifyTenant;
+use App\Http\Middleware\RejectInvalidUtf8;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
@@ -36,6 +37,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // El taller se identifica por el host y se prepara (su base y su configuración) antes de autenticar (reglas 6.34).
         $middleware->api(prepend: [IdentifyTenant::class]);
+
+        // Un texto que no es UTF-8 se rechaza con 422 (deuda #27). Va después de SubstituteBindings, y la prioridad de
+        // Laravel pone la autenticación antes que esa: sin token sigue siendo 401 (InvalidUtf8Test).
+        $middleware->api(append: [RejectInvalidUtf8::class]);
 
         $middleware->alias([
             'role' => RoleMiddleware::class,

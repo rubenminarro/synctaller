@@ -1088,6 +1088,21 @@ ni código HTTP nuevo, y la respuesta de `POST receptions/{reception}/photos` no
 | Fotos ya afectadas | No se corrigen: los datos de desarrollo son descartables y no hay instalación en producción |
 | Tests | En `ReceptionTest` (2): si la respuesta falla después de guardar (la URL de la foto, con el generador de URLs envuelto), las dos fotos conservan su archivo; si falla el guardado de la segunda foto, no queda ninguna fila ni ningún archivo de la subida. El primero falla con el código anterior y el segundo se comprobó quitando el borrado de archivos del `catch` |
 
+### 2.108 Deuda #27: un texto que no es UTF-8 se rechaza con 422 (2026-11-30)
+
+Decisión del usuario: corregir la deuda #27 rechazando el texto (no normalizándolo), en toda la API y con el
+`error_code` existente. Sin migraciones ni cambios en el frontend; ninguna ruta, permiso ni `error_code` nuevo.
+
+| Tema | Decisión |
+|---|---|
+| Problema | La regla `string` no comprueba la codificación. Una descripción de foto en Latin-1 se guardaba y después cada respuesta que la incluía fallaba al codificar el JSON (`500`) |
+| Alcance | Toda la API, con un middleware (`App\Http\Middleware\RejectInvalidUtf8`) agregado al final del grupo `api`. La validación está repartida en 118 Form Requests (y una validación dentro de `ClientController`): una regla por campo obligaba a tocarlos todos y no cubría los campos futuros. Revisa todos los textos de `input()` (body de formulario o JSON y query), también los anidados y las claves. Los archivos no se revisan |
+| Respuesta | `422 VALIDATION_ERROR` con el formato existente: `errors.<campo>` (en notación con puntos, como `photos.0.description`) = "El campo contiene caracteres no válidos.". Si la clave tampoco es UTF-8, se informa con sus bytes inválidos reemplazados por `?`, para que la respuesta siga siendo JSON válido |
+| Orden | Va después de `SubstituteBindings` en el grupo `api`, y la prioridad de middlewares de Laravel pone la autenticación antes que esa: un request sin token sigue respondiendo `401`. A un usuario sin permiso, en cambio, el texto mal codificado le responde `422` antes del `403` del permiso (el permiso es middleware del controller); no expone datos. Las rutas públicas (login) también rechazan |
+| Body JSON | Un body JSON con bytes inválidos no llega a decodificarse (Laravel lo toma vacío), así que no puede guardar texto mal codificado; queda como estaba |
+| Datos ya guardados | No se corrigen: los datos de desarrollo son descartables y no hay instalación en producción |
+| Tests | `tests/Feature/Http/InvalidUtf8Test` (7, con los helpers de `ReceptionTestCase`): alta y edición de fotos (no guarda nada y conserva el valor anterior), query, clave inválida, `401` sin token, ruta pública y body JSON (no se decodifica ni guarda). Sin el middleware fallan 5; los del `401` y el body JSON pasan igual, porque protegen el orden y un comportamiento que ya existía |
+
 ---
 
 ## 3. Frontend
