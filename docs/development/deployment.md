@@ -9,7 +9,7 @@ alta en producción, no la migración de una instalación existente.
 | Tema | Decisión |
 |---|---|
 | Servidor | Un VPS Linux con acceso root: Nginx, PHP-FPM 8.3, MySQL 8 (zona horaria `-03:00`), Supervisor para `queue:work` y cron para `schedule:run`. Un hosting compartido no cumple los requisitos de abajo |
-| Dominios | Un subdominio por taller, `{taller}.<dominio>`, guardado en `tenants.domain`. DNS comodín `*.<dominio>` y certificado comodín de Let's Encrypt, que exige el desafío DNS-01: el DNS debe tener API |
+| Dominios | Un subdominio por taller, `{taller}.<dominio>`, guardado en `tenants.domain`. DNS comodín `*.<dominio>` y certificado comodín de Let's Encrypt, que exige el desafío DNS-01: el DNS debe tener API. `TENANT_BASE_DOMAIN=<dominio>` en el `.env`: `tenants:create` solo acepta un subdominio de un nivel de ese dominio y rechaza los reservados (`multitenancy.reserved_subdomains`; deuda #28, historial 2.110) |
 | SPA y API | En el mismo host. Nginx sirve la build de la SPA en `/` (con vuelta a `index.html` para las rutas del cliente) pasa `/api` a Laravel por PHP-FPM y sirve `/storage` desde `backend/public/storage` (el enlace de `storage:link`). Una sola build para todos los talleres, compilada con `VITE_API_URL=/api` |
 | CORS | No interviene en producción: la SPA y la API comparten origen. `FRONTEND_URL` y `SANCTUM_STATEFUL_DOMAINS` quedan solo para desarrollo (la autenticación es por token Bearer) |
 | Proxies de confianza | No hay: Nginx y PHP-FPM están en el mismo servidor y Laravel lee el `Host` directo. Si se agrega un CDN o un balanceador, configurar los proxies de confianza en ese momento |
@@ -57,7 +57,8 @@ alta en producción, no la migración de una instalación existente.
 
 * Tarea P8: fotos y firmas en almacenamiento privado (deuda #15). Hecha el 2026-11-27 (2.106). Como no hay ningún taller
   en uso, T6 no tiene archivos que pasar; `tenants:privatize-files` queda para una instalación anterior a P8.
-* Validar el subdominio en `tenants:create` (deuda #28).
+* Validar el subdominio en `tenants:create` (deuda #28). Hecho el 2026-11-30 (2.110): en producción, `TENANT_BASE_DOMAIN`
+  es el dominio de V9b; sin él, `tenants:create` rechaza el alta.
 * Decidir sobre el antivirus de archivos subidos (deuda #16).
 * Límite de intentos en el login, hoy inexistente (historial 2.80).
 * Revisar la licencia de ApexCharts (historial 2.77).

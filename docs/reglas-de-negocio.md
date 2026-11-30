@@ -978,7 +978,11 @@ migración central `2026_11_26_000001` (2.96). Las bases de taller no tienen esa
   (MySQL: solo `[a-z0-9_]`, hasta 64; SQLite: una ruta `.sqlite`), la migra, siembra roles y permisos, crea el
   administrador inicial con una contraseña aleatoria que se muestra una sola vez, guarda en `system_settings` el nombre
   comercial, la razón social y el RUC, y vacíos los demás datos de la empresa, comprueba el taller y lo pasa a `active`.
-  Nunca se hace sobre una base con tablas, salvo la del mismo taller en alta. Mientras está en `provisioning` el taller
+  El dominio tiene que ser `{subdominio}.{TENANT_BASE_DOMAIN}` (`multitenancy.base_domain`), de un solo nivel: el
+  subdominio, con letras minúsculas, números y guiones, sin guion en los bordes, hasta 63 caracteres y fuera de
+  `multitenancy.reserved_subdomains` (`www`, `api`, `admin` y otros). Sin dominio del sistema configurado, el alta se
+  rechaza; un alta en `provisioning` se retoma con su dominio aunque no cumpla la regla (deuda #28, historial 2.110).
+  `tenants:register` no aplica esta regla. Nunca se hace sobre una base con tablas, salvo la del mismo taller en alta. Mientras está en `provisioning` el taller
   responde `404 TENANT_NOT_FOUND` y no se migra ni recibe recordatorios. Si falla, queda en `provisioning` con el error en
   `tenants.provisioning_error` y en el log; se retoma con el mismo dominio y la misma base (el administrador ya creado
   conserva su contraseña) o se descarta con `php artisan tenants:discard {id} [--force]`, que borra la base y la fila
