@@ -1103,6 +1103,24 @@ Decisión del usuario: corregir la deuda #27 rechazando el texto (no normalizán
 | Datos ya guardados | No se corrigen: los datos de desarrollo son descartables y no hay instalación en producción |
 | Tests | `tests/Feature/Http/InvalidUtf8Test` (7, con los helpers de `ReceptionTestCase`): alta y edición de fotos (no guarda nada y conserva el valor anterior), query, clave inválida, `401` sin token, ruta pública y body JSON (no se decodifica ni guarda). Sin el middleware fallan 5; los del `401` y el body JSON pasan igual, porque protegen el orden y un comportamiento que ya existía |
 
+### 2.109 V9a: arquitectura de producción, deuda #22 y T6 como primera alta (2026-11-30)
+
+Decisión del usuario: V9 se divide en dos. V9a (esta sección) fija la arquitectura sin elegir proveedor; V9b (proveedor y
+plan del VPS, proveedor de DNS y destino de los respaldos) se decide antes de publicar T6. Solo documentación: sin cambios
+de código, rutas, permisos ni `error_code`. El detalle operativo está en [`deployment.md`](../development/deployment.md),
+"Arquitectura".
+
+| Tema | Decisión |
+|---|---|
+| Taller en uso | No hay ninguno, ni en producción ni en otro servidor. La base `synctaller` es de desarrollo y sus datos son descartables |
+| T6 | Pasa de "migrar la instalación actual" a "**primera alta en producción**": desplegar según `deployment.md` y dar de alta el taller con `tenants:create`. §3.10 de la especificación (registrar el taller #1 con la base actual) y el paso de archivos con `tenants:privatize-files` quedan sin uso en T6; los comandos se conservan. La especificación no se reescribe |
+| Servidor | Un VPS Linux con acceso root: Nginx, PHP-FPM 8.3, MySQL 8 (zona `-03:00`), Supervisor para `queue:work` y cron para `schedule:run`. Un hosting compartido no da el worker permanente, el permiso `CREATE`/`DROP` de `tenants:create` ni la configuración de Nginx |
+| Dominios | Un subdominio por taller (`{taller}.<dominio>`), con DNS comodín y certificado comodín de Let's Encrypt (desafío DNS-01). No hay dominios propios por taller |
+| Deuda #22 | Resuelta sin código: la SPA y la API van en el mismo host, Nginx sirve la build en `/` y pasa `/api` a Laravel. Una sola build, con `VITE_API_URL=/api` (Axios acepta la ruta relativa; `src/services/api.ts` es el único uso). Sin CORS en producción (mismo origen) ni proxies de confianza (Nginx y PHP-FPM en el mismo servidor); si se agrega un CDN o un balanceador, se configuran entonces. `FRONTEND_URL` y `SANCTUM_STATEFUL_DOMAINS` quedan para desarrollo: la autenticación es por token Bearer, sin cookies. `APP_URL` es `https://<dominio>`, porque `TenantStorage` toma de ahí el esquema y el puerto |
+| Archivos públicos | Se quita el requisito de 2.98 de que Nginx sirva `/storage/tenants/{id}` solo en el host de su taller: obligaba a mantener una tabla de host a id. Desde P8 (2.106) en `public` solo queda el branding, que no es sensible, y se acepta que se pueda pedir desde otro subdominio |
+| Validación del subdominio | `tenants:create` no exige el dominio del sistema ni reserva subdominios (`www`, `api`, `admin`). Queda como deuda #28, antes del primer taller comercial |
+| Respaldos | Diario, de cada base de taller y de la central, con sus carpetas de storage; retención de 30 días, fuera del servidor. El destino, en V9b |
+
 ---
 
 ## 3. Frontend
