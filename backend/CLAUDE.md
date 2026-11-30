@@ -140,6 +140,8 @@ Controller (HasMiddleware) → Form Request → Service → Model/Eloquent → A
   propio `status` y `error_code` (entre ellas `TenantException`: `TENANT_NOT_FOUND` 404, `TENANT_SUSPENDED` 403,
   `TENANT_MAINTENANCE` y `TENANT_UNAVAILABLE` 503, antes de autenticar; reglas 6.34). Solo si el request espera JSON: el middleware global `EnsureJsonResponse` fija
   `Accept: application/json` en toda ruta `api/*` (también 404/405), así que la API nunca responde HTML.
+* Todo texto del query o del body que no sea UTF-8 responde `422 VALIDATION_ERROR` antes de llegar al controller
+  (middleware `RejectInvalidUtf8` del grupo `api`, deuda #27, historial 2.108). La regla `string` no comprueba la codificación.
 * Excepciones de dominio: `BudgetException`, `WorkOrderException`, `WorkOrderPartException`, `PartException`,
   `SupplierException`, `InventoryException`, `ServiceException`, `InvoiceException`, `PaymentException`,
   `VehicleDeliveryException`, `MaintenanceException`, `ReceptionException`, `PurchaseException`,
