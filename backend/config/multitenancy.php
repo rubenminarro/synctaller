@@ -33,6 +33,20 @@ return [
     ],
 
     /*
+     * Dominio del sistema (deuda #28; V9a, historial 2.109): cada taller es `{subdominio}.{base_domain}`, de un solo
+     * nivel, como lo cubren el DNS y el certificado comodín. Sin él, `tenants:create` rechaza el alta. En desarrollo y
+     * en los tests es `localhost`. `tenants:register` no lo exige: es el camino de una instalación existente (§3.10).
+     */
+    'base_domain' => env('TENANT_BASE_DOMAIN'),
+
+    // Subdominios que no se dan a un taller: los de la plataforma y los de servicios habituales del dominio.
+    'reserved_subdomains' => [
+        'www', 'api', 'admin', 'app', 'mail', 'smtp', 'imap', 'pop', 'ftp', 'ns1', 'ns2', 'cdn', 'static', 'assets',
+        'status', 'soporte', 'support', 'ayuda', 'help', 'blog', 'docs', 'panel', 'dashboard', 'billing', 'test', 'demo',
+        'dev', 'staging',
+    ],
+
+    /*
      * Tareas al activar un taller, en este orden: la base, la conexión por defecto (historial 2.93), después la cache,
      * los discos del taller (T4, historial 2.98) y por último los permisos, que releen la cache ya con el prefijo del
      * taller y vacían los que tenían en memoria.

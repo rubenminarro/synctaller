@@ -27,6 +27,7 @@ en uso que migrar.
 | Restauración y runbooks (T5, paso 5) | [historial](../decisions/historial.md), sección 2.105; [reglas de negocio](../reglas-de-negocio.md), 6.34 |
 | T4 | [historial](../decisions/historial.md), sección 2.98; [reglas de negocio](../reglas-de-negocio.md), 6.24 y 6.34 |
 | Arquitectura de producción (V9a) y T6 | [historial](../decisions/historial.md), sección 2.109; [despliegue](../development/deployment.md), "Arquitectura" |
+| Validación del subdominio en el alta (deuda #28) | [historial](../decisions/historial.md), sección 2.110; [reglas de negocio](../reglas-de-negocio.md), 6.34 |
 
 ## Estado por entrega
 

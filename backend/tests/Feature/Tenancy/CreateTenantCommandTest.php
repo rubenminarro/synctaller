@@ -248,6 +248,92 @@ class CreateTenantCommandTest extends TestCase
         $this->assertSame(0, Tenant::where('name', 'Taller Nuevo')->count());
     }
 
+    /**
+     * Deuda #28: el dominio es un subdominio de un solo nivel del dominio del sistema (`TENANT_BASE_DOMAIN`, `localhost`
+     * en los tests), con forma de etiqueta de DNS y no reservado.
+     */
+    public function test_the_domain_must_be_a_single_level_subdomain_of_the_base_domain(): void
+    {
+        $rejected = [
+            'nuevo.example.com' => 'El dominio debe ser un subdominio de un solo nivel de localhost, como taller.localhost.',
+            'localhost' => 'El dominio debe ser un subdominio de un solo nivel de localhost, como taller.localhost.',
+            '.localhost' => 'El dominio debe ser un subdominio de un solo nivel de localhost, como taller.localhost.',
+            'a.nuevo.localhost' => 'El dominio debe ser un subdominio de un solo nivel de localhost, como taller.localhost.',
+            'nuevolocalhost' => 'El dominio debe ser un subdominio de un solo nivel de localhost, como taller.localhost.',
+            '-nuevo.localhost' => 'El subdominio solo puede tener letras minúsculas, números y guiones, sin guion al principio ni al final, y hasta 63 caracteres.',
+            'nuevo-.localhost' => 'El subdominio solo puede tener letras minúsculas, números y guiones, sin guion al principio ni al final, y hasta 63 caracteres.',
+            str_repeat('a', 64).'.localhost' => 'El subdominio solo puede tener letras minúsculas, números y guiones, sin guion al principio ni al final, y hasta 63 caracteres.',
+            'WWW.localhost' => 'El subdominio www está reservado.',
+            'api.localhost' => 'El subdominio api está reservado.',
+            'admin.localhost' => 'El subdominio admin está reservado.',
+        ];
+
+        foreach ($rejected as $domain => $message) {
+            $this->artisan('tenants:create', array_merge($this->arguments($this->databasePath('nuevo')), ['domain' => $domain]))
+                ->expectsOutput($message)
+                ->assertFailed();
+        }
+
+        $this->assertSame(0, Tenant::where('name', 'Taller Nuevo')->count());
+        $this->assertFileDoesNotExist($this->files[0]);
+
+        // Con guion en el medio y 63 caracteres, el límite de una etiqueta de DNS.
+        $domain = 'taller-'.str_repeat('a', 56).'.localhost';
+        $this->artisan('tenants:create', array_merge($this->arguments($this->databasePath('largo')), ['domain' => $domain]))
+            ->assertSuccessful();
+
+        $this->assertSame(TenantStatus::ACTIVE, Tenant::where('domain', $domain)->sole()->status);
+    }
+
+    public function test_the_base_domain_and_reserved_subdomains_come_from_the_configuration(): void
+    {
+        config(['multitenancy.base_domain' => 'SyncTaller.com.py.', 'multitenancy.reserved_subdomains' => ['Ventas']]);
+
+        $this->artisan('tenants:create', $this->arguments($this->databasePath('nuevo')))
+            ->expectsOutput('El dominio debe ser un subdominio de un solo nivel de synctaller.com.py, como taller.synctaller.com.py.')
+            ->assertFailed();
+
+        $this->artisan('tenants:create', array_merge($this->arguments($this->databasePath('nuevo')), ['domain' => 'ventas.synctaller.com.py']))
+            ->expectsOutput('El subdominio ventas está reservado.')
+            ->assertFailed();
+
+        $this->artisan('tenants:create', array_merge($this->arguments($this->databasePath('nuevo')), ['domain' => 'www.synctaller.com.py']))
+            ->assertSuccessful();
+
+        $this->assertSame(TenantStatus::ACTIVE, Tenant::where('domain', 'www.synctaller.com.py')->sole()->status);
+    }
+
+    public function test_it_refuses_every_domain_without_a_base_domain(): void
+    {
+        foreach ([null, '', ' . '] as $base) {
+            config(['multitenancy.base_domain' => $base]);
+
+            $this->artisan('tenants:create', $this->arguments($this->databasePath('nuevo')))
+                ->expectsOutput('Falta el dominio del sistema (TENANT_BASE_DOMAIN): el alta no se hace sin él.')
+                ->assertFailed();
+        }
+
+        $this->assertFalse(Tenant::where('domain', 'nuevo.localhost')->exists());
+        $this->assertFileDoesNotExist($this->files[0]);
+    }
+
+    public function test_a_pending_provisioning_resumes_with_its_domain_even_outside_the_base_domain(): void
+    {
+        $database = $this->databasePath('retomado');
+        $pending = Tenant::create([
+            'name' => 'Pendiente',
+            'domain' => 'retomado.example.com',
+            'database' => $database,
+            'status' => TenantStatus::PROVISIONING,
+        ]);
+
+        $this->artisan('tenants:create', array_merge($this->arguments($database, 'retomado'), ['domain' => 'retomado.example.com']))
+            ->expectsOutput("Taller #{$pending->id}: se retoma el alta.")
+            ->assertSuccessful();
+
+        $this->assertSame(TenantStatus::ACTIVE, $pending->fresh()->status);
+    }
+
     public function test_mysql_database_names_only_allow_lowercase_digits_and_underscore(): void
     {
         config(['database.connections.'.config('multitenancy.tenant_database_connection_name').'.driver' => 'mysql']);

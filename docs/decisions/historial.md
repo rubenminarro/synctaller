@@ -1121,6 +1121,23 @@ de código, rutas, permisos ni `error_code`. El detalle operativo está en [`dep
 | Validación del subdominio | `tenants:create` no exige el dominio del sistema ni reserva subdominios (`www`, `api`, `admin`). Queda como deuda #28, antes del primer taller comercial |
 | Respaldos | Diario, de cada base de taller y de la central, con sus carpetas de storage; retención de 30 días, fuera del servidor. El destino, en V9b |
 
+### 2.110 Deuda #28: el alta exige un subdominio del sistema (2026-11-30)
+
+Decisión del usuario. `tenants:create` aceptaba cualquier host que cumpliera `^[a-z0-9.-]+$`. V9a (2.109) fijó un
+subdominio por taller con DNS y certificado comodín, que cubren un solo nivel. Solo backend: sin migraciones, rutas,
+permisos ni `error_code` (es un comando de consola).
+
+| Tema | Decisión |
+|---|---|
+| Dominio del sistema | `multitenancy.base_domain`, desde `TENANT_BASE_DOMAIN`. En desarrollo y en los tests (`phpunit.xml`, `.env.example`) es `localhost`; en producción, el de V9b. Se compara en minúsculas y sin puntos en los bordes |
+| Sin dominio del sistema | El alta se rechaza (fallo cerrado): un `.env` incompleto no vuelve a aceptar cualquier host |
+| Forma | `{subdominio}.{base_domain}`, de un solo nivel. El subdominio es una etiqueta de DNS: letras minúsculas, números y guiones, sin guion en los bordes, hasta 63 caracteres. El dominio base solo no es un taller |
+| Reservados | `multitenancy.reserved_subdomains`, una lista amplia: `www`, `api`, `admin`, `app`, `mail`, `smtp`, `imap`, `pop`, `ftp`, `ns1`, `ns2`, `cdn`, `static`, `assets`, `status`, `soporte`, `support`, `ayuda`, `help`, `blog`, `docs`, `panel`, `dashboard`, `billing`, `test`, `demo`, `dev` y `staging`. Se amplía en la configuración |
+| Talleres registrados | No se revalidan. Un alta en `provisioning` se retoma con su dominio aunque no cumpla la regla |
+| `tenants:register` | Queda igual: es el camino de una instalación existente (§3.10), con un host como `127.0.0.1`, y T6 no lo usa (2.109) |
+| Mensajes | Uno por motivo: falta el dominio del sistema, no es un subdominio de un nivel, etiqueta no válida o subdominio reservado. Un host con esquema o puerto sigue con el mensaje de antes, sin repetirlo |
+| Tests | 4 nuevos en `CreateTenantCommandTest`: forma y reservados (con el límite de 63 caracteres aceptado), dominio base y reservados tomados de la configuración, rechazo sin dominio del sistema y alta retomada con un dominio anterior. Cada protección comprobada quitándola |
+
 ---
 
 ## 3. Frontend

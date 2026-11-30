@@ -38,7 +38,7 @@ class CreateTenant extends Command
 {
     protected $signature = 'tenants:create
         {name : Etiqueta operativa del taller}
-        {domain : Host por el que se identifica, sin esquema ni puerto (por ejemplo taller1.example.com)}
+        {domain : Host por el que se identifica: un subdominio de TENANT_BASE_DOMAIN, sin esquema ni puerto (por ejemplo taller1.example.com)}
         {database : Base del taller. Se crea si no existe; si existe, debe estar vacía}
         {--admin-email= : Email del administrador inicial}
         {--admin-username= : Usuario del administrador inicial}
@@ -60,6 +60,16 @@ class CreateTenant extends Command
      * (`.env`). El administrador los completa en Configuración.
      */
     private const BLANK_COMPANY_KEYS = ['company.activity', 'company.address', 'company.city', 'company.phone', 'company.email'];
+
+    /**
+     * Solo el host: el middleware compara contra `Request::getHost()`, que no trae esquema, puerto ni ruta.
+     */
+    private const HOST_PATTERN = '/^[a-z0-9.-]+$/';
+
+    /**
+     * Una etiqueta de DNS: letras minúsculas, números y guiones, sin guion en los bordes y hasta 63 caracteres.
+     */
+    private const LABEL_PATTERN = '/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/';
 
     public function handle(TenantDatabase $databases, TenantMigrator $migrator, TenantRuntime $runtime): int
     {
@@ -154,8 +164,15 @@ class CreateTenant extends Command
         // Las reglas del usuario son las del alta de usuarios (StoreUserRequest) y las de la empresa, las de Configuración.
         $validator = Validator::make($data, [
             'name' => ['required', 'string', 'max:255'],
-            // Solo el host: el middleware compara contra `Request::getHost()`, que no trae esquema, puerto ni ruta.
-            'domain' => ['required', 'string', 'max:255', 'regex:/^[a-z0-9.-]+$/', $unique('domain')],
+            'domain' => ['required', 'string', 'max:255', 'regex:'.self::HOST_PATTERN, $unique('domain'),
+                // Un subdominio del sistema (deuda #28). El alta que se retoma conserva el dominio con el que empezó, y un
+                // host con esquema o puerto ya lo informa la regla anterior.
+                function (string $attribute, string $value, \Closure $fail) use ($resuming) {
+                    if ($resuming === null && preg_match(self::HOST_PATTERN, $value) === 1
+                        && ($error = $this->invalidDomain($value)) !== null) {
+                        $fail($error);
+                    }
+                }],
             'database' => ['required', 'string', 'max:255', $unique('database'),
                 function (string $attribute, string $value, \Closure $fail) use ($databases) {
                     if (($error = $databases->invalidName($value)) !== null) {
@@ -220,6 +237,40 @@ class CreateTenant extends Command
         }
 
         return true;
+    }
+
+    /**
+     * Por qué el dominio no sirve para un taller, o `null` si sirve: tiene que ser `{subdominio}.{base_domain}`, de un
+     * solo nivel (lo que cubren el DNS y el certificado comodín; V9a, historial 2.109) y no reservado. Sin dominio del
+     * sistema configurado no se acepta ninguno.
+     */
+    private function invalidDomain(string $domain): ?string
+    {
+        $base = strtolower(trim((string) config('multitenancy.base_domain'), " \t."));
+
+        if ($base === '') {
+            return 'Falta el dominio del sistema (TENANT_BASE_DOMAIN): el alta no se hace sin él.';
+        }
+
+        $suffix = ".{$base}";
+        $subdomain = str_ends_with($domain, $suffix) ? substr($domain, 0, -strlen($suffix)) : '';
+
+        if ($subdomain === '' || str_contains($subdomain, '.')) {
+            return "El dominio debe ser un subdominio de un solo nivel de {$base}, como taller.{$base}.";
+        }
+
+        if (preg_match(self::LABEL_PATTERN, $subdomain) !== 1) {
+            return 'El subdominio solo puede tener letras minúsculas, números y guiones, sin guion al principio ni al '
+                .'final, y hasta 63 caracteres.';
+        }
+
+        $reserved = array_map(strtolower(...), (array) config('multitenancy.reserved_subdomains', []));
+
+        if (in_array($subdomain, $reserved, true)) {
+            return "El subdominio {$subdomain} está reservado.";
+        }
+
+        return null;
     }
 
     private function provision(Tenant $tenant, array $data, TenantDatabase $databases, TenantMigrator $migrator, TenantRuntime $runtime): bool

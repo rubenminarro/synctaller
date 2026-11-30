@@ -109,6 +109,7 @@ Cada app tiene su `.env.example`; los `.env` no se versionan.
 | `FRONTEND_URL`, `SANCTUM_STATEFUL_DOMAINS` | Origen de la SPA, el único que admiten CORS y Sanctum (`http://localhost:5173`) |
 | `DB_*` | Conexión a MySQL (base `synctaller`) |
 | `DB_CENTRAL_DATABASE` | Base central de la línea T, con el registro de talleres (`synctaller_central`). Usa el mismo servidor y usuario que `DB_*` |
+| `TENANT_BASE_DOMAIN` | Dominio del sistema (`localhost`): `tenants:create` solo da de alta `{subdominio}.<dominio>`, y sin él rechaza el alta (deuda #28, historial 2.110) |
 | `ADMIN_PASSWORD`, `TEST_PASSWORD` | Contraseñas que los seeders dan al administrador principal y al resto de los usuarios de prueba |
 | `EMAIL_DNS_CHECK` | Valida que exista el dominio de los emails; `false` solo sin red |
 | `MAIL_*`, `QUEUE_CONNECTION` | Avisos a clientes. Con `MAIL_MAILER=log` los emails van a `storage/logs/laravel.log` |
