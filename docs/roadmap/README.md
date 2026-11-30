@@ -7,6 +7,7 @@ original y no se renumeran. El detalle por módulo está en [`modules/README.md`
 
 | Fecha | Backend | Frontend | Notas |
 |---|---|---|---|
+| 2026-11-30 | 628 tests en verde, 9866 aserciones (antes de T6); Pint sin pendientes | Sin corrida: el cambio no tocó el frontend (la CI lo omite por rutas) | Deuda #27 (historial 2.108). Corrida de la CI sobre `main` (`c0afbcd`), no local |
 | 2026-11-30 | Tests puntuales en verde (240, 2168 aserciones): `tests/Feature/Http` (con `InvalidUtf8Test`, 7 nuevos: sin el middleware fallan 5), `Receptions`, `Auth`, `Access`, `Deliveries`, `Settings` y `Tenancy`; Pint sin pendientes | ESLint (sin cambios en el frontend) | Deuda #27 (historial 2.108). Corrida local en la rama `fix/deuda-27-utf8`, sin la suite completa. Sin revisión en navegador: el navegador envía UTF-8 y las pantallas no cambian |
 | 2026-11-27 | 621 tests en verde, 9831 aserciones (antes de T6); Pint sin pendientes | Sin corrida: el cambio no tocó el frontend (la CI lo omite por rutas) | Deuda #26 (historial 2.107). Corrida de la CI sobre `main` (`519df5b`), no local |
 | 2026-11-27 | Tests puntuales en verde: `tests/Feature/Receptions` (45, 538 aserciones, con 2 nuevos en `ReceptionTest`, cada protección comprobada quitándola); Pint sin pendientes | ESLint (sin cambios en el frontend) | Deuda #26 (historial 2.107). Corrida local en la rama `fix/deuda-26-fotos-recepcion`, sin la suite completa. Sin revisión en navegador: las pantallas y la respuesta no cambian |
