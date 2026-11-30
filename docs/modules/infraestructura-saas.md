@@ -10,7 +10,8 @@ T5 completo: `tenants:migrate` migra la base de cada taller, las bases de taller
 `tenants:create` da de alta un taller completo (con `tenants:discard` para un alta que no terminó), y `tenants:suspend`,
 `tenants:reactivate` y `tenants:cancel` lo suspenden, lo reactivan o lo dan de baja, con la pantalla de taller suspendido
 en el frontend, y `tenants:restore` pasa un taller a una base restaurada, con los runbooks de backup, exportación y
-borrado en [`deployment.md`](../development/deployment.md). P8 está completa (2.106): la firma y las fotos son privadas y `tenants:privatize-files` pasa los archivos existentes. Falta T6.
+borrado en [`deployment.md`](../development/deployment.md). P8 está completa (2.106): la firma y las fotos son privadas y `tenants:privatize-files` pasa los archivos existentes. Falta T6, que desde V9a (2.109) es la primera alta en producción: no hay ningún taller
+en uso que migrar.
 
 | Dato | Referencia |
 |---|---|
@@ -25,6 +26,7 @@ borrado en [`deployment.md`](../development/deployment.md). P8 está completa (2
 | Paso 5 de T3 | [historial](../decisions/historial.md), sección 2.97; [reglas de negocio](../reglas-de-negocio.md), 6.17, 6.32 y 6.34 |
 | Restauración y runbooks (T5, paso 5) | [historial](../decisions/historial.md), sección 2.105; [reglas de negocio](../reglas-de-negocio.md), 6.34 |
 | T4 | [historial](../decisions/historial.md), sección 2.98; [reglas de negocio](../reglas-de-negocio.md), 6.24 y 6.34 |
+| Arquitectura de producción (V9a) y T6 | [historial](../decisions/historial.md), sección 2.109; [despliegue](../development/deployment.md), "Arquitectura" |
 
 ## Estado por entrega
 
@@ -37,7 +39,7 @@ borrado en [`deployment.md`](../development/deployment.md). P8 está completa (2
 | T4 | Storage por taller | COMPLETADO | Hecho el 2026-11-26 (2.98): driver `tenant_local` (`TenantStorage`) con raíces `tenants/{id}` en el disco público y en el privado (`tenant_private`, antes `claim_documents`), `SwitchTenantStorageTask`, fallo cerrado sin taller y URL pública con el host del taller. No conserva los archivos actuales. Tests en `tests/Feature/Tenancy` (49; 51 corridas en PHPUnit) |
 | Tarea P8 | Fotos y firmas a privado | COMPLETADO | Diseño en 3 pasos aprobado el 2026-11-26 (2.106). Paso 1 (firma privada, `GET vehicle-deliveries/{delivery}/signature` con auditoría, y `PrivateImage` en el frontend) y paso 2 (fotos de recepción y de diagnóstico por la API, sin auditoría, y `PhotoGallery` con `usePrivateImage`) hechos el 2026-11-26. Paso 3 hecho el 2026-11-27: `tenants:privatize-files --tenant={id}` mueve los archivos existentes de `public` a `tenant_private` (idempotente; deja la copia pública de lo que ya estaba en privado e informa los faltantes). Resuelve la deuda #15. Tests en `tests/Feature/Tenancy` (109 corridas en PHPUnit) |
 | T5 | Ciclo de vida | COMPLETADO | Plan en 5 pasos (2.101). Paso 1 hecho el 2026-11-26 (2.101): `tenants:migrate`. Paso 2 hecho el 2026-11-26 (2.102): las bases de taller ya no tienen las tablas de cola y cache. Paso 3 hecho el 2026-11-26 (2.103): alta completa con `tenants:create` (estado `provisioning`, base, migraciones, roles, administrador inicial y datos de la empresa) y `tenants:discard`. Paso 4 hecho el 2026-11-26 (2.104): `tenants:suspend`, `tenants:reactivate` y `tenants:cancel` (estado `cancelled` final, con `cancelled_at`), descarte de los jobs de un taller dado de baja y pantalla "Taller suspendido" del frontend. Paso 5 hecho el 2026-11-26 (2.105): `tenants:restore` (cambio verificado de `tenants.database`, con las migraciones que falten), `tenants.database_deleted_at` y runbooks de backup, restauración, exportación asistida, borrado a los 5 años y corrección de una baja. Tests en `tests/Feature/Tenancy` al cerrar T5 (102; 104 corridas en PHPUnit; desde P8, paso 2, son 101) |
-| T6 | Migrar la instalación actual | PENDIENTE | Requiere T1 a T5, P8 (completas) y decidir el hosting (V9) |
+| T6 | Primera alta en producción (antes, migrar la instalación actual) | PENDIENTE | Requiere T1 a T5 y P8 (completas) y el hosting. V9a decidida el 2026-11-30 (2.109): VPS Linux, un subdominio por taller, SPA y API en el mismo host (deuda #22 resuelta). Falta V9b: proveedor, DNS y destino de los respaldos. Sin datos ni archivos que migrar |
 
 ## Observaciones para continuar
 
