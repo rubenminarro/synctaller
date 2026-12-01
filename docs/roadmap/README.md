@@ -65,11 +65,12 @@ original y no se renumeran. El detalle por módulo está en [`modules/README.md`
 
 ## Próximas tareas
 
-Ninguna entrega empieza sin autorización del usuario. **El sistema no está listo para producción.**
+Ninguna entrega empieza sin autorización del usuario. **El sistema está publicado, pero no listo para talleres
+comerciales.**
 
 | Orden | Tarea | Bloqueo |
 |---|---|---|
-| 1 | T6 (primera alta en producción) | Bloqueada: faltan las fases 4.1 a 6 de la [infraestructura](../infraestructura/produccion.md) (PHP, Nginx, MySQL, certificado y despliegue), que se hacen en el servidor. Lo del repositorio para la fase 6 quedó listo el 2026-12-01 (2.113): los archivos del servidor y `deploy.sh` en `deploy/`, y el respaldo diario `tenants:backup`. La arquitectura (V9a) quedó decidida el 2026-11-30 (2.109), con la deuda #22 resuelta, y la infraestructura (V9b) contratada el mismo día (2.111), con el repositorio alineado a sus versiones. No hay ningún taller en uso: T6 no migra datos ni archivos. Antes del primer taller comercial siguen los requisitos de [despliegue](../development/deployment.md) (la deuda #28 quedó resuelta el 2026-11-30, 2.110) |
+| 1 | T6 (primera alta en producción) | Sin bloqueo de infraestructura: el sistema está publicado desde el 2026-12-01, con las fases 4.1 a 6 de la [infraestructura](../infraestructura/produccion.md) hechas (2.114) y el respaldo diario comprobado en R2. Falta la restauración de prueba. La arquitectura (V9a) quedó decidida el 2026-11-30 (2.109), con la deuda #22 resuelta, y la infraestructura (V9b) contratada el mismo día (2.111). No hay ningún taller en uso: T6 no migra datos ni archivos. Antes del primer taller comercial siguen los requisitos de [despliegue](../development/deployment.md) (la deuda #28 quedó resuelta el 2026-11-30, 2.110) |
 
 Las entregas de las respuestas de la contadora (sección 2.83 del historial) quedaron completas el 2026-11-25 con V16 y el
 encendido de M10 (2.89).
@@ -131,7 +132,7 @@ Frontend: FA0 a FA4, M10 y M12 completos ([detalle](../modules/aseguradoras.md))
 | T4: storage | COMPLETADO el 2026-11-26 (2.98): diseño e implementación |
 | Tarea P8: fotos y firmas a privado | COMPLETADO el 2026-11-27: diseño en 3 pasos aprobado el 2026-11-26 (2.106); paso 1 (firma privada) el 2026-11-26, en `main` con la CI en verde; paso 2 (fotos de recepción y de diagnóstico privadas) el 2026-11-26, en `main` con la CI en verde; paso 3 (`tenants:privatize-files` para los archivos existentes) el 2026-11-27 |
 | T5: ciclo de vida | COMPLETADO: plan en 5 pasos aprobado el 2026-11-26 (2.101); paso 1 (`tenants:migrate`) el 2026-11-26, en `main` con la CI en verde; paso 2 (sin tablas de cola y cache en las bases de taller, deuda #20) el 2026-11-26 (2.102), en `main` con la CI en verde; paso 3 (alta completa, `tenants:create` y `tenants:discard`) el 2026-11-26 (2.103), en `main` con la CI en verde; paso 4 (suspensión, reactivación y baja, con la pantalla del frontend) el 2026-11-26 (2.104), en `main` con la CI en verde; paso 5 (restauración y runbooks) el 2026-11-26 (2.105), en `main` con la CI en verde |
-| T6: primera alta en producción (antes, migrar la instalación actual) | PENDIENTE: arquitectura decidida el 2026-11-30 (V9a, 2.109); infraestructura contratada el 2026-11-30 (V9b, 2.111); faltan las fases 4.1 a 6 de la [infraestructura](../infraestructura/produccion.md) |
+| T6: primera alta en producción (antes, migrar la instalación actual) | PENDIENTE: arquitectura decidida el 2026-11-30 (V9a, 2.109); infraestructura contratada el 2026-11-30 (V9b, 2.111) y montada el 2026-12-01 ([infraestructura](../infraestructura/produccion.md), 2.114); falta el alta |
 
 Los pasos 0 a 7 de la revisión del spike son internos de T2, T3 y T5, no fases nuevas (historial 2.80). El paso 0 está hecho y se repitió con 4.2.3 el 2026-11-25; los pasos 1 a 5 también (2.90, 2.93, 2.95, 2.96 y 2.97).
 
@@ -142,4 +143,4 @@ Los pasos 0 a 7 de la revisión del spike son internos de T2, T3 y T5, no fases 
 | Notificaciones por WhatsApp | PENDIENTE, sin diseño |
 | Validaciones externas (contador, legal, talleres) | §10 de la especificación |
 | Deuda técnica | [`deuda-tecnica.md`](deuda-tecnica.md) |
-| Despliegue | [Arquitectura decidida (V9a)](../development/deployment.md); [infraestructura contratada (V9b) y fases pendientes](../infraestructura/produccion.md) |
+| Despliegue | [Arquitectura decidida (V9a)](../development/deployment.md); [infraestructura contratada (V9b) y montada](../infraestructura/produccion.md), publicada el 2026-12-01 |

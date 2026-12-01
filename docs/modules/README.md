@@ -11,7 +11,8 @@ Fuente de verdad del estado de cada módulo. Verificado el 2026-11-01 contra `ma
 | **PENDIENTE** | Sin código |
 | **PENDIENTE DE VERIFICACIÓN** | No se pudo comprobar con certeza |
 
-COMPLETADO no significa listo para producción: el sistema entero sigue sin desplegar. Para el frontend solo se comprobó que existe
+COMPLETADO no significa listo para producción: el sistema está publicado desde el 2026-12-01, pero sin talleres ni los
+requisitos del primer taller comercial ([despliegue](../development/deployment.md)). Para el frontend solo se comprobó que existe
 la pantalla del módulo y que su suite pasa, no cada flujo.
 
 ## Módulos

@@ -1205,6 +1205,26 @@ de la [infraestructura](../infraestructura/produccion.md) siguen pendientes.
 | Tests | `BackupTenantsCommandTest`, 7 tests: qué talleres se respaldan, la contraseña fuera de la línea de comandos, los archivos comprimidos, la falla de un taller, `--tenant`, la subida fallida y el horario. `mysqldump` se simula con `Process::fake`. Cada protección comprobada quitándola |
 | Sin probar | `deploy.sh` y los archivos del servidor no se pueden probar fuera del servidor: solo la sintaxis (`bash -n`) y la lógica de elegir y borrar releases, sobre carpetas de prueba. Se prueban en la fase 6 |
 
+### 2.114 Producción montada: fases 4.1 a 6 en el servidor (2026-12-01)
+
+Las fases 4.1 a 6 de la [infraestructura](../infraestructura/produccion.md) se hicieron en el servidor el 2026-12-01, en
+otra conversación; acá solo se registran. El sistema quedó publicado en `https://synctaller.com` con la release
+`20261201160307-7e32d92`, sin talleres. Sin cambios de código, migraciones, rutas, permisos ni `error_code`.
+
+| Tema | Decisión |
+|---|---|
+| Versiones | PHP 8.5.13, Nginx 1.30.8, MySQL 9.7.4 LTS, Composer 2.11.3 y Node 26.14.0, dentro de lo fijado en V9b (2.111) |
+| Nombres de bases | Todas se llaman `synctaller_*`: la central `synctaller_central` y cada taller `synctaller_<subdominio>`. El usuario `synctaller` tiene ``GRANT ALL ON `synctaller\_%`.*``: alcanza a todas las bases del sistema, con `CREATE` y `DROP` para el alta y el descarte (2.103), y a ninguna otra. MySQL 9.7 marca como obsoletos los comodines en `GRANT` |
+| `FLUSH_TABLES` | El usuario tiene además `GRANT FLUSH_TABLES ON *.*`: `mysqldump --single-transaction` lo exige en MySQL 9.7 y sin él `tenants:backup` (2.113) falla con el error 1227 |
+| MySQL | `bind-address = 127.0.0.1`, `mysqlx = OFF` y `default-time-zone = '-03:00'` |
+| Nginx y PHP-FPM | Nginx corre como `nginx` (paquete de nginx.org), sin `default.conf`. El pool `www` de PHP-FPM quedó desactivado; atiende solo el pool `synctaller` del repositorio |
+| `sudoers` | La regla de recarga de PHP-FPM, en `/etc/sudoers.d/synctaller-deploy` |
+| Certificado | ECDSA para `synctaller.com` y `*.synctaller.com`, con renovación automática y recarga de Nginx |
+| Acceso SSH | Una clave por PC, en lugar de copiar la privada entre equipos. Una PC nueva genera la suya y su clave pública se agrega desde la consola web de hPanel |
+| Comprobado | `tenants:backup` subió `2026-12-01-161637/central.sql.gz` a R2 y el correo de Laravel salió por Resend. Falta la restauración de prueba |
+| Prefijo en el alta | Decisión del usuario: `tenants:create` va a exigir el prefijo `synctaller_` en el nombre de la base, porque hoy, fuera de la convención, falla por permisos de MySQL con un error poco claro. Se implementa en una entrega propia |
+| Reconstrucción | Los comandos de instalación de la fase 4.1 y los pasos de la primera vez de la fase 6 se conservan en la [infraestructura](../infraestructura/produccion.md), "Reconstrucción", para montar el servidor de nuevo |
+
 ---
 
 ## 3. Frontend

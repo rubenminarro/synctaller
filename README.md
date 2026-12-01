@@ -9,7 +9,7 @@ Cliente → Vehículo → Recepción → Diagnóstico → Presupuesto → Aproba
 ```
 
 Alrededor del flujo: inventario y compras, proveedores, mantenimiento preventivo, reportes, avisos a clientes, auditoría y
-reparaciones por siniestro con aseguradoras. **El sistema no está listo para producción**: el estado por fase está en
+reparaciones por siniestro con aseguradoras. **El sistema está publicado, pero no listo para talleres comerciales**: el estado por fase está en
 [`docs/roadmap/README.md`](docs/roadmap/README.md).
 
 ## Estructura

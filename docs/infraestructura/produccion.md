@@ -1,10 +1,10 @@
 # Infraestructura de producción
 
-**Estado al 2026-12-01:** servidor, dominio, DNS, respaldos y correo contratados y probados. Faltan las fases 4.1 a 6
-(abajo, "Pendiente"): el sistema todavía no está publicado. Los comandos de la 4.1 se entregaron, pero no hay
-confirmación de que se hayan ejecutado: verificarla antes de seguir (ver "Retomar"). La arquitectura (un subdominio por taller, SPA y API en el
-mismo host) está en [`development/deployment.md`](../development/deployment.md); este documento es el inventario de lo
-contratado y de lo que falta montar (V9b, historial [2.111](../decisions/historial.md)).
+**Estado al 2026-12-01:** el sistema está publicado en `https://synctaller.com`. Las fases 1 a 6 están hechas (abajo,
+"Montaje"); el primer despliegue es la release `20261201160307-7e32d92`. Todavía no hay ningún taller dado de alta. La
+arquitectura (un subdominio por taller, SPA y API en el mismo host) está en
+[`development/deployment.md`](../development/deployment.md); este documento es el inventario de lo contratado y de lo
+montado (V9b, historial [2.111](../decisions/historial.md); montaje, [2.114](../decisions/historial.md)).
 
 > Ningún secreto va en este documento ni en el repositorio: tokens, claves, contraseñas y la Secret Access Key de R2
 > viven solo en el `.env` del servidor y en el panel de cada proveedor. Acá van los nombres de las variables, no sus
@@ -16,13 +16,13 @@ contratado y de lo que falta montar (V9b, historial [2.111](../decisions/histori
 |---|---|---|
 | VPS | Hostinger KVM 2: 2 vCPU, 8 GB de RAM, 100 GB NVMe; datacenter Campinas (Brasil) | Activo |
 | Sistema operativo | Ubuntu 24.04 LTS | Instalado |
-| PHP (FPM y CLI) | 8.5, del PPA `ondrej/php`. Laravel 13 admite PHP 8.3 a 8.5 | Pendiente (4.1) |
-| Servidor web | Nginx estable, del repositorio de nginx.org | Pendiente (4.2) |
-| Base de datos | MySQL 9.7 LTS, del repositorio oficial de MySQL | Pendiente (4.3) |
-| Composer | 2 | Pendiente (4.4) |
-| Node | 26 LTS (solo para compilar la SPA) | Pendiente (4.4) |
-| Worker de colas | Supervisor con `php artisan queue:work` | Pendiente (4.4 y 6) |
-| Certificado | Let's Encrypt comodín (`synctaller.com` y `*.synctaller.com`), desafío DNS-01 | Pendiente (5) |
+| PHP (FPM y CLI) | 8.5.13, del PPA `ondrej/php`. Laravel 13 admite PHP 8.3 a 8.5 | Activo |
+| Servidor web | Nginx 1.30.8 (estable), del repositorio de nginx.org; corre como el usuario `nginx` | Activo |
+| Base de datos | MySQL 9.7.4 LTS, del repositorio oficial de MySQL | Activo |
+| Composer | 2.11.3 | Instalado |
+| Node | 26.14.0 (solo para compilar la SPA) | Instalado |
+| Worker de colas | Supervisor con `php artisan queue:work` | Activo |
+| Certificado | Let's Encrypt comodín ECDSA (`synctaller.com` y `*.synctaller.com`), desafío DNS-01 | Activo, con renovación automática |
 | Dominio y DNS | `synctaller.com` en Cloudflare Registrar, DNS en Cloudflare | Activo |
 | Respaldos | Cloudflare R2, bucket `synctaller-backups` | Activo y probado |
 | Correo saliente | Resend, dominio `mail.synctaller.com` | Activo y probado |
@@ -58,8 +58,12 @@ es la deuda técnica #29.
 ## Acceso
 
 * Solo SSH con clave ed25519, como el usuario `deploy` (con `sudo`): `ssh deploy@189.24.35.57`.
-* Clave del cliente: `~/.ssh/id_ed25519` (con frase), huella `SHA256:4VOkm4yycYpZrGKaFK8UTT7WAcMdxSoHnqIUoz103/o`,
-  comentario `synctaller-vps`.
+* Una clave por PC, cada una con frase y en `~/.ssh/id_ed25519` de su PC:
+
+  | Comentario | PC | Huella |
+  |---|---|---|
+  | `synctaller-vps` | La primera | `SHA256:4VOkm4yycYpZrGKaFK8UTT7WAcMdxSoHnqIUoz103/o` |
+  | `synctaller-vps-pc2` | La segunda | `SHA256:Nd54X35L6UXPLRALqg2wILrcy8ykRtoMOQ46573Dxlw` |
 * `root` y la autenticación por contraseña están deshabilitados por SSH, en
   `/etc/ssh/sshd_config.d/00-synctaller.conf`.
 * Emergencia (sin SSH): la consola web de hPanel.
@@ -67,10 +71,11 @@ es la deuda técnica #29.
 
 ### Desde otra PC
 
-La clave privada no está en el repositorio ni en GitHub. Hay que copiar `id_ed25519` e `id_ed25519.pub` a `~/.ssh/` de la
-PC nueva por un medio privado (el gestor de contraseñas o un pendrive), nunca por correo ni por chat. En la primera
-conexión, comparar la huella que muestra SSH con la "Huella del host SSH" de arriba antes de aceptarla. Si la clave se
-pierde, se agrega una nueva desde la consola web de hPanel.
+Las claves privadas no se copian entre PC ni van al repositorio o a GitHub. En la PC nueva se genera una clave propia
+(`ssh-keygen -t ed25519 -C synctaller-vps-pcN`, con frase) y se agrega su clave **pública** a
+`~/.ssh/authorized_keys` de `deploy` desde la consola web (Web console) de hPanel; después, se suma a la tabla de arriba.
+En la primera conexión, comparar la huella que muestra SSH con la "Huella del host SSH" de arriba antes de aceptarla. Si
+una PC se pierde, se borra su línea de `authorized_keys` (se identifica por el comentario).
 
 ## Seguridad
 
@@ -80,7 +85,29 @@ pierde, se agrega una nueva desde la consola web de hPanel.
 | fail2ban | Jail `sshd` en `/etc/fail2ban/jail.local`: `backend = systemd`, modo `aggressive`, `journalmatch` sobre `ssh.service` (en Ubuntu 24.04 la unidad no es `sshd.service`), 5 intentos en 10 minutos, bloqueo de 1 hora, `ignoreip` local y la IP del VPS |
 | Actualizaciones | `unattended-upgrades` activo |
 
-MySQL escucha solo en `localhost` (fase 4.3): el puerto 3306 no se abre.
+MySQL escucha solo en `127.0.0.1` (fase 4.3), con el protocolo X (`mysqlx`) apagado: el puerto 3306 no se abre.
+
+## Base de datos
+
+| Dato | Valor |
+|---|---|
+| Versión | MySQL 9.7.4 LTS |
+| Red | `bind-address = 127.0.0.1`; `mysqlx = OFF` |
+| Zona horaria | `default-time-zone = '-03:00'` (requisito de `deployment.md`) |
+| Base central | `synctaller_central` |
+| Bases de taller | `synctaller_<subdominio>`, una por taller |
+| Usuario de la aplicación | `synctaller`, solo desde `localhost`; la contraseña, solo en `shared/.env` |
+
+Convención: **todas las bases se llaman `synctaller_*`**. El usuario de la aplicación tiene:
+
+* ``GRANT ALL ON `synctaller\_%`.*``: la central y todas las de taller, incluido `CREATE` y `DROP`, que `tenants:create`
+  y `tenants:discard` usan por la conexión central (historial 2.103). Una base con otro nombre queda fuera de su alcance:
+  `tenants:create` falla por permisos de MySQL, con un error poco claro.
+* `GRANT FLUSH_TABLES ON *.*`: `mysqldump --single-transaction` lo exige en MySQL 9.7. Sin ese permiso, `tenants:backup`
+  falla con el error 1227.
+
+MySQL 9.7 marca como obsoletos los comodines (`%`, `_`) en los nombres de base de un `GRANT`: siguen funcionando, pero
+pueden dejar de hacerlo en una versión futura. Revisarlo antes de cada actualización de MySQL.
 
 ## DNS
 
@@ -104,8 +131,10 @@ ese dominio, fuera de los reservados (historial 2.110). `mail` está reservado.
 Let's Encrypt comodín para `synctaller.com` y `*.synctaller.com`, con el desafío DNS-01 por `certbot` y el plugin
 `dns-cloudflare`. El plugin usa un token de API de Cloudflare con permiso **"Edit zone DNS"** limitado a la zona
 `synctaller.com`. El token va en un archivo de credenciales en el servidor, legible solo por `root` (`chmod 600`), nunca en
-el repositorio. El token creado se llama `synctaller-letsencrypt-dns01`; el vigente todavía no se probó (se prueba
-en la fase 5). Opcional: restringirlo a la IP del VPS. Pendiente de instalar (fase 5).
+el repositorio. El token se llama `synctaller-letsencrypt-dns01`. Opcional: restringirlo a la IP del VPS.
+
+Instalado el 2026-12-01 (fase 5): certificado ECDSA para los dos nombres, con renovación automática por el timer de
+`certbot` y un hook que recarga Nginx al renovar.
 
 ## Respaldos
 
@@ -115,7 +144,8 @@ en la fase 5). Opcional: restringirlo a la IP del VPS. Pendiente de instalar (fa
 | Retención | Regla de ciclo de vida: borra los objetos a los 30 días (los 30 días de V9a, historial 2.109) |
 | Credenciales | Token S3 "Object Read & Write", limitado a ese bucket |
 | Endpoint | `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`, región `auto` |
-| Prueba | Subida y lectura comprobadas el 2026-11-30 |
+| Prueba | Subida y lectura comprobadas el 2026-11-30. El 2026-12-01, `php artisan tenants:backup` desde el servidor subió `2026-12-01-161637/central.sql.gz` |
+| Restauración de prueba | Pendiente (fase D, en la conversación de producción) |
 
 Variables del `.env` del servidor (disco `s3` de `config/filesystems.php`, paquete `league/flysystem-aws-s3-v3`):
 `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION=auto`, `AWS_BUCKET=synctaller-backups`,
@@ -135,80 +165,50 @@ y las carpetas de storage de cada taller, una vez por día. Lo hace `php artisan
 | Remitente | `no-responder@mail.synctaller.com` |
 | Credencial | API key `synctaller-vps-produccion`, con permiso "Sending access", limitada a ese dominio |
 | Plan | Gratis: 100 correos por día y 3.000 por mes |
-| Prueba | Envío comprobado el 2026-11-30 |
+| Prueba | Envío comprobado el 2026-11-30; el 2026-12-01, también desde Laravel en el servidor |
 
 Variables del `.env` del servidor (paquete `resend/resend-php`): `MAIL_MAILER=resend`, `RESEND_API_KEY`,
 `MAIL_FROM_ADDRESS=no-responder@mail.synctaller.com` y `MAIL_FROM_NAME="SyncTaller"`.
 
-## Pendiente
+## Montaje
 
-Las fases 1 a 3 (servidor, acceso, seguridad, dominio, DNS, respaldos y correo) están hechas. Cada fase siguiente se
-marca acá al terminarla.
+Las fases 1 a 6 están hechas: las 1 a 3 (servidor, acceso, seguridad, dominio, DNS, respaldos y correo) el 2026-11-30 y
+las 4.1 a 6 el 2026-12-01. Cada fase se hizo y se verificó por separado.
 
 Método acordado: una fase por vez y sin avanzar hasta verificarla. Los secretos nunca se pegan en el chat ni en la
 línea de comandos; en el servidor se cargan con `read -rsp`. Viven en el gestor de contraseñas del usuario.
 
-### Retomar
+### 4.1 PHP 8.5 (hecha)
 
-Antes de la 4.1, comprobar si ya se ejecutó:
+* PHP 8.5.13 del PPA `ondrej/php`: `php8.5-fpm` y `php8.5-cli`, con `bcmath`, `curl`, `gd`, `intl`, `mbstring`, `mysql`,
+  `xml`, `zip` y `opcache`.
+* `php.ini` de FPM y CLI: `date.timezone = America/Asuncion`, `expose_php = Off`, OPcache encendido y límites de subida.
+* Pool propio [`deploy/php-fpm/synctaller.conf`](../../deploy/php-fpm/synctaller.conf) en
+  `/etc/php/8.5/fpm/pool.d/`. El pool `www` del paquete quedó desactivado (`www.conf` renombrado a `www.conf.disabled`).
 
-```bash
-php -v                              # PHP 8.5.x
-systemctl is-active php8.5-fpm      # active
-php -m | grep -Ei 'bcmath|curl|gd|intl|mbstring|mysql|xml|zip|opcache'
-```
+### 4.2 Nginx (hecha)
 
-Si falta, sus comandos son los de abajo. Pendiente en el entorno de desarrollo: actualizar Laragon a PHP 8.5 (ver
-"Versiones en el repositorio").
+* Nginx 1.30.8 del repositorio estable de nginx.org. Corre como el usuario `nginx` (el del paquete de nginx.org, no
+  `www-data`): el socket del pool de PHP-FPM es para ese usuario.
+* Sin sitio por defecto: `/etc/nginx/conf.d/default.conf` se quitó; el único sitio es el de la fase 6.
 
-### 4.1 PHP 8.5
+### 4.3 MySQL 9.7 (hecha)
 
-* PPA `ondrej/php`; paquetes `php8.5-fpm` y `php8.5-cli`, más las extensiones que usa la aplicación: `bcmath`, `curl`,
-  `gd`, `intl`, `mbstring`, `mysql`, `xml` y `zip` (y `opcache`):
+* MySQL 9.7.4 LTS del repositorio oficial, con la configuración, las bases y los permisos de "Base de datos" (arriba).
+* `max_connections` en su valor por defecto (151): alcanza para los 16 procesos del pool, el worker y el scheduler.
+* El cliente de MySQL (`mysqldump`) está instalado: lo usa `tenants:backup`.
 
-  ```bash
-  sudo apt install -y software-properties-common
-  sudo LC_ALL=C.UTF-8 add-apt-repository -y ppa:ondrej/php
-  sudo apt update
-  sudo apt install -y php8.5-fpm php8.5-cli php8.5-mysql php8.5-mbstring php8.5-xml \
-    php8.5-curl php8.5-zip php8.5-bcmath php8.5-intl php8.5-gd
-  ```
-* `php.ini` de FPM y CLI: `date.timezone = America/Asuncion`, `expose_php = Off`, OPcache encendido y límites de subida
-  acordes a los 2 MB del logo y a los documentos de siniestros.
-* Pool de FPM propio con el usuario `deploy` y el socket que usa Nginx; `pm.max_children` acorde a los 8 GB y a
-  `max_connections` de MySQL (requisito de `deployment.md`). El pool está en
-  [`deploy/php-fpm/synctaller.conf`](../../deploy/php-fpm/synctaller.conf) (`/etc/php/8.5/fpm/pool.d/`), en lugar del pool
-  `www` del paquete.
+### 4.4 Composer, Node 26 y Supervisor (hecha)
 
-### 4.2 Nginx
+* Composer 2.11.3, Node 26.14.0 y Supervisor.
 
-* Repositorio estable de nginx.org.
-* Sin sitios por defecto: el bloque del sistema se arma en la fase 6.
+### 5. Certificado comodín (hecha)
 
-### 4.3 MySQL 9.7
+* `certbot` con el plugin `dns-cloudflare` y el token "Edit zone DNS" en un archivo de credenciales `600` de `root`.
+* Certificado ECDSA para `synctaller.com` y `*.synctaller.com`; renovación automática (timer de certbot) con recarga de
+  Nginx.
 
-* Repositorio oficial de MySQL, serie 9.7 LTS.
-* Escucha solo en `localhost` (`bind-address = 127.0.0.1`).
-* Zona horaria `-03:00` (`default-time-zone`), también al restaurar un respaldo (requisito de `deployment.md`).
-* Base `synctaller_central` y un usuario propio de la aplicación, solo desde `localhost`. Necesita `CREATE` y `DROP` sobre
-  las bases de taller, porque `tenants:create` las crea por la conexión central (historial 2.103). La contraseña, solo en
-  el `.env` del servidor.
-* `max_connections` con margen para la conexión persistente a la central (un proceso de PHP-FPM o de la cola, una
-  conexión). Con los 16 procesos del pool, el valor por defecto (151) alcanza.
-* El cliente de MySQL (`mysqldump`) en el servidor: lo usa el respaldo diario (`tenants:backup`).
-
-### 4.4 Composer, Node 26 y Supervisor
-
-* Composer 2.
-* Node 26 LTS, para `npm ci` y `npm run build` de la SPA.
-* Supervisor, para el worker de colas (su programa se configura en la fase 6).
-
-### 5. Certificado comodín
-
-* `certbot` con el plugin `dns-cloudflare` y el token "Edit zone DNS" en un archivo de credenciales `600`.
-* Certificado para `synctaller.com` y `*.synctaller.com`; renovación automática (timer de certbot) con recarga de Nginx.
-
-### 6. Despliegue
+### 6. Despliegue (hecha)
 
 Los archivos del servidor y el script de despliegue están en [`deploy/`](../../deploy/) (historial 2.113); el proceso,
 en [`deployment.md`](../development/deployment.md), "Publicación".
@@ -221,21 +221,59 @@ en [`deployment.md`](../development/deployment.md), "Publicación".
 | [`deploy/cron/synctaller`](../../deploy/cron/synctaller) | `/etc/cron.d/synctaller` (dueño `root`, permisos 644) |
 | [`deploy/deploy.sh`](../../deploy/deploy.sh) | Se corre desde `current/deploy/deploy.sh` |
 
-Preparación, una sola vez:
+Lo que quedó en el servidor:
 
-* `/var/www/synctaller`, del usuario `deploy`, con `shared/` y una copia bare del repositorio en `repo.git`
-  (`git clone --bare`, con una clave de despliegue de solo lectura en GitHub).
-* `.env` de producción en `shared/.env` (permisos 600), solo ahí: `APP_ENV=production`, `APP_DEBUG=false`, `APP_KEY`
-  (`php artisan key:generate --show`), `APP_URL=https://synctaller.com`, `TENANT_BASE_DOMAIN=synctaller.com`,
-  `DB_DATABASE` vacío y `DB_CENTRAL_DATABASE=synctaller_central` con las credenciales de MySQL, Resend y R2, y los
-  drivers `database`. Sin datos de un taller (requisito de `deployment.md`).
-* Una regla de `sudoers` para que `deploy` recargue PHP-FPM sin contraseña:
+* `/var/www/synctaller`, del usuario `deploy`, con `shared/`, `releases/` y la copia bare del repositorio en `repo.git`
+  (con una clave de despliegue de solo lectura en GitHub).
+* `.env` de producción en `shared/.env` (permisos 600), solo ahí: `APP_ENV=production`, `APP_DEBUG=false`, `APP_KEY`,
+  `APP_URL=https://synctaller.com`, `TENANT_BASE_DOMAIN=synctaller.com`, `DB_DATABASE` vacío y
+  `DB_CENTRAL_DATABASE=synctaller_central` con las credenciales de MySQL, Resend y R2, y los drivers `database`. Sin
+  datos de un taller (requisito de `deployment.md`).
+* La regla de `sudoers` en `/etc/sudoers.d/synctaller-deploy`, para que `deploy` recargue PHP-FPM sin contraseña:
   `deploy ALL=(root) NOPASSWD: /usr/bin/systemctl reload php8.5-fpm`.
+* Los archivos de Nginx, Supervisor y cron de la tabla, instalados.
+* Primer despliegue el 2026-12-01: release `20261201160307-7e32d92` (el `main` de ese día).
+* Respaldo comprobado con `php artisan tenants:backup` (arriba, "Respaldos") y correo de Laravel por Resend.
+
+## Reconstrucción
+
+Para montar el servidor de nuevo (otro VPS o una reinstalación), seguir las fases de "Montaje" con la configuración de
+"Base de datos" y estos comandos.
+
+PHP 8.5 (fase 4.1):
+
+```bash
+sudo apt install -y software-properties-common
+sudo LC_ALL=C.UTF-8 add-apt-repository -y ppa:ondrej/php
+sudo apt update
+sudo apt install -y php8.5-fpm php8.5-cli php8.5-mysql php8.5-mbstring php8.5-xml \
+  php8.5-curl php8.5-zip php8.5-bcmath php8.5-intl php8.5-gd
+sudo mv /etc/php/8.5/fpm/pool.d/www.conf /etc/php/8.5/fpm/pool.d/www.conf.disabled
+```
+
+Los límites de subida de `php.ini` van acordes a los 2 MB del logo y a los documentos de siniestros, y `pm.max_children`
+del pool, acorde a los 8 GB y a `max_connections` de MySQL (requisito de `deployment.md`).
+
+Comprobar la fase 4.1:
+
+```bash
+php -v                              # PHP 8.5.x
+systemctl is-active php8.5-fpm      # active
+php -m | grep -Ei 'bcmath|curl|gd|intl|mbstring|mysql|xml|zip|opcache'
+```
+
+Despliegue (fase 6), una sola vez:
+
+* La copia bare con `git clone --bare` en `/var/www/synctaller/repo.git`, con la clave de despliegue de solo lectura.
+* `APP_KEY` generada con `php artisan key:generate --show` y cargada en `shared/.env`.
 * La primera vez no hay `current`: correr el script desde una copia del repositorio (`git --git-dir=repo.git archive main
   deploy/deploy.sh | tar -x -C /tmp`) y después instalar Nginx, Supervisor y cron, que apuntan a `current`.
 
-Después:
+## Pendiente
 
-* Comprobar el respaldo con `php artisan tenants:backup` y una restauración de prueba (runbook, "Restaurar un taller").
-* Primera alta (T6): `php artisan tenants:create` con un subdominio de `synctaller.com`.
+* Restauración de prueba desde R2 (runbook de [`deployment.md`](../development/deployment.md), "Restaurar un taller").
+* Primera alta (T6): `php artisan tenants:create` con un subdominio de `synctaller.com` y una base `synctaller_<subdominio>`.
 * Antes del primer taller comercial, los requisitos de [`deployment.md`](../development/deployment.md).
+* Aprobado el 2026-12-01, en una entrega propia: que `tenants:create` exija el prefijo `synctaller_` en el nombre de la
+  base, para que un nombre fuera de la convención se rechace con un mensaje claro en lugar del error de permisos de MySQL
+  (ver "Base de datos").
