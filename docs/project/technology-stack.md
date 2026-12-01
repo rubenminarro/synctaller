@@ -6,14 +6,16 @@ Versiones leídas de `composer.lock` y de la instalación del frontend el 2026-1
 
 | Componente | Versión | Uso |
 |---|---|---|
-| PHP | `^8.3` | Requisito del proyecto |
+| PHP | `^8.3` | Requisito del proyecto. El lock se resuelve para 8.3.30 (`config.platform.php`); producción y la CI corren 8.5 ([infraestructura](../infraestructura/produccion.md)) |
 | `laravel/framework` | 13.42.0 | Framework. Los componentes de Symfony que usa, en 7.4 (`http-foundation`, `http-kernel`, `routing` y `yaml` en 7.4.23; historial 2.92) |
 | `laravel/sanctum` | 4.3.3 | Tokens Bearer |
 | `spatie/laravel-permission` | 8.3.2 | Roles y permisos |
 | `barryvdh/laravel-dompdf` | 3.1.2 | PDF, con `dompdf/dompdf` 3.1.6 |
 | `spatie/laravel-multitenancy` | 4.2.3 | Base central y una base por taller (línea T; ver "Multitenancy") |
 | `phpunit/phpunit` | 12.5.42 | Tests |
-| MySQL | 8 | Base de desarrollo; los tests usan SQLite en archivo |
+| MySQL | 8.4 en desarrollo, 9.7 LTS en producción | Los tests usan SQLite en archivo; la CI migra y da de alta un taller sobre MySQL 9.7 (job `backend-mysql`) |
+| `resend/resend-php` | 1.18.0 | Transporte de correo `resend` (producción) |
+| `league/flysystem-aws-s3-v3` | 3.35.3 | Disco `s3`, apuntado a Cloudflare R2 para los respaldos; con `aws/aws-sdk-php` 3.404.0 |
 
 ## Frontend
 
@@ -35,8 +37,8 @@ El detalle del frontend está en `frontend/CLAUDE.md`.
 | Paquete | Sigue en | Motivo |
 |---|---|---|
 | `typescript` | 6.0.x | `typescript-eslint` no admite TypeScript 7 todavía |
-| `@types/node` | 24 | El runtime es Node 22 |
-| `jsdom` | 29.1.1 | La 30 pide Node 22.22 o más |
+| `@types/node` | 24 | Se retuvo porque el runtime era Node 22. Desde el 2026-11-30 es Node 26 (`frontend/.nvmrc`): subirlo queda para una tarea propia |
+| `jsdom` | 29.1.1 | La 30 pedía Node 22.22 o más. Con Node 26 (2026-11-30) ese motivo ya no aplica: subirla queda para una tarea propia |
 
 ## Licencia a revisar
 

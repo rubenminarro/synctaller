@@ -63,8 +63,8 @@ discrepancia en lugar de "corregir" por cuenta propia. Ante dudas sobre un endpo
 **Tests** (decisión del 2026-10-30, FA0): archivos `*.test.ts(x)` junto al código que prueban; `src/test/setup.ts` carga
 los matchers de `jest-dom` y limpia el DOM. Probar sobre todo la lógica que arma el cuerpo de un request y los
 formularios delicados (p. ej. `clientInput`, `ClientFormModal`); las llamadas a la API se simulan con `vi.spyOn` sobre
-el servicio (`clientsApi.create`), sin red. jsdom va fijado en 29.1.1: la 30 pide Node 22.22 o más (el equipo usa
-22.13). Versiones de dependencias nuevas: exactas y con al menos dos semanas de publicadas.
+el servicio (`clientsApi.create`), sin red. jsdom va fijado en 29.1.1: la 30 pedía Node 22.22 o más. Desde el 2026-11-30 el
+entorno es Node 26 (`.nvmrc`, `engines`), así que subirla queda para una tarea propia. Versiones de dependencias nuevas: exactas y con al menos dos semanas de publicadas.
 
 **Licencia de los gráficos** (decisión del usuario del 2026-11-01): `apexcharts` 8.7.0 y `react-apexcharts` 2.2.0, en
 versión exacta. Desde `react-apexcharts` 1.8.0 y `apexcharts` 5.1.0 ya no son MIT: la licencia es dual (gratis por debajo
