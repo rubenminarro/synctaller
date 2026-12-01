@@ -7,6 +7,7 @@ original y no se renumeran. El detalle por módulo está en [`modules/README.md`
 
 | Fecha | Backend | Frontend | Notas |
 |---|---|---|---|
+| 2026-12-01 | 645 tests en verde, 9997 aserciones (antes de T6); Pint sin pendientes | Sin corrida: el cambio no tocó el frontend (la CI lo omite por rutas) | Prefijo `synctaller_` en el alta y la restauración (historial 2.115). Corrida de la CI sobre `main` (`816e6cb`), no local |
 | 2026-12-01 | Tests puntuales en verde (38 corridas, 244 aserciones): `CreateTenantCommandTest`, `RestoreTenantCommandTest` y `DiscardTenantCommandTest`, con 4 nuevos (los 3 de la regla comprobados con el prefijo vacío); Pint sin pendientes | ESLint (sin cambios en el frontend) | Prefijo `synctaller_` en el alta y la restauración (historial 2.115). Corrida local en la rama `feature/prefijo-base-taller`, sin la suite completa. Sin revisión en navegador: las pantallas no cambian |
 | 2026-12-01 | 641 tests en verde, 9983 aserciones (antes de T6); Pint sin pendientes | Vitest en verde (64), ESLint y build | Deuda #24 (historial 2.112). Corrida de la CI sobre `main` (`f07cb70`), no local |
 | 2026-12-01 | 639 tests en verde, 9953 aserciones (antes de T6); Pint sin pendientes | Sin corrida: el cambio no tocó el frontend (la CI lo omite por rutas) | Fase 6 del lado del repositorio (historial 2.113). Corrida de la CI sobre `main` (`4fd7fe9`), no local |
