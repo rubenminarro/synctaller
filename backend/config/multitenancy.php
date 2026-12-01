@@ -47,6 +47,13 @@ return [
     ],
 
     /*
+     * Prefijo obligatorio de la base de un taller en MySQL (historial 2.115): todas las bases del sistema se llaman
+     * `synctaller_*` y el usuario de MySQL de producción solo tiene permisos sobre ellas (historial 2.114).
+     * `tenants:create` y `tenants:restore` rechazan otro nombre; `tenants:discard` no lo exige.
+     */
+    'database_prefix' => 'synctaller_',
+
+    /*
      * Tareas al activar un taller, en este orden: la base, la conexión por defecto (historial 2.93), después la cache,
      * los discos del taller (T4, historial 2.98) y por último los permisos, que releen la cache ya con el prefijo del
      * taller y vacían los que tenían en memoria.

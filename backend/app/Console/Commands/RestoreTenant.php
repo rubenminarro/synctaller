@@ -96,7 +96,7 @@ class RestoreTenant extends Command
             return 'su base se borró al vencer la conservación y no se restaura.';
         }
 
-        if (($error = $databases->invalidName($database)) !== null) {
+        if (($error = $databases->invalidName($database) ?? $databases->outsideConvention($database)) !== null) {
             return $error;
         }
 

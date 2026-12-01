@@ -39,6 +39,26 @@ class TenantDatabase
     }
 
     /**
+     * Mensaje de error si el nombre no sigue la convención `synctaller_*` (`multitenancy.database_prefix`); `null` si la
+     * sigue. En producción el usuario de MySQL solo tiene permisos sobre esas bases (historial 2.114 y 2.115): fuera de
+     * ella, el alta y la restauración fallarían con un error de permisos poco claro. Lo usan `tenants:create` y
+     * `tenants:restore`, no `tenants:discard`, que tiene que poder borrar una base anterior a la convención. En SQLite
+     * (los tests) el nombre es una ruta y no aplica.
+     */
+    public function outsideConvention(string $name): ?string
+    {
+        $prefix = (string) config('multitenancy.database_prefix');
+
+        if ($this->isSqlite() || $prefix === '') {
+            return null;
+        }
+
+        return str_starts_with($name, $prefix) && strlen($name) > strlen($prefix)
+            ? null
+            : "La base debe empezar con {$prefix}, como {$prefix}taller1: el usuario de MySQL solo tiene permisos sobre esas bases.";
+    }
+
+    /**
      * Cantidad de tablas, o `null` si la base no existe.
      */
     public function tableCount(string $name): ?int

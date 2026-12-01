@@ -1225,6 +1225,21 @@ otra conversación; acá solo se registran. El sistema quedó publicado en `http
 | Prefijo en el alta | Decisión del usuario: `tenants:create` va a exigir el prefijo `synctaller_` en el nombre de la base, porque hoy, fuera de la convención, falla por permisos de MySQL con un error poco claro. Se implementa en una entrega propia |
 | Reconstrucción | Los comandos de instalación de la fase 4.1 y los pasos de la primera vez de la fase 6 se conservan en la [infraestructura](../infraestructura/produccion.md), "Reconstrucción", para montar el servidor de nuevo |
 
+### 2.115 El alta y la restauración exigen el prefijo `synctaller_` en la base (2026-12-01)
+
+Decisión del usuario (propuesta en 2.114): con MySQL, `tenants:create` y `tenants:restore` rechazan una base que no siga
+la convención `synctaller_*`. En producción el usuario de MySQL solo tiene permisos sobre esas bases, y fuera de ellas el
+alta o la restauración fallaban con un error de permisos poco claro. Sin migraciones, rutas, permisos ni `error_code`:
+son comandos de consola.
+
+| Tema | Decisión |
+|---|---|
+| Regla | El nombre debe empezar con `multitenancy.database_prefix` (`synctaller_`, fijo en la config, sin variable de entorno) y tener algo después. Mensaje: "La base debe empezar con synctaller_, como synctaller_taller1: el usuario de MySQL solo tiene permisos sobre esas bases." |
+| Dónde | `TenantDatabase::outsideConvention()`, después de `invalidName()`. En `tenants:create` es parte de la validación: el rechazo es antes de registrar el taller (código 1, nada creado). En `tenants:restore`, entre los motivos de rechazo, antes de conectar con el servidor |
+| Alcance | Decisión del usuario: `create` y `restore`. `tenants:discard` no lo exige, para poder descartar una base anterior a la convención (en desarrollo, la `synctaller` del taller #1). Un alta en `provisioning` con otro nombre tampoco se retoma: se descarta |
+| SQLite | No aplica: en los tests la base es una ruta de archivo |
+| Tests | `CreateTenantCommandTest` (3 nuevos: la regla, el rechazo del alta sin registrar el taller y SQLite fuera de la regla) y `RestoreTenantCommandTest` (1 nuevo: el rechazo sin cambiar la base). Con el prefijo vacío fallan los tres que cubren la regla: los comandos siguen hasta MySQL (`QueryException`) |
+
 ---
 
 ## 3. Frontend
