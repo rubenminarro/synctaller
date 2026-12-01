@@ -175,7 +175,7 @@ class CreateTenant extends Command
                 }],
             'database' => ['required', 'string', 'max:255', $unique('database'),
                 function (string $attribute, string $value, \Closure $fail) use ($databases) {
-                    if (($error = $databases->invalidName($value)) !== null) {
+                    if (($error = $databases->invalidName($value) ?? $databases->outsideConvention($value)) !== null) {
                         $fail($error);
                     }
                 }],

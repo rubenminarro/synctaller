@@ -236,6 +236,21 @@ class RestoreTenantCommandTest extends TestCase
         $this->assertSame($current, $tenant->fresh()->database);
     }
 
+    public function test_a_mysql_database_outside_the_convention_is_refused_without_touching_anything(): void
+    {
+        $current = $this->workshopBase('actual', '80012345-6');
+        $tenant = $this->tenantWith($current);
+
+        // Con MySQL, el nombre se rechaza antes de conectar con el servidor.
+        config(['database.connections.'.config('multitenancy.tenant_database_connection_name').'.driver' => 'mysql']);
+
+        $this->artisan('tenants:restore', ['tenant' => $tenant->id, 'database' => 'taller_restaurado', '--force' => true])
+            ->expectsOutput("Taller #{$tenant->id}: La base debe empezar con synctaller_, como synctaller_taller1: el usuario de MySQL solo tiene permisos sobre esas bases.")
+            ->assertFailed();
+
+        $this->assertSame($current, $tenant->fresh()->database);
+    }
+
     public function test_the_database_of_another_tenant_is_refused(): void
     {
         $tenant = $this->tenantWith($this->workshopBase('actual', '80012345-6'));

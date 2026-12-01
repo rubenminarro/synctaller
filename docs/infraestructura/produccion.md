@@ -102,7 +102,8 @@ Convención: **todas las bases se llaman `synctaller_*`**. El usuario de la apli
 
 * ``GRANT ALL ON `synctaller\_%`.*``: la central y todas las de taller, incluido `CREATE` y `DROP`, que `tenants:create`
   y `tenants:discard` usan por la conexión central (historial 2.103). Una base con otro nombre queda fuera de su alcance:
-  `tenants:create` falla por permisos de MySQL, con un error poco claro.
+  por eso `tenants:create` y `tenants:restore` rechazan, antes de tocar nada, una base que no empiece con `synctaller_`
+  (`multitenancy.database_prefix`, historial 2.115). `tenants:discard` no lo exige.
 * `GRANT FLUSH_TABLES ON *.*`: `mysqldump --single-transaction` lo exige en MySQL 9.7. Sin ese permiso, `tenants:backup`
   falla con el error 1227.
 
@@ -274,6 +275,3 @@ Despliegue (fase 6), una sola vez:
 * Restauración de prueba desde R2 (runbook de [`deployment.md`](../development/deployment.md), "Restaurar un taller").
 * Primera alta (T6): `php artisan tenants:create` con un subdominio de `synctaller.com` y una base `synctaller_<subdominio>`.
 * Antes del primer taller comercial, los requisitos de [`deployment.md`](../development/deployment.md).
-* Aprobado el 2026-12-01, en una entrega propia: que `tenants:create` exija el prefijo `synctaller_` en el nombre de la
-  base, para que un nombre fuera de la convención se rechace con un mensaje claro en lugar del error de permisos de MySQL
-  (ver "Base de datos").

@@ -346,6 +346,37 @@ class CreateTenantCommandTest extends TestCase
         }
     }
 
+    public function test_mysql_database_names_must_start_with_the_system_prefix(): void
+    {
+        config(['database.connections.'.config('multitenancy.tenant_database_connection_name').'.driver' => 'mysql']);
+        $databases = app(TenantDatabase::class);
+
+        $this->assertNull($databases->outsideConvention('synctaller_taller1'));
+
+        foreach (['taller1', 'synctaller_', 'synctaller', 'otro_synctaller_taller1'] as $name) {
+            $this->assertNotNull($databases->outsideConvention($name), $name);
+        }
+    }
+
+    public function test_it_rejects_a_mysql_database_outside_the_convention_without_registering_the_tenant(): void
+    {
+        // Con MySQL, el nombre se rechaza en la validación, antes de registrar el taller y de conectar con el servidor.
+        config(['database.connections.'.config('multitenancy.tenant_database_connection_name').'.driver' => 'mysql']);
+
+        foreach (['taller_nuevo', 'synctaller_'] as $database) {
+            $this->artisan('tenants:create', $this->arguments($database))
+                ->expectsOutput('La base debe empezar con synctaller_, como synctaller_taller1: el usuario de MySQL solo tiene permisos sobre esas bases.')
+                ->assertFailed();
+        }
+
+        $this->assertSame(0, Tenant::where('name', 'Taller Nuevo')->count());
+    }
+
+    public function test_sqlite_database_paths_are_outside_the_prefix_rule(): void
+    {
+        $this->assertNull(app(TenantDatabase::class)->outsideConvention($this->databasePath('nuevo')));
+    }
+
     public function test_it_respects_the_lock_of_another_provisioning(): void
     {
         // Sin taller activo, como lo toma el comando: con uno, la clave llevaría su prefijo.
