@@ -1,9 +1,9 @@
 # Despliegue
 
-**Estado: PENDIENTE.** No hay entorno de producción publicado. La arquitectura está decidida (V9a, historial 2.109) y la
-infraestructura está contratada (V9b, historial 2.111): el inventario y las fases que faltan están en
-[`infraestructura/produccion.md`](../infraestructura/produccion.md). No hay ningún taller en uso: T6 es la primera
-alta en producción, no la migración de una instalación existente.
+**Estado: PUBLICADO, SIN TALLERES.** Desde el 2026-12-01 el sistema está en `https://synctaller.com` (historial 2.114).
+La arquitectura está decidida (V9a, historial 2.109) y la infraestructura contratada (V9b, historial 2.111) y montada: el
+inventario está en [`infraestructura/produccion.md`](../infraestructura/produccion.md). No hay ningún taller en uso: T6
+es la primera alta en producción, no la migración de una instalación existente.
 
 ## Arquitectura (V9a)
 
@@ -27,7 +27,7 @@ alta en producción, no la migración de una instalación existente.
 | `DB_DATABASE` vacío en producción, cuando exista la multitenancy | TD10 |
 | Base central creada y migrada (`DB_CENTRAL_DATABASE`, con `php artisan migrate --database=central --path=database/migrations/central`) antes de publicar el código | Historial 2.90 |
 | Orden de cada despliegue: migrar la central, después las bases de taller con `php artisan tenants:migrate` y recién entonces publicar el código. Las migraciones son compatibles hacia atrás (primero agregar, quitar en un despliegue posterior), porque los talleres siguen atendiendo mientras se migran | Especificación §3.8, historial 2.101 |
-| Usuario de MySQL de la aplicación con permiso `CREATE` (y `DROP` para `tenants:discard`) sobre las bases de taller: `tenants:create` crea la base por la conexión central. Si el hosting no lo da, el alta necesita un cambio (la base creada a mano y vacía ya se acepta) | Historial 2.103 |
+| Usuario de MySQL de la aplicación con permiso `CREATE` (y `DROP` para `tenants:discard`) sobre las bases de taller: `tenants:create` crea la base por la conexión central. Si el hosting no lo da, el alta necesita un cambio (la base creada a mano y vacía ya se acepta). En producción, los permisos alcanzan solo a las bases `synctaller_*`, más `FLUSH_TABLES` para `mysqldump` ([infraestructura](../infraestructura/produccion.md), "Base de datos") | Historial 2.103 y 2.114 |
 | `max_connections` de MySQL con margen para la conexión persistente a la central: ocupa una conexión por proceso de PHP (cada worker de PHP-FPM en el VPS, más los de `queue:work`; el spike lo midió con `php-cgi` en Laragon). Calcular `max_connections` con el `pm.max_children` de PHP-FPM | [Informe del spike](../spike-t0/informe.md), secciones 8 y 9 |
 | `.env` sin datos de un taller: serían el valor por defecto de todos | Revisión del spike, historial 2.80 |
 | `APP_DEBUG=false` y `MAIL_MAILER` real | Práctica de Laravel |
