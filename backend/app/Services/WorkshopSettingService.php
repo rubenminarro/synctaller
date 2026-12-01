@@ -62,7 +62,8 @@ class WorkshopSettingService
     }
 
     /**
-     * Guarda los campos recibidos; null borra el guardado y vuelve al .env.
+     * Guarda los campos recibidos. Un dato de la empresa que se puede dejar vacío (`WorkshopSettings::BLANKABLE`) se
+     * guarda vacío; cualquier otro en null borra el guardado y vuelve al .env.
      *
      * @return array{settings: array<string, mixed>, warnings: string[]}
      */
@@ -74,7 +75,9 @@ class WorkshopSettingService
             foreach ($data as $field => $value) {
                 $key = WorkshopSettings::FIELDS[$field];
 
-                if ($value === null) {
+                if ($value === null && in_array($field, WorkshopSettings::BLANKABLE, true)) {
+                    SystemSetting::updateOrCreate(['key' => $key], ['value' => '']);
+                } elseif ($value === null) {
                     SystemSetting::where('key', $key)->first()?->delete();
                 } else {
                     SystemSetting::updateOrCreate(['key' => $key], ['value' => (string) $value]);

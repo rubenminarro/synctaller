@@ -43,8 +43,9 @@ export function workshopSettingsValues(settings: WorkshopSettings): WorkshopSett
 }
 
 /**
- * Solo lo que cambió: guardar el resto fijaría en la base los valores del `.env`. Un campo vaciado va en `null`,
- * que vuelve al valor por defecto. Los números van como número (0 es una tasa válida, no un vacío).
+ * Solo lo que cambió: guardar el resto fijaría en la base los valores del `.env`. Un campo vaciado va en `null`: la API
+ * lo guarda vacío si es un dato de contacto del taller, lo rechaza si es el nombre, la razón social o el RUC, y si no
+ * vuelve al valor por defecto (reglas 6.32). Los números van como número (0 es una tasa válida, no un vacío).
  */
 export function changedWorkshopSettings(initial: WorkshopSettingsValues, values: WorkshopSettingsValues) {
   const changed = (Object.keys(values) as (keyof WorkshopSettings)[]).filter((key) => values[key] !== initial[key])

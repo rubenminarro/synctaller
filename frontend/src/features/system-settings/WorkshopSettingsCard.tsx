@@ -58,7 +58,10 @@ function WorkshopSettingsForm({ settings }: { settings: WorkshopSettings }) {
   return (
     <form onSubmit={handleSubmit} noValidate>
       <div className="card-body">
-        <p className="text-secondary">Un campo vacío vuelve al valor por defecto de la instalación.</p>
+        <p className="text-secondary">
+          El nombre, la razón social y el RUC son obligatorios. La actividad, la dirección, la ciudad, el teléfono y el correo
+          del taller pueden quedar vacíos. Cualquier otro campo vacío vuelve al valor por defecto de la instalación.
+        </p>
 
         <h4>Comprobantes y reportes</h4>
         <div className="row">

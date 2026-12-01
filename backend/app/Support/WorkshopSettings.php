@@ -33,4 +33,11 @@ final class WorkshopSettings
      * Campos numéricos: system_settings guarda texto.
      */
     public const INTEGERS = ['default_tax_rate', 'invoice_due_soon_days', 'invoice_overdue_repeat_days'];
+
+    /**
+     * Datos de la empresa que se pueden dejar vacíos: un campo vacío se guarda vacío, como en el alta
+     * (`tenants:create`), y no vuelve al .env (deuda #24). El resto, en `null`, vuelve al valor de la instalación,
+     * salvo los obligatorios (`UpdateWorkshopSettingsRequest`).
+     */
+    public const BLANKABLE = ['company_activity', 'company_address', 'company_city', 'company_phone', 'company_email'];
 }

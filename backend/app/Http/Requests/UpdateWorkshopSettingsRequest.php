@@ -20,9 +20,10 @@ class UpdateWorkshopSettingsRequest extends FormRequest
         $email = config('validation.email_dns') ? 'email:rfc,dns' : 'email:rfc';
 
         return [
-            'company_name' => ['sometimes', 'nullable', 'string', 'max:150'],
-            'company_legal_name' => ['sometimes', 'nullable', 'string', 'max:150'],
-            'company_tax_id' => ['sometimes', 'nullable', 'string', 'max:30'],
+            // Encabezan los comprobantes: no se pueden vaciar (deuda #24).
+            'company_name' => ['sometimes', 'required', 'string', 'max:150'],
+            'company_legal_name' => ['sometimes', 'required', 'string', 'max:150'],
+            'company_tax_id' => ['sometimes', 'required', 'string', 'max:30'],
             'company_activity' => ['sometimes', 'nullable', 'string', 'max:150'],
             'company_address' => ['sometimes', 'nullable', 'string', 'max:255'],
             'company_city' => ['sometimes', 'nullable', 'string', 'max:100'],
@@ -51,6 +52,7 @@ class UpdateWorkshopSettingsRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'required' => 'El dato es obligatorio: encabeza los comprobantes.',
             'string' => 'El dato debe ser un texto.',
             'integer' => 'El dato debe ser un número entero.',
             'email' => 'El correo debe tener el formato correcto.',

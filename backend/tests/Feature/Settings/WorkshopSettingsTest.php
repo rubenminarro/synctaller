@@ -58,15 +58,65 @@ class WorkshopSettingsTest extends InvoiceTestCase
         $this->assertSame(5, config('notifications.invoice_due_soon_days'));
     }
 
-    public function test_an_empty_value_returns_to_the_env_default(): void
+    public function test_an_emptied_company_detail_is_saved_empty_and_does_not_return_to_the_env(): void
     {
-        config(['company.city' => 'Ciudad del .env']);
+        // Deuda #24: el alta (`tenants:create`) guarda vacíos estos datos para no mostrar los de la plataforma;
+        // vaciarlos en Configuración tiene que dejar lo mismo. El '' llega como null (ConvertEmptyStringsToNull).
+        config([
+            'company.activity' => 'Actividad del .env', 'company.address' => 'Dirección del .env',
+            'company.city' => 'Ciudad del .env', 'company.phone' => '021 000 000', 'company.email' => 'env@mail.com.py',
+        ]);
         $this->actingAsAdmin();
 
         $this->patchSettings(['company_city' => 'Luque'])->assertJsonPath('data.company_city', 'Luque');
-        $this->patchSettings(['company_city' => null])->assertJsonPath('data.company_city', 'Ciudad del .env');
 
-        $this->assertFalse(SystemSetting::where('key', 'company.city')->exists());
+        $response = $this->patchSettings([
+            'company_activity' => '', 'company_address' => null, 'company_city' => '',
+            'company_phone' => null, 'company_email' => '',
+        ])->assertOk();
+
+        foreach (['activity', 'address', 'city', 'phone', 'email'] as $detail) {
+            $response->assertJsonPath("data.company_{$detail}", '');
+            $this->assertSame('', SystemSetting::get("company.{$detail}"));
+        }
+
+        // Otro request, como si fuera otro proceso: sigue vacío, no vuelve al .env.
+        config(['company.city' => 'Ciudad del .env']);
+        $this->getJson('/api/system-settings/workshop')->assertJsonPath('data.company_city', '');
+    }
+
+    public function test_the_company_name_legal_name_and_tax_id_cannot_be_emptied(): void
+    {
+        $this->actingAsAdmin();
+        $this->patchSettings(['company_legal_name' => 'Taller Central S.A.'])->assertOk();
+
+        foreach (['company_name', 'company_legal_name', 'company_tax_id'] as $field) {
+            $this->patchSettings([$field => ''])
+                ->assertUnprocessable()
+                ->assertJsonPath('error_code', 'VALIDATION_ERROR')
+                ->assertJsonValidationErrors([$field => 'El dato es obligatorio: encabeza los comprobantes.']);
+        }
+
+        $this->assertSame('Taller Central S.A.', SystemSetting::get('company.legal_name'));
+    }
+
+    public function test_an_emptied_tax_rate_sender_or_reminder_returns_to_the_env_default(): void
+    {
+        config(['mail.from.address' => 'env@mail.com.py']);
+        $this->actingAsAdmin();
+
+        $this->patchSettings(['mail_from_address' => 'taller@mail.com.py', 'default_tax_rate' => 5, 'reminders_at' => '09:30'])
+            ->assertOk();
+
+        $this->patchSettings(['mail_from_address' => '', 'default_tax_rate' => null, 'reminders_at' => null])
+            ->assertOk()
+            ->assertJsonPath('data.mail_from_address', 'env@mail.com.py')
+            ->assertJsonPath('data.default_tax_rate', 10)
+            ->assertJsonPath('data.reminders_at', '08:00');
+
+        $this->assertFalse(SystemSetting::whereIn('key', [
+            'mail.from.address', 'invoice.default_tax_rate', 'notifications.reminders_at',
+        ])->exists());
     }
 
     public function test_a_zero_tax_rate_is_saved_and_not_taken_as_empty(): void
