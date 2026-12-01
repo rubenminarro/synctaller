@@ -104,7 +104,8 @@ Variables del `.env` del servidor (disco `s3` de `config/filesystems.php`, paque
 `AWS_ENDPOINT` (el de arriba) y `AWS_USE_PATH_STYLE_ENDPOINT=false`.
 
 Qué se respalda (runbook de [`deployment.md`](../development/deployment.md), "Backup"): cada base de taller, la central
-y las carpetas de storage de cada taller, una vez por día. La herramienta y el horario se definen en la fase 6.
+y las carpetas de storage de cada taller, una vez por día. Lo hace `php artisan tenants:backup`, todos los días a las
+03:00 por el scheduler (historial 2.113).
 
 ## Correo
 
@@ -132,7 +133,9 @@ marca acá al terminarla.
 * `php.ini` de FPM y CLI: `date.timezone = America/Asuncion`, `expose_php = Off`, OPcache encendido y límites de subida
   acordes a los 2 MB del logo y a los documentos de siniestros.
 * Pool de FPM propio con el usuario `deploy` y el socket que usa Nginx; `pm.max_children` acorde a los 8 GB y a
-  `max_connections` de MySQL (requisito de `deployment.md`).
+  `max_connections` de MySQL (requisito de `deployment.md`). El pool está en
+  [`deploy/php-fpm/synctaller.conf`](../../deploy/php-fpm/synctaller.conf) (`/etc/php/8.5/fpm/pool.d/`), en lugar del pool
+  `www` del paquete.
 
 ### 4.2 Nginx
 
@@ -148,7 +151,8 @@ marca acá al terminarla.
   las bases de taller, porque `tenants:create` las crea por la conexión central (historial 2.103). La contraseña, solo en
   el `.env` del servidor.
 * `max_connections` con margen para la conexión persistente a la central (un proceso de PHP-FPM o de la cola, una
-  conexión).
+  conexión). Con los 16 procesos del pool, el valor por defecto (151) alcanza.
+* El cliente de MySQL (`mysqldump`) en el servidor: lo usa el respaldo diario (`tenants:backup`).
 
 ### 4.4 Composer, Node 26 y Supervisor
 
@@ -163,16 +167,32 @@ marca acá al terminarla.
 
 ### 6. Despliegue
 
-* Código en el servidor (`/var/www/synctaller` o similar, del usuario `deploy`): `composer install --no-dev`, la SPA
-  compilada con `VITE_API_URL=/api`.
-* Nginx para `synctaller.com` y `*.synctaller.com`: redirección de HTTP a HTTPS, la SPA en `/` (con vuelta a
-  `index.html`), `/api` a PHP-FPM y `/storage` desde `backend/public/storage` (arquitectura en `deployment.md`).
-* `.env` de producción en el servidor, solo ahí: `APP_ENV=production`, `APP_DEBUG=false`,
-  `APP_URL=https://synctaller.com`, `TENANT_BASE_DOMAIN=synctaller.com`, la base y las credenciales de MySQL, Resend y
-  R2, y los drivers `database`. Sin datos de un taller (requisito de `deployment.md`).
-* Base central migrada antes de publicar el código; después, `config:cache`, `route:cache` y `storage:link`.
-* Cron del usuario `deploy`: `php artisan schedule:run` cada minuto.
-* Supervisor con `php artisan queue:work` (reinicio con `queue:restart` en cada despliegue).
-* Respaldo diario a R2 (bases de taller, central y storage), con una restauración de prueba.
+Los archivos del servidor y el script de despliegue están en [`deploy/`](../../deploy/) (historial 2.113); el proceso,
+en [`deployment.md`](../development/deployment.md), "Publicación".
+
+| Archivo del repositorio | Destino en el servidor |
+|---|---|
+| [`deploy/nginx/synctaller.conf`](../../deploy/nginx/synctaller.conf) | `/etc/nginx/conf.d/synctaller.conf` |
+| [`deploy/php-fpm/synctaller.conf`](../../deploy/php-fpm/synctaller.conf) | `/etc/php/8.5/fpm/pool.d/synctaller.conf` (fase 4.1) |
+| [`deploy/supervisor/synctaller-queue.conf`](../../deploy/supervisor/synctaller-queue.conf) | `/etc/supervisor/conf.d/synctaller-queue.conf` |
+| [`deploy/cron/synctaller`](../../deploy/cron/synctaller) | `/etc/cron.d/synctaller` (dueño `root`, permisos 644) |
+| [`deploy/deploy.sh`](../../deploy/deploy.sh) | Se corre desde `current/deploy/deploy.sh` |
+
+Preparación, una sola vez:
+
+* `/var/www/synctaller`, del usuario `deploy`, con `shared/` y una copia bare del repositorio en `repo.git`
+  (`git clone --bare`, con una clave de despliegue de solo lectura en GitHub).
+* `.env` de producción en `shared/.env` (permisos 600), solo ahí: `APP_ENV=production`, `APP_DEBUG=false`, `APP_KEY`
+  (`php artisan key:generate --show`), `APP_URL=https://synctaller.com`, `TENANT_BASE_DOMAIN=synctaller.com`,
+  `DB_DATABASE` vacío y `DB_CENTRAL_DATABASE=synctaller_central` con las credenciales de MySQL, Resend y R2, y los
+  drivers `database`. Sin datos de un taller (requisito de `deployment.md`).
+* Una regla de `sudoers` para que `deploy` recargue PHP-FPM sin contraseña:
+  `deploy ALL=(root) NOPASSWD: /usr/bin/systemctl reload php8.5-fpm`.
+* La primera vez no hay `current`: correr el script desde una copia del repositorio (`git --git-dir=repo.git archive main
+  deploy/deploy.sh | tar -x -C /tmp`) y después instalar Nginx, Supervisor y cron, que apuntan a `current`.
+
+Después:
+
+* Comprobar el respaldo con `php artisan tenants:backup` y una restauración de prueba (runbook, "Restaurar un taller").
 * Primera alta (T6): `php artisan tenants:create` con un subdominio de `synctaller.com`.
 * Antes del primer taller comercial, los requisitos de [`deployment.md`](../development/deployment.md).

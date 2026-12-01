@@ -10,6 +10,7 @@ un taller mecánico: una API Laravel (`backend/`) y una SPA React (`frontend/`),
 | `backend/` | API REST (PHP 8.3 a 8.5, Laravel 13, Sanctum, spatie/laravel-permission) | [`backend/CLAUDE.md`](backend/CLAUDE.md): convenciones, arquitectura, contrato y roles |
 | `frontend/` | SPA (React 19, TypeScript, Vite, Tabler) | [`frontend/CLAUDE.md`](frontend/CLAUDE.md): interfaz, integración con la API, permisos |
 | `docs/` | Documentación del producto | [`docs/README.md`](docs/README.md): dónde vive cada dato y qué actualizar |
+| `deploy/` | Archivos del servidor de producción (Nginx, PHP-FPM, Supervisor, cron) y `deploy.sh` | [`docs/infraestructura/produccion.md`](docs/infraestructura/produccion.md), fase 6 |
 | `.claude/skills/` | Skills del proyecto: `retomar`, `revisar-navegador`, `validar-docs`, `cerrar-entrega`, `registrar-ci` | Flujo de una entrega en "Metodología" |
 | `.claude/settings.json` | Reglas `deny` de los comandos prohibidos en "Entorno" y hook que bloquea commit y push en `main` (historial 2.99) | — |
 
