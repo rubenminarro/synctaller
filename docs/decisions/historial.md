@@ -1161,6 +1161,26 @@ permisos ni `error_code`.
 | `.env.example` | `MAIL_MAILER` sigue en `log`, porque la plantilla la copian el setup de desarrollo y la CI; el valor de producción (`resend`) queda indicado en un comentario. Remitente, nombre y variables de R2 con los valores de producción, y claves vacías |
 | Avisos de seguridad | `composer audit` informa 5 avisos de Symfony 7.4.23 que ya estaban en `main`; la corrección (7.4.24) cumple dos semanas el 2026-12-08. Queda como deuda #30 |
 
+### 2.112 Deuda #24: vaciar un dato de la empresa no vuelve al `.env` (2026-11-30)
+
+Decisión del usuario. En Configuración, un campo vacío borraba lo guardado y volvía al `.env` (reglas 6.32). `tenants:create`
+(2.103) guarda vacíos la actividad, la dirección, la ciudad, el teléfono y el correo del taller para no mostrar los de la
+plataforma: vaciarlos después en Configuración traía de vuelta esos datos. Se decide por grupos, porque un vacío no sirve
+igual en todos los campos (una tasa vacía sería `0` y un remitente vacío rompe el envío). Sin migraciones, rutas ni
+permisos; mismo `PATCH system-settings/workshop`, mismo `422 VALIDATION_ERROR`.
+
+| Campos | Al vaciarlos |
+|---|---|
+| Actividad, dirección, ciudad, teléfono y correo del taller (`WorkshopSettings::BLANKABLE`, los mismos que deja vacíos el alta) | Se guardan vacíos en `system_settings` |
+| Nombre, razón social y RUC | `422 VALIDATION_ERROR` ("El dato es obligatorio: encabeza los comprobantes."). Se pueden no enviar, pero no vaciar |
+| Tasa de IVA, remitente, hora y días de los recordatorios | Como antes: vuelven al valor de la instalación |
+
+| Tema | Decisión |
+|---|---|
+| Lo ya guardado | No cambia: un dato que ya había vuelto al `.env` sigue así hasta que se lo edite |
+| Frontend | Solo el texto de ayuda del formulario; sigue enviando `null` por un campo vaciado y muestra el `422` en el campo |
+| Tests | En `WorkshopSettingsTest`, el que comprobaba la vuelta al `.env` se reemplaza por tres: los cinco datos se guardan vacíos (y siguen vacíos en otro request), los tres obligatorios se rechazan, y tasa, remitente y hora vuelven al valor de la instalación. Los dos primeros, comprobados quitando su protección |
+
 ---
 
 ## 3. Frontend

@@ -7,6 +7,7 @@ original y no se renumeran. El detalle por módulo está en [`modules/README.md`
 
 | Fecha | Backend | Frontend | Notas |
 |---|---|---|---|
+| 2026-11-30 | Tests puntuales en verde: `WorkshopSettingsTest` (16, 149 aserciones; 3 nuevos en lugar de 1, los dos que cubren el cambio comprobados quitando su protección); Pint sin pendientes | Vitest (`src/features/system-settings`, 4), ESLint y build | Deuda #24 (historial 2.112). Corrida local en la rama `fix/deuda-24-configuracion-vacia`, sin la suite completa. Revisión en navegador con administrador y cajero (403), en el entorno aislado (SQLite) |
 | 2026-11-30 | 632 tests en verde, 9909 aserciones (antes de T6); Pint sin pendientes | Vitest en verde (64), ESLint y build | V9b, versiones de producción (historial 2.111). Corrida de la CI sobre `main` (`8e98942`), no local |
 | 2026-11-30 | 632 tests en verde, 9909 aserciones, con `resend/resend-php` y `league/flysystem-aws-s3-v3` instalados; Pint sin pendientes (PHP 8.3.30 local; la CI corre 8.5) | Vitest en verde (64), ESLint y build, con Node 26.13.1 | V9b, versiones de producción (historial 2.111). Corrida local en la rama `chore/infra-versiones-produccion`, suite completa a pedido del usuario. El job `backend-mysql` (MySQL 9.7) se valida en la CI del PR. Sin revisión en navegador: las pantallas no cambian |
 | 2026-11-30 | 632 tests en verde, 9909 aserciones (antes de T6); Pint sin pendientes | Sin corrida: el cambio no tocó el frontend (la CI lo omite por rutas) | Deuda #28 (historial 2.110). Corrida de la CI sobre `main` (`dd568ce`), no local |

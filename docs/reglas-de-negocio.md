@@ -865,7 +865,11 @@ Entrega T1 de `docs/especificacion-aseguradoras.html` (decisiones del 2026-11-01
 
 * **Qué se guarda:** datos del taller (`company.*`), tasa de IVA por defecto, remitente (`mail.from.*`) y los horarios de
   avisos (`notifications.reminders_at`, `invoice_due_soon_days`, `invoice_overdue_repeat_days`). Solo lo que se cambió: lo
-  demás sale del `.env` o del archivo de config, y un campo en `null` borra lo guardado y vuelve a ese valor.
+  demás sale del `.env` o del archivo de config.
+* **Campos vacíos** (deuda #24, historial 2.112): la actividad, la dirección, la ciudad, el teléfono y el correo del taller
+  en `null` (o vacíos) se guardan vacíos, como los deja el alta (`tenants:create`). El nombre, la razón social y el RUC no se
+  pueden vaciar (`422 VALIDATION_ERROR`). Cualquier otro campo en `null` borra lo guardado y vuelve al valor de la
+  instalación.
 * **Cómo se aplica:** sobre `config()`, así que el código sigue leyendo `config()`. Lo aplica `TenantRuntime::ensureReady()`
   (preparar el taller, 6.34; desde T2, paso 3, historial 2.95) en tres caminos: al identificar el taller en cada request,
   en el middleware de cada job (`PrepareTenant`, desde T3, 2.96: un worker vive más que un cambio) y en el comando de
