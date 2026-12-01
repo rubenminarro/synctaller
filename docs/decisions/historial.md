@@ -1161,6 +1161,30 @@ permisos ni `error_code`.
 | `.env.example` | `MAIL_MAILER` sigue en `log`, porque la plantilla la copian el setup de desarrollo y la CI; el valor de producción (`resend`) queda indicado en un comentario. Remitente, nombre y variables de R2 con los valores de producción, y claves vacías |
 | Avisos de seguridad | `composer audit` informa 5 avisos de Symfony 7.4.23 que ya estaban en `main`; la corrección (7.4.24) cumple dos semanas el 2026-12-08. Queda como deuda #30 |
 
+### 2.113 Fase 6 del lado del repositorio: proceso de publicación y respaldo diario (2026-12-01)
+
+Decisión del usuario: el código se publica con un script que el usuario `deploy` corre en el servidor (sin despliegue
+desde la CI ni secretos en GitHub) y el respaldo es un comando de Artisan propio, sin dependencias nuevas. La contraseña
+de MySQL para `mysqldump` va en un archivo temporal con permisos 600. La sección 2.112 es la de la deuda #24, en otra
+rama. Sin migraciones, rutas, permisos ni `error_code`. Nada de esto se ejecutó todavía en el servidor: las fases 4.1 a 6
+de la [infraestructura](../infraestructura/produccion.md) siguen pendientes.
+
+| Tema | Decisión |
+|---|---|
+| Archivos del servidor | Carpeta nueva `deploy/` en la raíz: el sitio de Nginx, el pool de PHP-FPM, el programa de Supervisor, la línea de cron y `deploy.sh`. Sin secretos: el `.env` de producción vive solo en el servidor (`shared/.env`) |
+| Releases | `/var/www/synctaller/releases/<fecha>-<sha>`, con `shared/.env` y `shared/storage` enlazados y `current` apuntando a la publicada. Se conservan las últimas 5. El código sale de una copia bare (`repo.git`) con `git archive`: la release no lleva `.git` |
+| Orden | Armar la release (`composer install --no-dev`, `npm ci` y build con `VITE_API_URL=/api`), migrar la central y después los talleres con el código nuevo, cachés (`config`, `route`, `view`) y `storage:link`, y recién entonces cambiar `current` (atómico), recargar PHP-FPM y `queue:restart`. Cumple el orden de [despliegue](../development/deployment.md): la release anterior atiende mientras se migra |
+| Fallas | Antes de publicar, la release nueva se borra y nada cambia. Si `tenants:migrate` falla en un taller, ese taller queda en mantenimiento (runbook) y el despliegue sigue, con código de salida 2. `deploy.sh rollback` vuelve a la release anterior sin tocar las bases (las migraciones son compatibles hacia atrás) |
+| Nginx | Un sitio para `synctaller.com` y `*.synctaller.com`: HTTP a HTTPS, un servidor por defecto que corta los hosts ajenos (444), la SPA con vuelta a `index.html` (sin cache) y `/assets` con cache de un año, `/api` y `/up` a PHP-FPM con `$realpath_root` y `SCRIPT_NAME` fijo, `/storage` desde el enlace de `storage:link`. `client_max_body_size 64m` (hasta 10 fotos de 5 MB). Cabeceras: HSTS de un año sin `includeSubDomains`, `nosniff`, `Referrer-Policy` y `X-Frame-Options: DENY` |
+| PHP-FPM | Pool `synctaller` con el usuario `deploy` y socket para `nginx`. `pm.max_children = 16` (8 GB): con el worker y el scheduler, el `max_connections` por defecto de MySQL (151) alcanza. Subidas de hasta 10 MB y 64 MB por request |
+| Cola y scheduler | Supervisor con un `queue:work database --max-time=3600`; cron del sistema (`/etc/cron.d/synctaller`) con `schedule:run` cada minuto, como `deploy` |
+| `tenants:backup` | Vuelca la central y la base de cada taller con base (activos, suspendidos y dados de baja sin `database_deleted_at`; un alta en `provisioning` no) con `mysqldump --single-transaction --routines --triggers --hex-blob --no-tablespaces`, comprimido, y sus dos carpetas de storage en `.tar.gz`. Sube a `{fecha}-{hora}/central.sql.gz` y `{fecha}-{hora}/tenant-{id}/…` del disco `backup.disk` (`s3`, R2). `--tenant` respalda solo esos talleres, sin la central |
+| Credenciales del volcado | Las de la conexión central, en un archivo de opciones (`--defaults-extra-file`) creado con permisos 600 en una carpeta de trabajo que se borra al terminar: la contraseña no aparece en la lista de procesos |
+| Fallas del respaldo | Un taller que falla no corta a los demás: se registra en el log (`Falló el respaldo del taller.` con su `tenant_id`) y el comando termina con código 1. La retención de 30 días la aplica el bucket: el comando no borra respaldos |
+| Horario | Todos los días a las 03:00 de Paraguay, en el scheduler (`withoutOverlapping`) |
+| Tests | `BackupTenantsCommandTest`, 7 tests: qué talleres se respaldan, la contraseña fuera de la línea de comandos, los archivos comprimidos, la falla de un taller, `--tenant`, la subida fallida y el horario. `mysqldump` se simula con `Process::fake`. Cada protección comprobada quitándola |
+| Sin probar | `deploy.sh` y los archivos del servidor no se pueden probar fuera del servidor: solo la sintaxis (`bash -n`) y la lógica de elegir y borrar releases, sobre carpetas de prueba. Se prueban en la fase 6 |
+
 ---
 
 ## 3. Frontend

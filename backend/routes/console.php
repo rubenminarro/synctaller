@@ -14,3 +14,9 @@ Artisan::command('inspire', function () {
 Schedule::command('notifications:send-reminders --due')
     ->everyMinute()
     ->withoutOverlapping();
+
+// Respaldo diario a R2 de la central, la base de cada taller y sus archivos (historial 2.113). A las 03:00 de Paraguay,
+// fuera del horario del taller; la retención de 30 días la aplica el bucket.
+Schedule::command('tenants:backup')
+    ->dailyAt('03:00')
+    ->withoutOverlapping();
