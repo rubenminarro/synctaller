@@ -1,7 +1,8 @@
 # Infraestructura de producción
 
-**Estado al 2026-11-30:** servidor, dominio, DNS, respaldos y correo contratados y probados. Faltan las fases 4.1 a 6
-(abajo, "Pendiente"): el sistema todavía no está publicado. La arquitectura (un subdominio por taller, SPA y API en el
+**Estado al 2026-12-01:** servidor, dominio, DNS, respaldos y correo contratados y probados. Faltan las fases 4.1 a 6
+(abajo, "Pendiente"): el sistema todavía no está publicado. Los comandos de la 4.1 se entregaron, pero no hay
+confirmación de que se hayan ejecutado: verificarla antes de seguir (ver "Retomar"). La arquitectura (un subdominio por taller, SPA y API en el
 mismo host) está en [`development/deployment.md`](../development/deployment.md); este documento es el inventario de lo
 contratado y de lo que falta montar (V9b, historial [2.111](../decisions/historial.md)).
 
@@ -48,22 +49,35 @@ es la deuda técnica #29.
 | Proveedor y plan | Hostinger, KVM 2 |
 | Hostname | `srv2222680.hstgr.cloud` |
 | IP pública | `189.24.35.57` |
-| Vencimiento | 2027-11-30, con renovación automática activa |
+| Ubicación | Campinas (Brasil); Hostinger no ofrece São Paulo |
+| Vencimiento | 2027-11-30, con renovación automática activa (pendiente decidir si se mantiene) |
 | Zona horaria | `America/Asuncion` (-03:00), la misma de la aplicación (`APP_TIMEZONE`, historial 2.79) |
+| Huella del host SSH | `ED25519 SHA256:IZLZDLXYPyRicZBrJv3YkJPOnyKiXNNJLMOWe6MWqYQ` |
+| Otros paquetes | `rclone` 1.60.1 (de las pruebas de R2), sin configuración guardada |
 
 ## Acceso
 
-* Solo SSH con clave ed25519, como el usuario `deploy` (con `sudo`).
+* Solo SSH con clave ed25519, como el usuario `deploy` (con `sudo`): `ssh deploy@189.24.35.57`.
+* Clave del cliente: `~/.ssh/id_ed25519` (con frase), huella `SHA256:4VOkm4yycYpZrGKaFK8UTT7WAcMdxSoHnqIUoz103/o`,
+  comentario `synctaller-vps`.
 * `root` y la autenticación por contraseña están deshabilitados por SSH, en
   `/etc/ssh/sshd_config.d/00-synctaller.conf`.
 * Emergencia (sin SSH): la consola web de hPanel.
+* Sin phpMyAdmin: la base se consulta con un túnel SSH (`ssh -L 3307:127.0.0.1:3306 deploy@189.24.35.57`).
+
+### Desde otra PC
+
+La clave privada no está en el repositorio ni en GitHub. Hay que copiar `id_ed25519` e `id_ed25519.pub` a `~/.ssh/` de la
+PC nueva por un medio privado (el gestor de contraseñas o un pendrive), nunca por correo ni por chat. En la primera
+conexión, comparar la huella que muestra SSH con la "Huella del host SSH" de arriba antes de aceptarla. Si la clave se
+pierde, se agrega una nueva desde la consola web de hPanel.
 
 ## Seguridad
 
 | Pieza | Configuración |
 |---|---|
 | Firewall | UFW: solo 22 (SSH), 80 (HTTP) y 443 (HTTPS) entrantes |
-| fail2ban | Jail `sshd` en modo `aggressive`, con `journalmatch` sobre `ssh.service` |
+| fail2ban | Jail `sshd` en `/etc/fail2ban/jail.local`: `backend = systemd`, modo `aggressive`, `journalmatch` sobre `ssh.service` (en Ubuntu 24.04 la unidad no es `sshd.service`), 5 intentos en 10 minutos, bloqueo de 1 hora, `ignoreip` local y la IP del VPS |
 | Actualizaciones | `unattended-upgrades` activo |
 
 MySQL escucha solo en `localhost` (fase 4.3): el puerto 3306 no se abre.
@@ -77,7 +91,10 @@ el `Host` del request sin proxies de confianza (historial 2.109).
 |---|---|---|---|
 | A | `@` | `189.24.35.57` | Dominio base |
 | A | `*` | `189.24.35.57` | Un subdominio por taller (`{taller}.synctaller.com`) |
-| Los que pide Resend | Bajo `mail.synctaller.com` | Los del panel de Resend | DKIM, SPF y DMARC del correo saliente (ver "Correo") |
+| CNAME | `rsend.mail` | `rsend-sae1.forge.rmta.net` | Resend |
+| CNAME | `send.mail` | `send.forge.rmta.net` | Resend |
+| TXT | `resend._domainkey.mail` | Clave pública DKIM del panel de Resend | DKIM |
+| TXT | `_dmarc` | `v=DMARC1; p=none;` | DMARC. Pasar a `p=quarantine` tras unas semanas de envíos correctos |
 
 En el `.env` del servidor, `TENANT_BASE_DOMAIN=synctaller.com`: `tenants:create` solo acepta un subdominio de un nivel de
 ese dominio, fuera de los reservados (historial 2.110). `mail` está reservado.
@@ -87,7 +104,8 @@ ese dominio, fuera de los reservados (historial 2.110). `mail` está reservado.
 Let's Encrypt comodín para `synctaller.com` y `*.synctaller.com`, con el desafío DNS-01 por `certbot` y el plugin
 `dns-cloudflare`. El plugin usa un token de API de Cloudflare con permiso **"Edit zone DNS"** limitado a la zona
 `synctaller.com`. El token va en un archivo de credenciales en el servidor, legible solo por `root` (`chmod 600`), nunca en
-el repositorio. Pendiente de instalar (fase 5).
+el repositorio. El token creado se llama `synctaller-letsencrypt-dns01`; el vigente todavía no se probó (se prueba
+en la fase 5). Opcional: restringirlo a la IP del VPS. Pendiente de instalar (fase 5).
 
 ## Respaldos
 
@@ -115,7 +133,8 @@ y las carpetas de storage de cada taller, una vez por día. Lo hace `php artisan
 | Dominio | `mail.synctaller.com`, verificado; DKIM, SPF y DMARC en PASS |
 | Seguimiento | Sin tracking de aperturas ni de clics |
 | Remitente | `no-responder@mail.synctaller.com` |
-| Credencial | API key con permiso "Sending access", limitada a ese dominio |
+| Credencial | API key `synctaller-vps-produccion`, con permiso "Sending access", limitada a ese dominio |
+| Plan | Gratis: 100 correos por día y 3.000 por mes |
 | Prueba | Envío comprobado el 2026-11-30 |
 
 Variables del `.env` del servidor (paquete `resend/resend-php`): `MAIL_MAILER=resend`, `RESEND_API_KEY`,
@@ -126,10 +145,34 @@ Variables del `.env` del servidor (paquete `resend/resend-php`): `MAIL_MAILER=re
 Las fases 1 a 3 (servidor, acceso, seguridad, dominio, DNS, respaldos y correo) están hechas. Cada fase siguiente se
 marca acá al terminarla.
 
+Método acordado: una fase por vez y sin avanzar hasta verificarla. Los secretos nunca se pegan en el chat ni en la
+línea de comandos; en el servidor se cargan con `read -rsp`. Viven en el gestor de contraseñas del usuario.
+
+### Retomar
+
+Antes de la 4.1, comprobar si ya se ejecutó:
+
+```bash
+php -v                              # PHP 8.5.x
+systemctl is-active php8.5-fpm      # active
+php -m | grep -Ei 'bcmath|curl|gd|intl|mbstring|mysql|xml|zip|opcache'
+```
+
+Si falta, sus comandos son los de abajo. Pendiente en el entorno de desarrollo: actualizar Laragon a PHP 8.5 (ver
+"Versiones en el repositorio").
+
 ### 4.1 PHP 8.5
 
 * PPA `ondrej/php`; paquetes `php8.5-fpm` y `php8.5-cli`, más las extensiones que usa la aplicación: `bcmath`, `curl`,
-  `gd`, `intl`, `mbstring`, `mysql`, `xml` y `zip` (y `opcache`).
+  `gd`, `intl`, `mbstring`, `mysql`, `xml` y `zip` (y `opcache`):
+
+  ```bash
+  sudo apt install -y software-properties-common
+  sudo LC_ALL=C.UTF-8 add-apt-repository -y ppa:ondrej/php
+  sudo apt update
+  sudo apt install -y php8.5-fpm php8.5-cli php8.5-mysql php8.5-mbstring php8.5-xml \
+    php8.5-curl php8.5-zip php8.5-bcmath php8.5-intl php8.5-gd
+  ```
 * `php.ini` de FPM y CLI: `date.timezone = America/Asuncion`, `expose_php = Off`, OPcache encendido y límites de subida
   acordes a los 2 MB del logo y a los documentos de siniestros.
 * Pool de FPM propio con el usuario `deploy` y el socket que usa Nginx; `pm.max_children` acorde a los 8 GB y a
