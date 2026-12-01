@@ -27,9 +27,9 @@ synctaller/
 
 | Capa | Tecnología |
 |---|---|
-| Backend | PHP 8.3, Laravel 13, Sanctum (tokens Bearer), spatie/laravel-permission, dompdf |
+| Backend | PHP 8.3 a 8.5 (producción y CI en 8.5), Laravel 13, Sanctum (tokens Bearer), spatie/laravel-permission, dompdf |
 | Frontend | React 19, TypeScript, Vite, Tabler UI (Bootstrap 5), React Router, TanStack Query, Axios, ApexCharts |
-| Base de datos | MySQL 8 (utf8mb4); SQLite en archivo para los tests del backend |
+| Base de datos | MySQL (utf8mb4; 9.7 LTS en producción); SQLite en archivo para los tests del backend |
 | Tests | PHPUnit 12 (backend), Vitest + Testing Library (frontend) |
 | Calidad | Pint (backend), ESLint (frontend) |
 
@@ -37,11 +37,11 @@ Versiones y dependencias retenidas a propósito: [`docs/project/technology-stack
 
 ## Requisitos
 
-* PHP 8.3 o superior con `pdo_mysql`, `pdo_sqlite` y `sqlite3` (tests), `bcmath`, `mbstring`, `gd` (imágenes en PDF),
+* PHP 8.3 o superior (producción y CI usan 8.5) con `pdo_mysql`, `pdo_sqlite` y `sqlite3` (tests), `bcmath`, `mbstring`, `gd` (imágenes en PDF),
   `zip` (Composer), `fileinfo`, `openssl`, `curl` y `dom`. Sin `zip`, Composer clona los paquetes uno por uno y tarda muchísimo.
 * Composer 2.
-* Node.js 22 o superior, con npm.
-* MySQL 8. En Windows, Laragon trae PHP y MySQL.
+* Node.js 26 o superior, con npm (`frontend/.nvmrc`).
+* MySQL 8.4 o superior (producción usa 9.7). En Windows, Laragon trae PHP y MySQL.
 
 ## Instalación
 

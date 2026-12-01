@@ -39,7 +39,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          php-version: '8.5'
           extensions: bcmath, gd, mbstring, pdo_sqlite, sqlite3, zip, fileinfo, intl
           coverage: none
       - uses: actions/cache@v4
@@ -53,6 +53,70 @@ jobs:
       - name: Tests
         run: php artisan test
 
+  # Humo sobre el motor de producción (MySQL 9.7): la suite corre sobre SQLite y no ve, por ejemplo, el límite de 64
+  # caracteres en los nombres de índices. Migra la base central y da de alta un taller completo con `tenants:create`
+  # (CREATE DATABASE, migraciones, roles, administrador y configuración), como en producción.
+  backend-mysql:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      mysql:
+        image: mysql:9.7
+        env:
+          # Contenedor descartable de la CI: sin contraseña, para no escribir ninguna en el repositorio.
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+          MYSQL_DATABASE: synctaller_central
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: '3306'
+      DB_USERNAME: root
+      DB_PASSWORD: ''
+      DB_DATABASE: synctaller_central
+      DB_CENTRAL_DATABASE: synctaller_central
+      TENANT_BASE_DOMAIN: synctaller.test
+      EMAIL_DNS_CHECK: 'false'
+      MAIL_MAILER: array
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: bcmath, gd, mbstring, pdo_mysql, zip, fileinfo, intl
+          coverage: none
+      - uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache/files
+          key: composer-${{ hashFiles('backend/composer.lock') }}
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - run: cp .env.example .env && php artisan key:generate
+      - run: mysql --version && mysql -h 127.0.0.1 -u root -e 'SELECT VERSION();'
+      - name: Migrar la base central
+        run: php artisan migrate --force --database=central --path=database/migrations/central
+      - name: Alta de un taller
+        run: >-
+          php artisan tenants:create "Taller CI" taller-ci.synctaller.test synctaller_ci
+          --admin-email=admin@synctaller.test --admin-username=adminci
+          --admin-first-name=Admin --admin-last-name=Prueba
+          --company-name="Taller CI" --company-legal-name="Taller CI S.A." --company-tax-id=80000000-0
+          --no-interaction
+      - name: Migraciones de los talleres y estado
+        run: |
+          php artisan tenants:migrate
+          php artisan migrate:status --database=central --path=database/migrations/central
+          mysql -h 127.0.0.1 -u root -e "SELECT id, domain, status FROM synctaller_central.tenants; SELECT COUNT(*) AS tablas FROM information_schema.tables WHERE table_schema = 'synctaller_ci';"
+
   frontend:
     needs: changes
     if: needs.changes.outputs.frontend == 'true'
@@ -64,7 +128,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version-file: frontend/.nvmrc
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci

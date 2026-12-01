@@ -19,6 +19,7 @@ Documentación del producto, compartida por `backend/` y `frontend/`. Para insta
 | Cómo instalar en una computadora nueva | [`development/setup.md`](development/setup.md) |
 | Cómo correr los tests | [`development/testing.md`](development/testing.md) |
 | Qué se sabe del despliegue | [`development/deployment.md`](development/deployment.md) |
+| Qué infraestructura de producción está contratada y qué falta montar | [`infraestructura/produccion.md`](infraestructura/produccion.md) |
 | Diseño del módulo de aseguradoras y de la línea SaaS | [`especificacion-aseguradoras.html`](especificacion-aseguradoras.html) |
 | Evaluación del paquete de multitenancy | [`spike-t0/informe.md`](spike-t0/informe.md) |
 
@@ -51,6 +52,7 @@ docs/
 ├── roadmap/                          Estado por fase, próximas tareas y deuda técnica
 ├── decisions/                        Índice e historial de decisiones
 ├── development/                      Instalación, tests y despliegue
+├── infraestructura/                  Servidor, DNS, respaldos y correo de producción
 └── spike-t0/                         Evaluación de multitenancy y herramientas para repetir la medición en T2
 ```
 

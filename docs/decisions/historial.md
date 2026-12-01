@@ -1138,6 +1138,29 @@ permisos ni `error_code` (es un comando de consola).
 | Mensajes | Uno por motivo: falta el dominio del sistema, no es un subdominio de un nivel, etiqueta no válida o subdominio reservado. Un host con esquema o puerto sigue con el mensaje de antes, sin repetirlo |
 | Tests | 4 nuevos en `CreateTenantCommandTest`: forma y reservados (con el límite de 63 caracteres aceptado), dominio base y reservados tomados de la configuración, rechazo sin dominio del sistema y alta retomada con un dominio anterior. Cada protección comprobada quitándola |
 
+### 2.111 V9b: infraestructura de producción contratada y repositorio alineado a sus versiones (2026-11-30)
+
+Decisión del usuario: la infraestructura de V9b quedó contratada y probada. El inventario completo (servidor, acceso,
+seguridad, DNS, respaldos, correo) y las fases que faltan están en
+[`infraestructura/produccion.md`](../infraestructura/produccion.md). Sin cambios de código de la aplicación, rutas,
+permisos ni `error_code`.
+
+| Tema | Decisión |
+|---|---|
+| Servidor | Hostinger KVM 2 (2 vCPU, 8 GB, 100 GB NVMe), Campinas, Ubuntu 24.04 LTS. Acceso solo por SSH con clave como `deploy`; UFW (22, 80 y 443), fail2ban y `unattended-upgrades`; zona `America/Asuncion` |
+| Versiones | PHP 8.5 (PPA `ondrej/php`), MySQL 9.7 LTS (repositorio oficial), Node 26 LTS, Nginx estable de nginx.org, Composer 2 y Supervisor. Reemplazan a PHP-FPM 8.3 y MySQL 8 de V9a (2.109). Drivers: `mysql` y `database` para sesión, cola y cache (sin Redis) |
+| Dominio y DNS | `synctaller.com` en Cloudflare (registrador y DNS), registros `A @` y `A *` en "DNS only". `TENANT_BASE_DOMAIN=synctaller.com` |
+| Certificado | Let's Encrypt comodín por DNS-01, con `certbot` y el plugin `dns-cloudflare` (token "Edit zone DNS" limitado a la zona) |
+| Respaldos | Cloudflare R2, bucket privado `synctaller-backups`, borrado a los 30 días por ciclo de vida, credenciales limitadas al bucket. Se accede por el disco `s3` de Laravel |
+| Correo | Resend, dominio `mail.synctaller.com` (DKIM, SPF y DMARC en PASS), remitente `no-responder@mail.synctaller.com`, sin tracking |
+| Secretos | Ningún token, clave ni contraseña en el repositorio ni en la documentación: solo en el `.env` del servidor y en los paneles. `backend/.env.example` lleva los nombres de las variables, vacías |
+| CI | PHP 8.5 y Node 26 (desde `frontend/.nvmrc`). La suite sigue sobre SQLite; un job nuevo, `backend-mysql`, migra la central y da de alta un taller con `tenants:create` sobre `mysql:9.7`. Correr la suite completa sobre MySQL queda como deuda #29 |
+| PHP en el repositorio | `"php": "^8.3"` se mantiene y `config.platform.php` se fija en 8.3.30, la versión del entorno de desarrollo: el lock se resuelve para la versión más baja en uso y sirve en 8.5 (`composer why-not php 8.5` sin resultados). Cuando desarrollo pase a PHP 8.5, se suben los dos a 8.5 en un cambio propio |
+| Node en el repositorio | `engines.node` `>=26` y `frontend/.nvmrc` con `26`. Todas las dependencias del lock admiten Node 26 |
+| Paquetes nuevos | `resend/resend-php` 1.18.0 (transporte `resend`) y `league/flysystem-aws-s3-v3` 3.35.3 (disco `s3`), en versión exacta y con dos semanas publicadas; los transitivos nuevos se fijaron en el lock con la misma antigüedad |
+| `.env.example` | `MAIL_MAILER` sigue en `log`, porque la plantilla la copian el setup de desarrollo y la CI; el valor de producción (`resend`) queda indicado en un comentario. Remitente, nombre y variables de R2 con los valores de producción, y claves vacías |
+| Avisos de seguridad | `composer audit` informa 5 avisos de Symfony 7.4.23 que ya estaban en `main`; la corrección (7.4.24) cumple dos semanas el 2026-12-08. Queda como deuda #30 |
+
 ---
 
 ## 3. Frontend
