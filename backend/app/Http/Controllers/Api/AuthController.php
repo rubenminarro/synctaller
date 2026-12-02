@@ -8,6 +8,7 @@ use App\Http\Requests\LoginRequest;
 use App\Http\Resources\UserResource;
 use App\Models\Permission;
 use App\Services\AuditLogger;
+use App\Services\LoginThrottleService;
 use App\Services\UserPreferenceService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
@@ -17,9 +18,23 @@ class AuthController extends Controller
 {
     use ApiResponse;
 
-    public function login(LoginRequest $request, AuditLogger $auditLogger)
+    public function login(LoginRequest $request, AuditLogger $auditLogger, LoginThrottleService $throttle)
     {
+        $email = (string) $request->validated('email');
+        $ip = (string) $request->ip();
+
+        // Bloqueado por intentos fallidos (C5, reglas 6.34): ni siquiera se prueba la contraseña.
+        if (($seconds = $throttle->lockedFor($email, $ip)) !== null) {
+            return $this->errorResponse(
+                "Demasiados intentos de inicio de sesión. Intente de nuevo en {$seconds} segundos.",
+                429,
+                'TOO_MANY_REQUESTS'
+            )->header('Retry-After', (string) $seconds);
+        }
+
         if (! Auth::attempt($request->validated())) {
+            $throttle->hit($email, $ip);
+
             // Sin usuario: se guarda el email intentado.
             $auditLogger->record(AuditEvent::LOGIN_FAILED, null, null, ['email' => $request->input('email')]);
 
@@ -32,6 +47,8 @@ class AuthController extends Controller
                 ]
             );
         }
+
+        $throttle->clear($email, $ip);
 
         $user = Auth::user();
 

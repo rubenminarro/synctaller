@@ -272,6 +272,8 @@ Despliegue (fase 6), una sola vez:
 
 ## Pendiente
 
+* Instalar el `deploy/nginx/synctaller.conf` de la entrega C5 (límite del login, historial 2.117): copiarlo a
+  `/etc/nginx/conf.d/synctaller.conf`, `nginx -t` y `systemctl reload nginx`. Hasta entonces solo rige el límite de Laravel.
 * Restauración de prueba desde R2 (runbook de [`deployment.md`](../development/deployment.md), "Restaurar un taller").
 * Primera alta (T6): `php artisan tenants:create` con un subdominio de `synctaller.com` y una base `synctaller_<subdominio>`.
   Siembra el catálogo inicial; un taller de prueba con datos de ejemplo se crea con `--demo` (runbook de
