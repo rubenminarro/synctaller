@@ -102,7 +102,7 @@ Orden y decisiones del usuario del 2026-12-02: C5 primero, después C1 a C4.
 | C5: límite de intentos del login | COMPLETADO el 2026-12-02 (2.117), en `main` con la CI en verde. Falta instalar `deploy/nginx/synctaller.conf` en el servidor |
 | C1: re-codificación de las imágenes subidas | COMPLETADO el 2026-12-02 (2.118), en `main` con la CI en verde |
 | C2: antivirus para los PDF | COMPLETADO el 2026-12-02 (2.119), en `main` con la CI en verde. Falta instalar ClamAV en el servidor |
-| C3: monitoreo | COMPLETADO el 2026-12-02 (2.120), en la rama `feature/c3-monitoreo`, pendiente de la CI. Falta activarlo en el servidor (`ALERT_MAIL_TO` y Better Stack) |
+| C3: monitoreo | COMPLETADO el 2026-12-02 (2.120), en `main` con la CI en verde. Falta activarlo en el servidor (`ALERT_MAIL_TO` y Better Stack) |
 | C4: gráficos | PENDIENTE: Chart.js en lugar de ApexCharts |
 
 Requisitos que ya se cumplieron antes de la Fase C: fotos y firmas privadas (P8, 2.106) y validación del subdominio en el
@@ -123,6 +123,7 @@ Resultado de cada corrida de los tests: la local de cada entrega y la de la CI s
 
 | Fecha | Backend | Frontend | Notas |
 |---|---|---|---|
+| 2026-12-02 | 705 tests en verde, 10356 aserciones (antes de C4); Pint sin pendientes | Sin corrida: el cambio no tocó el frontend (la CI lo omite por rutas) | C3, monitoreo (historial 2.120). Corrida de la CI sobre `main` (`8af83b9`), no local |
 | 2026-12-02 | Tests puntuales en verde (160 corridas, 1071 aserciones): `tests/Feature/Monitoring` (16 nuevos), `tests/Feature/Uploads` (1 nuevo en `VirusScannerTest`), `tests/Feature/Http`, `ClaimDocumentTest`, `LoginThrottleTest`, `NotificationReminderTest` y los de `Tenancy` que miran el log; cada protección comprobada quitándola; Pint sin pendientes | ESLint (sin cambios en el frontend) | C3, monitoreo (historial 2.120). Corrida local en la rama `feature/c3-monitoreo`, sin la suite completa. PING probado contra el clamd real en Docker. Sin revisión en navegador: las pantallas no cambian |
 | 2026-12-02 | 688 tests en verde, 10291 aserciones (antes de C3); Pint sin pendientes | Sin corrida: el cambio no tocó el frontend (la CI lo omite por rutas) | C2, antivirus para los PDF (historial 2.119). Corrida de la CI sobre `main` (`48c07fa`), no local |
 | 2026-12-02 | Tests puntuales en verde (74 corridas, 1921 aserciones): `tests/Feature/Claims` (con 4 nuevos en `ClaimDocumentTest`) y `tests/Feature/Uploads` (con `VirusScannerTest`, 8 nuevos); cada protección comprobada quitándola; Pint sin pendientes | ESLint (sin cambios en el frontend) | C2, antivirus para los PDF (historial 2.119). Corrida local en la rama `feature/c2-antivirus`, sin la suite completa. Prueba con el clamd real en Docker (historial 2.119). Revisión en navegador de los documentos del siniestro con administrador y recepcionista, en el entorno aislado (SQLite) |
