@@ -98,7 +98,7 @@ class VehicleDeliveryController extends Controller implements HasMiddleware
         $delivery = $this->deliveryService->deliver(
             $reception,
             $request->validated(),
-            $request->file('signature'),
+            $request->validated('signature'),
             $request->user()
         );
 

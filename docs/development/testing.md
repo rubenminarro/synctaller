@@ -42,8 +42,8 @@ su carpeta.
 
 ## Cobertura por carpeta
 
-Contado el 2026-12-02: 662 tests (sin el `ExampleTest` de la plantilla, que se quitó al crear el monorepo). Las cifras
-son métodos de test: PHPUnit informa 664 corridas, porque un test con data provider corre una vez por caso
+Contado el 2026-12-02: 674 tests (sin el `ExampleTest` de la plantilla, que se quitó al crear el monorepo). Las cifras
+son métodos de test: PHPUnit informa 676 corridas, porque un test con data provider corre una vez por caso
 (`TenantStorageTest`, desde T4). La relación con cada módulo está en [`modules/README.md`](../modules/README.md).
 
 | Carpeta | Tests | Carpeta | Tests |
@@ -52,17 +52,18 @@ son métodos de test: PHPUnit informa 664 corridas, porque un test con data prov
 | `Audit` | 6 | `MasterData` | 31 |
 | `Auth` | 14 | `Notifications` | 17 |
 | `Budgets` | 23 | `Parts` | 30 |
-| `Claims` | 54 | `Payments` | 11 |
+| `Claims` | 55 | `Payments` | 11 |
 | `Clients` | 16 | `Preferences` | 7 |
-| `Deliveries` | 13 | `Purchases` | 16 |
-| `Documents` | 11 | `Receptions` | 45 |
+| `Deliveries` | 14 | `Purchases` | 16 |
+| `Documents` | 11 | `Receptions` | 47 |
 | `Http` | 13 | `Reports` | 11 |
 | `Insurers` | 7 | `Roles` | 2 |
 | `Inventory` | 25 | `Seeders` | 11 |
 | `Invoices` | 27 | `Services` | 23 |
-| `Settings` | 34 | `Vehicles` | 6 |
+| `Settings` | 35 | `Vehicles` | 6 |
 | `WorkOrderParts` | 33 | `WorkOrders` | 19 |
 | `Tenancy` | 131 | `Unit` | 1 |
+| `Uploads` | 7 | | |
 
 ## Criterios para tests nuevos
 

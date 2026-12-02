@@ -11,10 +11,13 @@ use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\MakesImages;
 use Tests\Feature\Parts\PartsTestCase;
 
 class SystemLogoTest extends PartsTestCase
 {
+    use MakesImages;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -242,5 +245,21 @@ class SystemLogoTest extends PartsTestCase
         $inline = collect($sent->getAttachments())->first(fn ($part) => $part->getDisposition() === 'inline');
         $this->assertNotNull($inline);
         $this->assertSame(BrandingService::MAIL_LOGO_CID, $inline->getContentId());
+    }
+
+    /**
+     * C1 (historial 2.118): un logo JPG u opaco, que antes se guardaba tal cual, ahora se re-codifica sin metadatos.
+     */
+    public function test_an_opaque_logo_is_recoded_without_metadata(): void
+    {
+        $this->actingAsAdmin();
+
+        $data = $this->post('/api/system-settings/logo', ['logo' => $this->jpegWithExif('logo.jpg', 300, 100)], ['Accept' => 'application/json'])
+            ->assertOk()
+            ->json('data');
+
+        $path = SystemSetting::get(SystemSetting::LOGO_PATH);
+        $this->assertStringEndsWith($path, $data['logo_url']);
+        $this->assertStringNotContainsString(self::EXIF_SECRET, Storage::disk('public')->get($path));
     }
 }

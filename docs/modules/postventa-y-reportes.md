@@ -12,7 +12,7 @@
 | Pendiente | — (la firma es privada desde P8, paso 1; historial 2.106) |
 | Reglas | `reglas-de-negocio.md` 6.12 y 6.29 |
 | Depende de | OT, facturación, pagos, siniestros |
-| Tests | `VehicleDelivery` 13 |
+| Tests | `VehicleDelivery` 14 |
 
 ## Historial del vehículo (FASE 18)
 

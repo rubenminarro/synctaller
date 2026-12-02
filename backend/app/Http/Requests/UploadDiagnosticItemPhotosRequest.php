@@ -2,13 +2,25 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\SanitizesImages;
+use App\Support\ImageSanitizer;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UploadDiagnosticItemPhotosRequest extends FormRequest
 {
+    use SanitizesImages;
+
     public function authorize(): bool
     {
         return true;
+    }
+
+    /**
+     * Fotos del ítem de diagnóstico: re-codificadas y achicadas (C1, historial 2.118).
+     */
+    protected function imageFields(): array
+    {
+        return ['photos.*.file' => ['max_side' => ImageSanitizer::PHOTO_MAX_SIDE]];
     }
 
     public function rules(): array

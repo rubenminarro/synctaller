@@ -17,7 +17,7 @@ responsable.
 | M1 | Tipo de cliente | COMPLETADO | 6.1 | `ClientKind` 9 |
 | M2 | Aseguradoras y contactos | COMPLETADO | 6.22 | `Insurer` 7 |
 | M3 | Siniestros | COMPLETADO | 6.23 | `Claim` 8 |
-| M4 | Documentos privados | COMPLETADO | 6.24 | `ClaimDocument` 7 |
+| M4 | Documentos privados | COMPLETADO | 6.24 | `ClaimDocument` 8 |
 | M5 | Responsable por línea | COMPLETADO | 6.4 | `BudgetItemResponsibility` 4 |
 | M6 | Autorizaciones | COMPLETADO | 6.25 | `InsurerAuthorization` 7 |
 | M7 | Bloqueo de OT y excepciones | COMPLETADO | 6.26 | `WorkOrderInsurerFlow` 8 |

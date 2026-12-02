@@ -44,7 +44,7 @@ Todos **COMPLETADOS** según el [criterio del índice](README.md#criterio).
 | Implementado | Preferencias por usuario, logo con versión negra, favicon |
 | Pendiente | Nada conocido |
 | Reglas | `reglas-de-negocio.md` 6.21 |
-| Tests | `UserPreference` 7, `SystemLogo` 10, `SystemFavicon` 5 |
+| Tests | `UserPreference` 7, `SystemLogo` 11, `SystemFavicon` 5 |
 
 ## Transversales
 

@@ -3,15 +3,26 @@
 namespace App\Http\Requests;
 
 use App\Enums\FuelLevel;
+use App\Http\Requests\Concerns\SanitizesImages;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Enum;
 
 class StoreVehicleDeliveryRequest extends FormRequest
 {
+    use SanitizesImages;
+
     public function authorize(): bool
     {
         return true;
+    }
+
+    /**
+     * Firma de la entrega: re-codificada, sin achicar (C1, historial 2.118).
+     */
+    protected function imageFields(): array
+    {
+        return ['signature' => []];
     }
 
     public function rules(): array

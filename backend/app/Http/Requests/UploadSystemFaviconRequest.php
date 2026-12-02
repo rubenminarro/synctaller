@@ -2,17 +2,19 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\SanitizesImages;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Validator;
 
 /**
- * Favicon: PNG o ICO cuadrado (16 a 1024 px) o SVG, hasta 512 KB. Un SVG con
- * código ejecutable se rechaza: el archivo queda público en el disco y podría
- * ejecutarse si alguien abre su URL directamente.
+ * Favicon: solo PNG cuadrado (16 a 1024 px), hasta 512 KB, re-codificado (C1, historial 2.118). SVG e ICO quedaron
+ * fuera: el archivo es público y un SVG podría ejecutar código si alguien abre su URL; GD no re-codifica ninguno de los dos.
  */
 class UploadSystemFaviconRequest extends FormRequest
 {
+    use SanitizesImages;
+
     private const MIN_SIZE = 16;
 
     private const MAX_SIZE = 1024;
@@ -22,10 +24,18 @@ class UploadSystemFaviconRequest extends FormRequest
         return true;
     }
 
+    /**
+     * Favicon: solo PNG, re-codificado (C1, historial 2.118).
+     */
+    protected function imageFields(): array
+    {
+        return ['favicon' => ['types' => [IMAGETYPE_PNG]]];
+    }
+
     public function rules(): array
     {
         return [
-            'favicon' => ['required', 'file', 'extensions:png,ico,svg', 'mimes:png,ico,svg', 'max:512'],
+            'favicon' => ['required', 'file', 'extensions:png', 'mimes:png', 'max:512'],
         ];
     }
 
@@ -39,9 +49,7 @@ class UploadSystemFaviconRequest extends FormRequest
                     return;
                 }
 
-                $error = strtolower($file->getClientOriginalExtension()) === 'svg'
-                    ? $this->svgError($file->getContent())
-                    : $this->bitmapError($file->getRealPath());
+                $error = $this->bitmapError($file->getRealPath());
 
                 if ($error) {
                     $validator->errors()->add('favicon', $error);
@@ -55,7 +63,7 @@ class UploadSystemFaviconRequest extends FormRequest
         $size = @getimagesize($path);
 
         if ($size === false) {
-            return 'El favicon debe ser una imagen PNG, ICO o SVG válida.';
+            return 'El favicon debe ser una imagen PNG válida.';
         }
 
         [$width, $height] = $size;
@@ -71,27 +79,14 @@ class UploadSystemFaviconRequest extends FormRequest
         return null;
     }
 
-    private function svgError(string $content): ?string
-    {
-        if (! str_contains($content, '<svg')) {
-            return 'El favicon debe ser una imagen PNG, ICO o SVG válida.';
-        }
-
-        if (preg_match('/<(script|foreignObject|iframe|embed|object)\b|\son[a-z]+\s*=|javascript:/i', $content)) {
-            return 'El SVG no puede contener scripts, eventos ni enlaces javascript.';
-        }
-
-        return null;
-    }
-
     public function messages(): array
     {
         return [
             'favicon' => [
                 'required' => 'Seleccioná el archivo del favicon.',
                 'file' => 'El favicon debe ser un archivo.',
-                'extensions' => 'El favicon debe ser una imagen PNG, ICO o SVG.',
-                'mimes' => 'El favicon debe ser una imagen PNG, ICO o SVG.',
+                'extensions' => 'El favicon debe ser una imagen PNG.',
+                'mimes' => 'El favicon debe ser una imagen PNG.',
                 'max' => 'El favicon no debe superar los 512 KB.',
             ],
         ];

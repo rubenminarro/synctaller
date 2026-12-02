@@ -58,14 +58,14 @@ export function SystemSettingsPage() {
             <ImageCard
               title="Ícono de la pestaña (favicon)"
               description="El ícono que muestra el navegador en la pestaña, los favoritos y el historial. Es independiente del logo: a ese tamaño conviene un dibujo simple, como el isotipo o una inicial."
-              hint="PNG o ICO cuadrado (de 16 a 1024 px de lado; se recomienda 512 × 512) o SVG, de hasta 512 KB. Que se lea sobre pestañas claras y oscuras. Sin favicon se usa el ícono original de la aplicación."
+              hint="PNG cuadrado (de 16 a 1024 px de lado; se recomienda 512 × 512), de hasta 512 KB. Que se lea sobre pestañas claras y oscuras. Sin favicon se usa el ícono original de la aplicación."
               current={branding.favicon_url}
               noun="favicon"
               field="favicon"
               accept={FAVICON_ACCEPT}
               check={(file) => {
                 const extension = file.name.split('.').pop()?.toLowerCase() ?? ''
-                if (!FAVICON_EXTENSIONS.includes(extension)) return 'El favicon debe ser una imagen PNG, ICO o SVG.'
+                if (!FAVICON_EXTENSIONS.includes(extension)) return 'El favicon debe ser una imagen PNG.'
                 if (file.size > FAVICON_MAX_BYTES) return 'El favicon no debe superar los 512 KB.'
                 return null
               }}

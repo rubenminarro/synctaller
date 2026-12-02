@@ -11,9 +11,12 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\MakesImages;
 
 class DiagnosticTest extends ReceptionTestCase
 {
+    use MakesImages;
+
     private array $reception;
 
     protected function setUp(): void
@@ -391,5 +394,36 @@ class DiagnosticTest extends ReceptionTestCase
         $this->getJson('/api/diagnostics')->assertForbidden();
         $this->getJson("/api/diagnostic-items/{$item['id']}/photos")->assertForbidden()->assertJsonPath('error_code', 'FORBIDDEN');
         $this->postJson("/api/diagnostic-items/{$item['id']}/photos", [])->assertForbidden();
+    }
+
+    /**
+     * C1 (historial 2.118): la foto del ítem se guarda re-codificada, sin EXIF y achicada a 2560 px, también al reemplazarla.
+     */
+    public function test_diagnostic_item_photos_are_recoded_without_metadata_and_scaled_down(): void
+    {
+        Storage::fake('public');
+        Storage::fake('tenant_private');
+
+        $diagnostic = $this->postJson('/api/diagnostics', $this->diagnosticPayload())->json('data');
+        $item = $this->postJson('/api/diagnostic-items', $this->itemPayload($diagnostic['id']))->json('data');
+        $url = "/api/diagnostic-items/{$item['id']}/photos";
+
+        $photo = $this->postJson($url, ['photos' => [['file' => $this->jpegWithExif('pastilla.jpg', 4000, 3000)]]])
+            ->assertCreated()
+            ->json('data.0');
+
+        $stored = Storage::disk('tenant_private')->get(DiagnosticItemPhoto::findOrFail($photo['id'])->path);
+        $this->assertStringNotContainsString(self::EXIF_SECRET, $stored);
+        $this->assertSame([2560, 1920], array_slice(getimagesizefromstring($stored), 0, 2));
+
+        $this->patch("{$url}/{$photo['id']}", ['file' => $this->jpegWithExif('pastilla2.jpg', 100, 80)], ['Accept' => 'application/json'])
+            ->assertOk();
+        $replaced = Storage::disk('tenant_private')->get(DiagnosticItemPhoto::findOrFail($photo['id'])->path);
+        $this->assertStringNotContainsString(self::EXIF_SECRET, $replaced);
+        $this->assertSame([100, 80], array_slice(getimagesizefromstring($replaced), 0, 2));
+
+        $this->postJson($url, ['photos' => [['file' => $this->corruptJpeg()]]])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['photos.0.file' => 'La imagen está dañada o incompleta y no se puede leer.']);
     }
 }

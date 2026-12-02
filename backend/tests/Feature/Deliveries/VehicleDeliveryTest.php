@@ -9,10 +9,13 @@ use App\Models\Vehicle;
 use App\Models\VehicleDelivery;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\MakesImages;
 use Tests\Feature\Invoices\InvoiceTestCase;
 
 class VehicleDeliveryTest extends InvoiceTestCase
 {
+    use MakesImages;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -326,5 +329,19 @@ class VehicleDeliveryTest extends InvoiceTestCase
 
         $this->deliver($receptionId)->assertForbidden()->assertJsonPath('error_code', 'FORBIDDEN');
         $this->getJson('/api/vehicle-deliveries')->assertForbidden();
+    }
+
+    /**
+     * C1 (historial 2.118): la firma se guarda re-codificada, sin metadatos y sin achicar.
+     */
+    public function test_the_signature_is_recoded_without_metadata(): void
+    {
+        ['reception_id' => $receptionId] = $this->invoicedReception();
+
+        $delivery = $this->deliver($receptionId, ['signature' => $this->jpegWithExif('firma.jpg', 600, 200)])->assertCreated()->json('data');
+
+        $stored = Storage::disk('tenant_private')->get(VehicleDelivery::findOrFail($delivery['id'])->signature_path);
+        $this->assertStringNotContainsString(self::EXIF_SECRET, $stored);
+        $this->assertSame([600, 200], array_slice(getimagesizefromstring($stored), 0, 2));
     }
 }

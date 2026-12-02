@@ -2,13 +2,25 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\SanitizesImages;
+use App\Support\ImageSanitizer;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateReceptionPhotoRequest extends FormRequest
 {
+    use SanitizesImages;
+
     public function authorize(): bool
     {
         return true;
+    }
+
+    /**
+     * Foto de recepción: re-codificada y achicada (C1, historial 2.118).
+     */
+    protected function imageFields(): array
+    {
+        return ['file' => ['max_side' => ImageSanitizer::PHOTO_MAX_SIDE]];
     }
 
     public function rules(): array
