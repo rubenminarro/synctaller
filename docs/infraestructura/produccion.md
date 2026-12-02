@@ -36,7 +36,7 @@ Drivers de Laravel en producción: `DB_CONNECTION=mysql`; `SESSION_DRIVER`, `QUE
 |---|---|
 | `.github/workflows/ci.yml` | PHP 8.5 en los jobs del backend; MySQL 9.7 (`mysql:9.7`) en el job de humo `backend-mysql`; Node desde `frontend/.nvmrc` |
 | `frontend/.nvmrc` y `frontend/package.json` (`engines`) | Node 26 (`>=26`) |
-| `backend/composer.json` | `"php": "^8.3"` y `config.platform.php` en `8.3.30`: el lock se resuelve para la versión más baja en uso (el equipo de desarrollo), y esas dependencias admiten 8.5 (`composer why-not php 8.5` sin resultados). Cuando el entorno de desarrollo pase a 8.5, subir los dos a 8.5 en un cambio propio |
+| `backend/composer.json` | `"php": "^8.5"` y `config.platform.php` en `8.5.13`, la del servidor: el entorno de desarrollo ya está en 8.5 (historial 2.116) |
 
 La suite del backend corre sobre SQLite. El job `backend-mysql` de la CI migra la base central y da de alta un taller con
 `tenants:create` sobre MySQL 9.7, para validar el esquema en el motor de producción. Correr la suite completa sobre MySQL
@@ -274,4 +274,6 @@ Despliegue (fase 6), una sola vez:
 
 * Restauración de prueba desde R2 (runbook de [`deployment.md`](../development/deployment.md), "Restaurar un taller").
 * Primera alta (T6): `php artisan tenants:create` con un subdominio de `synctaller.com` y una base `synctaller_<subdominio>`.
+  Siembra el catálogo inicial; un taller de prueba con datos de ejemplo se crea con `--demo` (runbook de
+  [`deployment.md`](../development/deployment.md); historial 2.116).
 * Antes del primer taller comercial, los requisitos de [`deployment.md`](../development/deployment.md).

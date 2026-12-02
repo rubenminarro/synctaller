@@ -131,7 +131,8 @@ El puerto 5173 es fijo (`strictPort`). Para cambiarlo hay que ajustar también `
   `php artisan tenants:register "Taller principal" 127.0.0.1 synctaller`.
 * `migrate:fresh`, `migrate:refresh` y `db:wipe` **borran todos los datos**. No usarlos sobre una base con datos que interesen.
 * Los seeders son **idempotentes**: sobre una base ya sembrada no duplican ni fallan, pero agregan los datos de ejemplo que
-  falten. Sobre una base con datos reales, correr solo los necesarios.
+  falten. Sobre una base con datos reales, correr solo los necesarios. Para llevar a un taller solo lo nuevo del catálogo
+  inicial, sin datos de ejemplo: `php artisan tenants:seed --catalog --tenant={id}` (reglas de negocio 6.35).
 * Si un cambio del `.env` no se refleja: `php artisan config:clear`.
 
 ## Cola y tareas programadas
@@ -150,7 +151,8 @@ hora de cada taller.
 
 ## Datos de prueba
 
-`php artisan migrate --seed` crea los datos de ejemplo **por los Services**, como si los cargaran los usuarios de cada rol,
+`php artisan migrate --seed` siembra roles y permisos, el catálogo inicial (`CatalogSeeder`, con los datos de
+`backend/database/data/catalog`) y la demo (`DemoSeeder`). La demo crea los datos de ejemplo **por los Services**, como si los cargaran los usuarios de cada rol,
 con fechas repartidas en los últimos tres meses. Ningún seeder envía emails. Siembra en el taller registrado con esa base
 (los archivos van a su carpeta, desde T4): sin taller registrado no siembra y el mensaje indica el `tenants:register` que falta.
 

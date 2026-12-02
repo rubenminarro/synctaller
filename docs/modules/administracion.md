@@ -52,4 +52,5 @@ Todos **COMPLETADOS** según el [criterio del índice](README.md#criterio).
 |---|---|
 | Respuesta siempre en JSON y CORS | `JsonResponse` 3, `Cors` 3 |
 | Datos de ejemplo | `DatabaseSeeder` 1 |
+| Catálogo inicial y demo por taller (reglas 6.35) | `CatalogSeeder` 5, `SeedTenantsCommand` 6 |
 | Zona horaria | `Timezone` 3 |

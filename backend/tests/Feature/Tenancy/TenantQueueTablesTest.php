@@ -65,7 +65,12 @@ class TenantQueueTablesTest extends TestCase
         Artisan::call('migrate', ['--database' => 'testing_queue_tables', '--force' => true]);
         $this->assertTablesExist(false);
 
-        Artisan::call('migrate:rollback', ['--database' => 'testing_queue_tables', '--step' => 1, '--force' => true]);
+        // Solo la 000074, por su ruta: ya no es la última migración (000075, historial 2.116).
+        Artisan::call('migrate:rollback', [
+            '--database' => 'testing_queue_tables',
+            '--path' => 'database/migrations/0001_01_01_000074_drop_queue_and_cache_tables.php',
+            '--force' => true,
+        ]);
         $this->assertTablesExist(true);
 
         // Vuelta adelante: después de revertir, la migración se aplica de nuevo sin errores.
