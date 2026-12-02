@@ -956,6 +956,16 @@ migración central `2026_11_26_000001` (2.96). Las bases de taller no tienen esa
 * **Con el taller activo**, la conexión por defecto es la del taller (`tenant`): modelos, reglas `exists`/`unique` y SQL
   crudo ven solo sus datos. Un token de otro taller no existe en este (401 `UNAUTHENTICATED`) y un id de otro taller
   responde 404.
+* **Límite de intentos del login** (C5; historial 2.117; `LoginThrottleService`): por taller, se cuentan solo los
+  intentos fallidos de `POST /login`, con dos límites en una ventana de 60 segundos: 5 por correo (sin distinguir
+  mayúsculas) e IP, y 20 por IP con cualquier correo. Al llegar a uno, el login responde `429 TOO_MANY_REQUESTS` con
+  «Demasiados intentos de inicio de sesión. Intente de nuevo en N segundos.» y la cabecera `Retry-After`, sin probar la
+  contraseña (tampoco entra la correcta) hasta que vence la ventana. Un login correcto borra el contador de su correo e
+  IP. Las claves llevan el id del taller: bloquear un correo en un taller no lo bloquea en otro. No hay límite por correo
+  solo, para que nadie pueda bloquear una cuenta ajena desde otra IP. Los valores salen de `config/auth.php`
+  (`LOGIN_MAX_ATTEMPTS`, `LOGIN_MAX_ATTEMPTS_PER_IP`, `LOGIN_DECAY_SECONDS`) y cada bloqueo queda en el log
+  (`Login bloqueado por intentos.`). En producción, Nginx corta antes de PHP más de 10 pedidos por minuto por IP a
+  `/api/login` (ráfaga de 10), con el mismo `error_code`.
 * **Jobs** (desde T3, paso 4; historial 2.96): todo job es del taller. Lleva el id del taller activo al despacharlo y el
   worker lo activa antes de correrlo; despacharlo sin taller activo falla en ese momento. La cola, sus fallidos y la cache
   están en la base central, para todos los talleres. Antes de `handle`, el middleware `PrepareTenant`:

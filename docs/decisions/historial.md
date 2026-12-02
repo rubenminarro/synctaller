@@ -1265,6 +1265,24 @@ leen) con un registro de claves sembradas. Reglas 6.35.
 | PHP | `composer.json` pide `^8.5` y `config.platform.php` es `8.5.13`, la del servidor (2.114). El lock solo cambió el hash. Local ya en 8.5.13 |
 | Tests | `CatalogSeederTest` (5: siembra completa y segunda corrida, renombre/precio/bajas que no vuelven, adopción, ítem nuevo que llega, padre borrado), `SeedTenantsCommandTest` (6) y `CreateTenantCommandTest` (catálogo en el alta y 2 nuevos: el alta demo completa, unos 80 s, y el tipo de un alta retomada). Sin el chequeo del registro fallan tres de `CatalogSeederTest`; sin el de disponibilidad del padre, el suyo |
 
+### 2.117 Límite de intentos del login (Fase C, C5, 2026-12-02)
+
+Requisito antes del primer taller comercial (2.80, `deployment.md`). Plan de la Fase C aprobado por el usuario el
+2026-12-02 en este orden: C5 primero, después la re-codificación de imágenes (C1), ClamAV para documentos (C2), el
+monitoreo (C3) y el reemplazo de ApexCharts por Chart.js (C4). Decisiones del usuario para esas entregas: favicon solo
+PNG, antivirus con cierre seguro si no responde, alertas de errores por correo (Resend) y ningún gráfico con licencia
+restrictiva. Reglas 6.34.
+
+| Tema | Decisión |
+|---|---|
+| Sin esperar a la 4.3.2 | Decisión del usuario: no esperar al 2026-12-10. La deuda #21 (el `RateLimiter` resuelto conserva el prefijo de cache de su primer taller) se evita sin actualizar el paquete: las claves llevan el id del taller (`login:{id}:user:{correo}\|{ip}`, `login:{id}:ip:{ip}`). La 4.3.2 se revisa igual desde esa fecha |
+| Límites | Aprobados por el usuario: 5 intentos fallidos por correo e IP y 20 por IP, en una ventana fija de 60 s (sin bloqueo creciente). Solo cuentan los fallidos; un login correcto borra el contador de su correo e IP. Sin límite por correo solo: permitiría bloquear la cuenta de otro. Configurables (`LOGIN_*`, `config/auth.php`) |
+| Respuesta | `429 TOO_MANY_REQUESTS` (ya mapeado), con el tiempo restante en el mensaje y en `Retry-After`, sin probar la contraseña. El frontend no cambió: `LoginPage` muestra el mensaje general |
+| Registro | Un aviso en el log al bloquear (`Login bloqueado por intentos.`), sin evento nuevo de auditoría: los fallidos ya se auditan (`LOGIN_FAILED`) |
+| Nginx | `limit_req` en `location = /api/login`: 10 por minuto por IP, ráfaga de 10, para todos los talleres. El 429 de Nginx devuelve un JSON fijo con el formato de la API. Los registros DNS van sin el proxy de Cloudflare, así que la IP es la del cliente. Validado con `nginx -t` y 25 pedidos sobre `nginx:1.30` en Docker (con certificados de prueba): 11 pasan y el resto recibe el JSON con `Retry-After: 60`. Ese 429 no lleva las cabeceras de seguridad del servidor (una `location` con `add_header` no las hereda): aceptado, no trae contenido. Se instala en el servidor desde la conversación de producción |
+| Tests | `LoginThrottleTest` (5) y `LoginThrottleTenantsTest` (1, con la cache `database` de la central: sin el id del taller en la clave, el bloqueo de A alcanza a B, que es la deuda #21). Sin normalizar el correo, sin el límite por IP o sin borrar el contador, falla el test que lo cubre |
+| Navegador | `/revisar-navegador` en el entorno aislado (SQLite): cinco intentos fallidos con `jefetaller1` muestran «Email incorrecto.»; el sexto, con la contraseña correcta, «Demasiados intentos de inicio de sesión. Intente de nuevo en 39 segundos.»; `caja1` entra normalmente desde la misma IP. Sin errores de consola ni excepciones |
+
 ---
 
 ## 3. Frontend

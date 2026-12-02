@@ -7,10 +7,10 @@ Todos **COMPLETADOS** según el [criterio del índice](README.md#criterio).
 | Campo | Detalle |
 |---|---|
 | Objetivo | Identificar a cada usuario |
-| Implementado | Login y logout con tokens Sanctum, `GET /me` con permisos y preferencias |
-| Pendiente | Límite de intentos en el login, identificado en la revisión del spike (historial 2.80) |
+| Implementado | Login y logout con tokens Sanctum, `GET /me` con permisos y preferencias. Límite de intentos fallidos del login por taller y `limit_req` de Nginx (C5, 2026-12-02, historial 2.117; reglas 6.34) |
+| Pendiente | Nada conocido |
 | Reglas | `backend/CLAUDE.md` (arquitectura) |
-| Tests | `Login` 9 |
+| Tests | `Login` 9, `LoginThrottle` 5 y `LoginThrottleTenants` 1 (en `Tenancy`) |
 | Observaciones | Los tokens no expiran |
 
 ## Usuarios, roles y permisos
