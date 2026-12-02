@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Discrepancias D3, D7 y D8 (docs/roadmap/deuda-tecnica.md; decisiones del usuario del 2026-10-30):
+ * Discrepancias D3, D7 y D8 (docs/deuda-tecnica.md; decisiones del usuario del 2026-10-30):
  * - D3: receptions.approved_by nunca se asignaba (siempre null): se elimina.
  * - D7: el email del cliente era único solo en la validación: índice único en la base.
  * - D8: documento y email del cliente, obligatorios en la API, pasan a NOT NULL.

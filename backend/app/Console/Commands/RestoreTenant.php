@@ -19,7 +19,7 @@ use Throwable;
 /**
  * Restauración de un taller (§3.9 de la especificación; T5, paso 5, historial 2.105): cambia `tenants.database` a una
  * base restaurada con otro nombre, después de verificarla. No importa el backup, que depende del hosting (runbook en
- * `docs/development/deployment.md`), ni toca la base anterior, que se borra a mano después.
+ * `docs/produccion.md`), ni toca la base anterior, que se borra a mano después.
  *
  * Verifica que la base nueva exista, tenga tablas, responda y sea del mismo taller (mismo RUC que la actual, si la
  * actual responde). Pide confirmación salvo con `--force` y después le aplica las migraciones que le falten, comprueba

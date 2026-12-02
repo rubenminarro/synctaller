@@ -1,0 +1,508 @@
+# Módulos
+
+Fuente de verdad del estado de cada módulo y de su detalle (objetivo, reglas, dependencias y tests). Verificado el
+2026-11-01 contra `main`: rutas, código y tests. El estado por fase y entrega está en el [roadmap](roadmap.md).
+
+## Criterio
+
+| Estado | Significa |
+|---|---|
+| **COMPLETADO** | Código y rutas presentes, con tests propios que pasan en la suite (488 en verde). Tiene pantallas en el frontend |
+| **EN DESARROLLO** | Parte implementada y parte pendiente |
+| **PENDIENTE** | Sin código |
+| **PENDIENTE DE VERIFICACIÓN** | No se pudo comprobar con certeza |
+
+COMPLETADO no significa listo para producción: el sistema está publicado desde el 2026-12-01, pero sin talleres ni los
+requisitos del primer taller comercial ([roadmap](roadmap.md#producción-fases-a-a-d), Fases C y D). Para el frontend solo se comprobó que existe
+la pantalla del módulo y que su suite pasa, no cada flujo.
+
+## Módulos
+
+| Módulo | Fase | Estado | Reglas | Detalle |
+|---|---|---|---|---|
+| Autenticación | Base | COMPLETADO | `backend/CLAUDE.md` | [Administración](#administración-del-sistema) |
+| Usuarios, roles y permisos | Base | COMPLETADO | 6.20 | [Administración](#administración-del-sistema) |
+| Clientes | Base, M1 | COMPLETADO | 6.1 | [Taller](#módulos-del-taller) |
+| Vehículos y su catálogo | Base | COMPLETADO | 6.1 | [Taller](#módulos-del-taller) |
+| Mecánicos | Base | COMPLETADO | 6.1, 6.8 | [Taller](#módulos-del-taller) |
+| Recepción y checklist | Base | COMPLETADO | 6.2 | [Taller](#módulos-del-taller) |
+| Diagnóstico y su catálogo | Base | COMPLETADO | 6.3 | [Taller](#módulos-del-taller) |
+| Presupuestos | Base | COMPLETADO | 6.4 | [Taller](#módulos-del-taller) |
+| Órdenes de trabajo | Base | COMPLETADO | 6.5 | [Taller](#módulos-del-taller) |
+| Catálogo de repuestos y proveedores | FASE 10 | COMPLETADO | 6.6 | [Inventario y compras](#inventario-y-compras) |
+| Inventario | FASE 11 | COMPLETADO | 6.6 | [Inventario y compras](#inventario-y-compras) |
+| Repuestos en la OT | FASE 12 | COMPLETADO | 6.7 | [Inventario y compras](#inventario-y-compras) |
+| Compras | FASE 21 | COMPLETADO | 6.15 | [Inventario y compras](#inventario-y-compras) |
+| Pagos a proveedores | FASE 22 | COMPLETADO | 6.16 | [Inventario y compras](#inventario-y-compras) |
+| Servicios y mano de obra | FASE 13 | COMPLETADO | 6.8 | [Facturación y cobros](#facturación-y-cobros) |
+| Cierre económico | FASE 14 | COMPLETADO | 6.9 | [Facturación y cobros](#facturación-y-cobros) |
+| Facturación | FASE 15 | COMPLETADO | 6.10 | [Facturación y cobros](#facturación-y-cobros) |
+| Pagos | FASE 16 | COMPLETADO | 6.11 | [Facturación y cobros](#facturación-y-cobros) |
+| Entrega del vehículo | FASE 17 | COMPLETADO | 6.12 | [Postventa y reportes](#postventa-reportes-y-avisos) |
+| Historial del vehículo | FASE 18 | COMPLETADO | 6.13 | [Postventa y reportes](#postventa-reportes-y-avisos) |
+| Mantenimiento preventivo | FASE 19 | COMPLETADO | 6.13 | [Postventa y reportes](#postventa-reportes-y-avisos) |
+| Reportes y dashboard | FASE 20 | COMPLETADO | 6.14 | [Postventa y reportes](#postventa-reportes-y-avisos) |
+| Notificaciones por email | FASE 23 | COMPLETADO | 6.17 | [Postventa y reportes](#postventa-reportes-y-avisos) |
+| Exportación y comprobantes | FASE 24 | COMPLETADO | 6.18 | [Postventa y reportes](#postventa-reportes-y-avisos) |
+| Auditoría | FASE 25 | COMPLETADO | 6.19 | [Administración](#administración-del-sistema) |
+| Preferencias y logo | Extra | COMPLETADO | 6.21 | [Administración](#administración-del-sistema) |
+| Configuración del taller | T1 | COMPLETADO | 6.32 | [Infraestructura SaaS](#infraestructura-saas) |
+| **Aseguradoras y siniestros** | M1–M12, P10 | **EN DESARROLLO** | 6.22–6.31, 6.33 | [Aseguradoras](#aseguradoras-y-siniestros) |
+| **Infraestructura SaaS** | T0–T5, P8 y Fase D | **EN DESARROLLO** | Especificación §3 | [Infraestructura SaaS](#infraestructura-saas) |
+| Notificaciones por WhatsApp | Sin fase | PENDIENTE | — | [Postventa y reportes](#postventa-reportes-y-avisos) |
+| Fotos y firmas privadas | Tarea P8 | COMPLETADO | 6.2, 6.3, 6.12, deuda #15 | [Infraestructura SaaS](#infraestructura-saas) |
+
+## Módulos del taller
+
+Flujo central, desde el cliente hasta la orden de trabajo. Las reglas vigentes están en [`reglas-de-negocio.md`](reglas-de-negocio.md), y la historia en el
+[historial](historial.md). Todos están **COMPLETADOS** según el
+[criterio](#criterio); sus tests pasan en la suite del 2026-11-01.
+
+### Clientes
+
+| Campo | Detalle |
+|---|---|
+| Objetivo | Registrar personas y empresas |
+| Implementado | ABM, tipo `person`/`company`, `display_name`, búsquedas por razón social, baja bloqueada si está en uso |
+| Pendiente | Validar el dígito verificador del RUC (V10) |
+| Reglas | `reglas-de-negocio.md` 6.1 |
+| Depende de | Nada. De él dependen vehículos, recepciones, facturas y aseguradoras |
+| Tests | `ClientKind` 9, `ClientVehicle` 7, `Client` 5, `InUseDeletion` 5 |
+
+### Vehículos y su catálogo
+
+| Campo | Detalle |
+|---|---|
+| Objetivo | Registrar vehículos, marcas y modelos |
+| Implementado | Vehículos, también anidados por cliente; placa o chasis; marcas y modelos; bajas bloqueadas si están en uso |
+| Pendiente | Nada conocido |
+| Reglas | `reglas-de-negocio.md` 6.1 |
+| Depende de | Clientes |
+| Tests | `Vehicle` 5, `BrandAndVehicleModel` 8 |
+
+### Mecánicos
+
+| Campo | Detalle |
+|---|---|
+| Objetivo | Ficha del mecánico, vinculada a su usuario |
+| Implementado | ABM con costo por hora y comisión; baja bloqueada si tiene OT, asignaciones o diagnósticos |
+| Pendiente | Nada conocido |
+| Reglas | `reglas-de-negocio.md` 6.1 y 6.8 |
+| Depende de | Usuarios |
+| Tests | `Mechanic` 5, `DeletedMechanic` 1 |
+
+### Recepción y checklist
+
+| Campo | Detalle |
+|---|---|
+| Objetivo | Registrar el ingreso del vehículo |
+| Implementado | Categorías de servicio, checklist generado, fotos, estado derivado del flujo, cancelación con motivo |
+| Pendiente | — (las fotos son privadas desde P8, paso 2; historial 2.106) |
+| Reglas | `reglas-de-negocio.md` 6.2 |
+| Depende de | Clientes, vehículos |
+| Tests | `Reception` 18, `ReceptionStatus` 9, `CheckListItem` 3 |
+
+### Diagnóstico y su catálogo
+
+| Campo | Detalle |
+|---|---|
+| Objetivo | Registrar la revisión técnica |
+| Implementado | Diagnóstico con ítems y fotos; catálogo reutilizable, del que sale siempre cada ítem |
+| Pendiente | — (las fotos son privadas desde P8, paso 2; historial 2.106) |
+| Reglas | `reglas-de-negocio.md` 6.3 |
+| Depende de | Recepción, mecánicos |
+| Tests | `Diagnostic` 14, `DiagnosticItemTemplate` 6 |
+| Observaciones | Fotos con permisos `diagnostic-item-photos.*` |
+
+### Presupuestos
+
+| Campo | Detalle |
+|---|---|
+| Objetivo | Cotizar y registrar la respuesta del cliente |
+| Implementado | Estados, ítems, IVA, PDF, respuesta inmutable del cliente, responsable por línea, re-aceptación |
+| Pendiente | Nada conocido |
+| Reglas | `reglas-de-negocio.md` 6.4 y 6.26 |
+| Depende de | Recepción, diagnóstico, servicios, repuestos |
+| Tests | `BudgetLifecycle` 8, `BudgetClientAcceptance` 6, `BudgetAmountRange` 5, `BudgetItemResponsibility` 4, `BudgetSend` 3, `BudgetItemPermission` 1 |
+| Observaciones | El presupuesto no guarda la tasa de IVA: el PDF la deduce de sus importes (`Budget::taxRate`) |
+
+### Órdenes de trabajo
+
+| Campo | Detalle |
+|---|---|
+| Objetivo | Ejecutar lo aprobado |
+| Implementado | Creación desde el presupuesto, estados, ítems, responsable, bloqueo por autorización en siniestros |
+| Pendiente | Nada conocido |
+| Reglas | `reglas-de-negocio.md` 6.5 |
+| Depende de | Presupuestos, mecánicos. De ella dependen repuestos, cierre, facturación y mantenimiento |
+| Tests | `WorkOrderLifecycle` 9, `ClosingIntegrity` 2 |
+| Observaciones | La OT entregada sigue `completed`: no hay estado de entrega |
+
+Además, `DocumentSequence` (6 tests) cubre los códigos internos que usan estos módulos.
+
+## Inventario y compras
+
+Todos **COMPLETADOS** según el [criterio](#criterio). Historia y diseño original en el
+[historial](historial.md).
+
+### Catálogo de repuestos y proveedores (FASE 10)
+
+| Campo | Detalle |
+|---|---|
+| Objetivo | Catálogo de repuestos, categorías y proveedores |
+| Implementado | Repuestos con código y SKU, categorías, proveedores y vínculo repuesto–proveedor con `last_cost` |
+| Pendiente | Nada conocido |
+| Reglas | `reglas-de-negocio.md` 6.6 |
+| Depende de | Nada. De él dependen inventario, compras y presupuestos |
+| Tests | `Part` 12, `PartSupplier` 7, `Supplier` 4, `PartCategory` 3, `TextValidation` 4 |
+
+### Inventario (FASE 11)
+
+| Campo | Detalle |
+|---|---|
+| Objetivo | Controlar stock y costo |
+| Implementado | Un depósito, stock con reservas, movimientos inmutables, costo promedio ponderado, ajustes por conteo |
+| Pendiente | Nada conocido |
+| Reglas | `reglas-de-negocio.md` 6.6 |
+| Depende de | Catálogo de repuestos |
+| Tests | `InventoryEntry` 9, `InventoryExitAndAdjustment` 8, `InventoryQuery` 8 |
+| Observaciones | `part_stocks` solo cambia por `InventoryService::applyMovement()` |
+
+### Repuestos en la OT (FASE 12)
+
+| Campo | Detalle |
+|---|---|
+| Objetivo | Reservar y consumir repuestos en la ejecución |
+| Implementado | Reserva, consumo, devolución, extras con aprobación registrada del cliente |
+| Pendiente | Nada conocido |
+| Reglas | `reglas-de-negocio.md` 6.7 |
+| Depende de | OT, inventario |
+| Tests | `ExtraPartApproval` 12, `WorkOrderPartFlow` 9, `WorkOrderPartOperations` 8 |
+
+### Compras (FASE 21)
+
+| Campo | Detalle |
+|---|---|
+| Objetivo | Registrar facturas de proveedores e ingresar stock |
+| Implementado | Borrador, recepción, anulación, IVA por línea y actualización de `last_cost` |
+| Pendiente | Nada conocido |
+| Reglas | `reglas-de-negocio.md` 6.15 |
+| Depende de | Proveedores, inventario |
+| Tests | `Purchase` 8 |
+
+### Pagos a proveedores (FASE 22)
+
+| Campo | Detalle |
+|---|---|
+| Objetivo | Registrar egresos y cuentas por pagar |
+| Implementado | Pagos parciales, anulación, resumen de egresos, cuentas por pagar |
+| Pendiente | Fuera de alcance: retenciones, notas de crédito del proveedor, anticipos y moneda extranjera |
+| Reglas | `reglas-de-negocio.md` 6.16 |
+| Depende de | Compras |
+| Tests | `SupplierPayment` 8 |
+
+## Facturación y cobros
+
+Todos **COMPLETADOS** según el [criterio](#criterio). Historia en
+[historial](historial.md).
+
+### Servicios y mano de obra (FASE 13)
+
+| Campo | Detalle |
+|---|---|
+| Objetivo | Catálogo de servicios y reparto del trabajo entre mecánicos |
+| Implementado | Catálogo, asignación por porcentaje, horas reales opcionales y comisiones |
+| Pendiente | Nada conocido |
+| Reglas | `reglas-de-negocio.md` 6.8 |
+| Depende de | Mecánicos, OT |
+| Tests | `ServiceCatalog` 8, `LaborTime` 6, `WorkOrderCommission` 9 |
+| Observaciones | Sin horas, el costo de mano de obra es `null`, nunca cero |
+
+### Cierre económico (FASE 14)
+
+| Campo | Detalle |
+|---|---|
+| Objetivo | Congelar venta, costos y margen al completar la OT |
+| Implementado | `WorkOrderClosing` inmutable, comisiones congeladas y liquidación por período |
+| Pendiente | Nada conocido |
+| Reglas | `reglas-de-negocio.md` 6.9 |
+| Depende de | OT, repuestos en la OT, servicios |
+| Tests | `WorkOrderClosing` 7, `ClosingIntegrity` 2 |
+
+### Facturación (FASE 15)
+
+| Campo | Detalle |
+|---|---|
+| Objetivo | Emitir facturas con timbrado |
+| Implementado | Timbrados, numeración, IVA con precios incluidos, contado o crédito, anulación solo en el mes de emisión (V19), PDF sin valor fiscal, notas de crédito registradas y datos de contacto del cliente con aviso de los que faltan (V10) |
+| Pendiente | SIFEN y emisión de notas de crédito: fuera de alcance |
+| Reglas | `reglas-de-negocio.md` 6.10 y 6.28 |
+| Depende de | Cierre económico, clientes |
+| Tests | `InvoiceDraft` 7, `InvoiceIssue` 8, `CreditNote` 6, `WorkOrderSaleBreakdown` 1 |
+| Observaciones | Pasado el mes de emisión, una factura se corrige con una nota de crédito registrada (historial 2.88) |
+
+### Pagos (FASE 16)
+
+| Campo | Detalle |
+|---|---|
+| Objetivo | Registrar cobros |
+| Implementado | Pagos parciales, medios de pago, vuelto, recibo para crédito, anulación y resumen de caja |
+| Pendiente | Nada conocido |
+| Reglas | `reglas-de-negocio.md` 6.11 |
+| Depende de | Facturación |
+| Tests | `Payment` 11 |
+| Observaciones | Las retenciones de IVA y renta (M12, 6.33) cuentan como un pago: descuentan el saldo de la factura. Ver [aseguradoras](#aseguradoras-y-siniestros) |
+
+## Postventa, reportes y avisos
+
+**COMPLETADOS** según el [criterio](#criterio), salvo WhatsApp. Historia en
+[historial](historial.md).
+
+### Entrega del vehículo (FASE 17)
+
+| Campo | Detalle |
+|---|---|
+| Objetivo | Registrar la entrega con conformidad |
+| Implementado | Comprobante, kilometraje, firma, anulación, controles de factura y deducible |
+| Pendiente | — (la firma es privada desde P8, paso 1; historial 2.106) |
+| Reglas | `reglas-de-negocio.md` 6.12 y 6.29 |
+| Depende de | OT, facturación, pagos, siniestros |
+| Tests | `VehicleDelivery` 14 |
+
+### Historial del vehículo (FASE 18)
+
+| Campo | Detalle |
+|---|---|
+| Objetivo | Consultar la vida del vehículo |
+| Implementado | Resumen, visitas, repuestos, kilometraje; costos solo con permiso |
+| Pendiente | Nada conocido |
+| Reglas | `reglas-de-negocio.md` 6.13 |
+| Depende de | Recepción, OT, facturación, entrega |
+| Tests | `VehicleHistory` 6 |
+
+### Mantenimiento preventivo (FASE 19)
+
+| Campo | Detalle |
+|---|---|
+| Objetivo | Anticipar mantenimientos |
+| Implementado | Planes por km y días, registro automático desde la OT, km estimado y alertas |
+| Pendiente | Nada conocido |
+| Reglas | `reglas-de-negocio.md` 6.13 |
+| Depende de | Servicios, OT, vehículos |
+| Tests | `Maintenance` 7 |
+
+### Reportes y dashboard (FASE 20)
+
+| Campo | Detalle |
+|---|---|
+| Objetivo | Dar visibilidad del negocio |
+| Implementado | Ventas, presupuestos, rentabilidad, productividad, inventario, clientes, cuentas por cobrar y siniestros; dashboard por permisos |
+| Pendiente | Nada conocido |
+| Reglas | `reglas-de-negocio.md` 6.14 y 6.30 |
+| Depende de | Casi todos los módulos, solo lectura |
+| Tests | `Report` 8, `ReportExport` 3, `InsurerReports` 4 |
+
+### Notificaciones por email (FASE 23)
+
+| Campo | Detalle |
+|---|---|
+| Objetivo | Avisar a clientes y al personal |
+| Implementado | Avisos por email con registro y reenvío, bandeja interna, recordatorios diarios |
+| Pendiente | Avisos a la aseguradora (V7); ver [Aseguradoras](#aseguradoras-y-siniestros) |
+| Reglas | `reglas-de-negocio.md` 6.17 |
+| Depende de | Presupuestos, recepción, facturación, mantenimiento |
+| Tests | `ClientNotification` 6, `InternalNotification` 4, `NotificationReminder` 7 |
+| Observaciones | Requiere `queue:work` y `schedule:run`. Envío real sin verificar |
+
+### Exportación y comprobantes (FASE 24)
+
+| Campo | Detalle |
+|---|---|
+| Objetivo | Descargar reportes y documentos |
+| Implementado | PDF de presupuesto, factura, recibo y entrega; reportes en CSV y PDF |
+| Pendiente | Nada conocido |
+| Reglas | `reglas-de-negocio.md` 6.18 |
+| Depende de | Reportes y documentos |
+| Tests | `DocumentPdf` 5, `ReportExport` 3 |
+
+### Notificaciones por WhatsApp
+
+| Campo | Detalle |
+|---|---|
+| Objetivo | Sumar WhatsApp como canal |
+| Estado | **PENDIENTE**, sin diseño ni fase asignada |
+| Implementado | Nada. `NotificationChannel` solo tiene `MAIL`; `ClientDecisionChannel::WHATSAPP` solo registra por dónde respondió el cliente |
+
+## Administración del sistema
+
+Todos **COMPLETADOS** según el [criterio](#criterio).
+
+### Autenticación
+
+| Campo | Detalle |
+|---|---|
+| Objetivo | Identificar a cada usuario |
+| Implementado | Login y logout con tokens Sanctum, `GET /me` con permisos y preferencias. Límite de intentos fallidos del login por taller y `limit_req` de Nginx (C5, 2026-12-02, historial 2.117; reglas 6.34) |
+| Pendiente | Nada conocido |
+| Reglas | `backend/CLAUDE.md` (arquitectura) |
+| Tests | `Login` 9, `LoginThrottle` 5 y `LoginThrottleTenants` 1 (en `Tenancy`) |
+| Observaciones | Los tokens no expiran |
+
+### Usuarios, roles y permisos
+
+| Campo | Detalle |
+|---|---|
+| Objetivo | Controlar quién puede hacer qué |
+| Implementado | ABM de usuarios y roles, seis roles del taller, permisos por operación |
+| Pendiente | Nada conocido |
+| Reglas | `backend/CLAUDE.md` (roles) y `reglas-de-negocio.md` 6.20 |
+| Tests | `UserManagement` 5, `RoleAndPermissionManagement` 7, `WorkshopRoles` 7, `PermissionsGroupedByModule` 2 |
+| Observaciones | Probar los permisos con un rol propio, porque el administrador pasa todo |
+
+### Auditoría (FASE 25)
+
+| Campo | Detalle |
+|---|---|
+| Objetivo | Registrar quién cambió qué y cuándo |
+| Implementado | Trait `Auditable`, eventos propios, consulta para el administrador |
+| Pendiente | Nada conocido |
+| Reglas | `reglas-de-negocio.md` 6.19 |
+| Depende de | Todos los modelos con datos sensibles |
+| Tests | `AuditLog` 6 |
+| Observaciones | Las actualizaciones masivas por query builder no se auditan |
+
+### Preferencias y logo
+
+| Campo | Detalle |
+|---|---|
+| Objetivo | Personalizar el tema y la identidad |
+| Implementado | Preferencias por usuario, logo con versión negra, favicon |
+| Pendiente | Nada conocido |
+| Reglas | `reglas-de-negocio.md` 6.21 |
+| Tests | `UserPreference` 7, `SystemLogo` 11, `SystemFavicon` 5 |
+
+### Transversales
+
+| Tema | Tests |
+|---|---|
+| Respuesta siempre en JSON y CORS | `JsonResponse` 3, `Cors` 3 |
+| Datos de ejemplo | `DatabaseSeeder` 1 |
+| Catálogo inicial y demo por taller (reglas 6.35) | `CatalogSeeder` 5, `SeedTenantsCommand` 6 |
+| Zona horaria | `Timezone` 3 |
+
+## Aseguradoras y siniestros
+
+**Estado: EN DESARROLLO.** Reparaciones pagadas por una aseguradora: siniestros, autorizaciones, reparto del costo y facturación por
+responsable.
+
+| Dato | Referencia |
+|---|---|
+| Diseño y validaciones | [`especificacion-aseguradoras.html`](especificacion-aseguradoras.html), versión 4 |
+| Reglas vigentes | `reglas-de-negocio.md` 6.22 a 6.31 y 6.33 |
+| Decisiones | [historial](historial.md), secciones 2.59 a 2.75, 2.83 y 2.84 |
+| Depende de | Clientes, recepción, presupuestos, OT, facturación, pagos y entrega |
+
+### Estado por entrega
+
+| Entrega | Objetivo | Estado | Reglas | Tests |
+|---|---|---|---|---|
+| M1 | Tipo de cliente | COMPLETADO | 6.1 | `ClientKind` 9 |
+| M2 | Aseguradoras y contactos | COMPLETADO | 6.22 | `Insurer` 7 |
+| M3 | Siniestros | COMPLETADO | 6.23 | `Claim` 8 |
+| M4 | Documentos privados | COMPLETADO | 6.24 | `ClaimDocument` 8 |
+| M5 | Responsable por línea | COMPLETADO | 6.4 | `BudgetItemResponsibility` 4 |
+| M6 | Autorizaciones | COMPLETADO | 6.25 | `InsurerAuthorization` 7 |
+| M7 | Bloqueo de OT y excepciones | COMPLETADO | 6.26 | `WorkOrderInsurerFlow` 8 |
+| M8 | Reparto económico | COMPLETADO | 6.27 | `WorkOrderAllocation` 9, `WorkOrderSaleBreakdown` 1 |
+| P10 | Notas de crédito registradas | COMPLETADO | 6.28 | `CreditNote` 6 |
+| M9 | Facturas por responsable | COMPLETADO | 6.29 | `AllocationInvoice` 6 |
+| M10 | Deducible facturado, modalidad neta | COMPLETADO, **encendido** desde V16 (2026-11-25) | 6.31 | `DeductibleNetMode` 5 |
+| M11 | Reportes | COMPLETADO | 6.30 | `InsurerReports` 4 |
+| M11 | Avisos a la aseguradora | PENDIENTE | D, V7 | Sin tests |
+| M12 | Retenciones de IVA y renta | COMPLETADO | 6.33 | `InvoiceWithholding` 5 |
+
+El frontend cubre estas entregas (FA0–FA4, M10 y M12): ver la parte 3 del [historial](historial.md#3-frontend).
+
+### Qué falta
+
+Orden y decisiones en el [historial](historial.md), sección 2.83 (respuestas de la contadora del 2026-11-24).
+
+| Pendiente | Qué lo destraba |
+|---|---|
+| Avisos a la aseguradora | Decisión comercial (V7, cerrada por ahora como "sin recordatorios") |
+
+### Observaciones para continuar
+
+* Las retenciones (M12) las carga el cajero con el importe del comprobante; la renta no tiene sugerencia hasta conocer su porcentaje (pregunta C4 del cuestionario pendiente).
+* La parte fiscal la respondió una contadora el 2026-11-24. Siguen sin respuesta V3, V5 y V13, que no bloquean.
+* Un siniestro con deducible mayor a 0 se factura con la modalidad neta (encendida por defecto) y elegida en el siniestro; sin modalidad, o con el interruptor apagado, no se factura ni se entrega (decisión A).
+* El deducible se factura como máximo lo cubierto por la aseguradora en la OT; lo que sobra no se cobra (V16).
+* Hay que probar los permisos con cada rol: están repartidos entre recepcionista, jefe de taller y cajero (`backend/CLAUDE.md`, roles).
+
+## Infraestructura SaaS
+
+**Estado: EN DESARROLLO.** Operar varios talleres, con una base por taller: cada request a `api/*` y cada job usan la
+base de su taller (reglas de negocio 6.34). T0 a T5 y P8 están completos; la primera alta en producción (antes T6) es
+la Fase D del [roadmap](roadmap.md#producción-fases-a-a-d). Los comandos de operación están en el
+[runbook](produccion.md#runbook-procedimientos-operativos).
+
+| Dato | Referencia |
+|---|---|
+| Diseño | [`especificacion-aseguradoras.html`](especificacion-aseguradoras.html), §3 y §9 |
+| Decisiones TD1–TD11 y plan | [historial](historial.md), sección 2.80 |
+| Paso 1 de T2 | [historial](historial.md), sección 2.90 |
+| Paso 2 de T2 | [historial](historial.md), sección 2.93; [reglas de negocio](reglas-de-negocio.md), 6.34 |
+| Paso 3 de T2 | [historial](historial.md), sección 2.95; [reglas de negocio](reglas-de-negocio.md), 6.32 y 6.34 |
+| Suspensión y baja (P9) | [historial](historial.md), secciones 2.94 y 2.104; [reglas de negocio](reglas-de-negocio.md), 6.34 |
+| Paso 4 de T3 | [historial](historial.md), sección 2.96; [reglas de negocio](reglas-de-negocio.md), 6.17, 6.32 y 6.34 |
+| Paso 5 de T3 | [historial](historial.md), sección 2.97; [reglas de negocio](reglas-de-negocio.md), 6.17, 6.32 y 6.34 |
+| Restauración y runbooks (T5, paso 5) | [historial](historial.md), sección 2.105; [reglas de negocio](reglas-de-negocio.md), 6.34 |
+| T4 | [historial](historial.md), sección 2.98; [reglas de negocio](reglas-de-negocio.md), 6.24 y 6.34 |
+| Arquitectura de producción (V9a) y primera alta | [historial](historial.md), sección 2.109; [producción](produccion.md#arquitectura-v9a) |
+| Validación del subdominio en el alta (deuda #28) | [historial](historial.md), sección 2.110; [reglas de negocio](reglas-de-negocio.md), 6.34 |
+| Publicación y respaldo diario (paso 6 del lado del repositorio) | [historial](historial.md), sección 2.113; [producción](produccion.md#publicación), "Publicación", runbook y paso 6 del montaje |
+| Catálogo inicial por taller y taller demo (Fase B) | [historial](historial.md), sección 2.116; [reglas de negocio](reglas-de-negocio.md), 6.35; [runbook](produccion.md#runbook-procedimientos-operativos) |
+
+### Estado por entrega
+
+| Entrega | Objetivo | Estado | Observaciones |
+|---|---|---|---|
+| T0 | Evaluar el paquete | COMPLETADO | Viable. Paso 0 medido el 2026-11-01 y repetido con 4.2.3 y diez talleres el 2026-11-25 (historial 2.80 y 2.90) |
+| T1 | Configuración del taller en la base | COMPLETADO | `reglas-de-negocio.md` 6.32. Tests: `WorkshopSettings` 16. Campos vacíos por grupos desde la deuda #24 (2026-11-30, historial 2.112) |
+| T2 | Base central e identificación | COMPLETADO | Paso 1 hecho el 2026-11-25: paquete 4.2.3, conexiones `central` y `tenant`, tabla `tenants` y tareas al activar un taller. Paso 2 hecho el 2026-11-25: `IdentifyTenant`, errores `TENANT_*`, conexión por defecto `tenant` en HTTP y comando `tenants:register`. Paso 3 hecho el 2026-11-26: `TenantRuntime::ensureReady()` prepara el taller en el request, en cada job, en el scheduler y en el comando de recordatorios; se borró `ApplyWorkshopSettings`. Tests en `tests/Feature/Tenancy` (30) |
+| T3 | Colas, cache, permisos y scheduler | COMPLETADO | Diseño aprobado el 2026-11-26, en dos pasos. Paso 4 hecho el 2026-11-26 (2.96): cola, fallidos y cache en la central; todo job con su taller (`PrepareTenant`: libera con espera, descarta si el taller está suspendido); permisos y configuración limpios al cambiar de taller; recordatorios por taller. Paso 5 hecho el 2026-11-26 (2.97): un job de recordatorios por taller (`SendTenantReminders`), el scheduler con la hora de cada taller una vez por día (se recupera la hora perdida) y el fallo cerrado de TD10 en el código (`ensureReady()` sin taller falla). Tests en `tests/Feature/Tenancy` (45) |
+| T4 | Storage por taller | COMPLETADO | Hecho el 2026-11-26 (2.98): driver `tenant_local` (`TenantStorage`) con raíces `tenants/{id}` en el disco público y en el privado (`tenant_private`, antes `claim_documents`), `SwitchTenantStorageTask`, fallo cerrado sin taller y URL pública con el host del taller. No conserva los archivos actuales. Tests en `tests/Feature/Tenancy` (49; 51 corridas en PHPUnit) |
+| Tarea P8 | Fotos y firmas a privado | COMPLETADO | Diseño en 3 pasos aprobado el 2026-11-26 (2.106). Paso 1 (firma privada, `GET vehicle-deliveries/{delivery}/signature` con auditoría, y `PrivateImage` en el frontend) y paso 2 (fotos de recepción y de diagnóstico por la API, sin auditoría, y `PhotoGallery` con `usePrivateImage`) hechos el 2026-11-26. Paso 3 hecho el 2026-11-27: `tenants:privatize-files --tenant={id}` mueve los archivos existentes de `public` a `tenant_private` (idempotente; deja la copia pública de lo que ya estaba en privado e informa los faltantes). Resuelve la deuda #15. Tests en `tests/Feature/Tenancy` (109 corridas en PHPUnit) |
+| T5 | Ciclo de vida | COMPLETADO | Plan en 5 pasos (2.101). Paso 1 hecho el 2026-11-26 (2.101): `tenants:migrate`. Paso 2 hecho el 2026-11-26 (2.102): las bases de taller ya no tienen las tablas de cola y cache. Paso 3 hecho el 2026-11-26 (2.103): alta completa con `tenants:create` (estado `provisioning`, base, migraciones, roles, administrador inicial y datos de la empresa) y `tenants:discard`. Paso 4 hecho el 2026-11-26 (2.104): `tenants:suspend`, `tenants:reactivate` y `tenants:cancel` (estado `cancelled` final, con `cancelled_at`), descarte de los jobs de un taller dado de baja y pantalla "Taller suspendido" del frontend. Paso 5 hecho el 2026-11-26 (2.105): `tenants:restore` (cambio verificado de `tenants.database`, con las migraciones que falten), `tenants.database_deleted_at` y runbooks de backup, restauración, exportación asistida, borrado a los 5 años y corrección de una baja. Tests en `tests/Feature/Tenancy` al cerrar T5 (102; 104 corridas en PHPUnit; desde P8, paso 2, son 101) |
+| Fase D (antes T6) | Primera alta en producción: taller piloto | PENDIENTE | Requiere T1 a T5 y P8 (completas) y el hosting. V9a decidida el 2026-11-30 (2.109): VPS Linux, un subdominio por taller, SPA y API en el mismo host (deuda #22 resuelta). V9b contratada el 2026-11-30 (2.111). Lo del repositorio para el paso 6 del montaje está hecho el 2026-12-01 (2.113): `deploy/` (Nginx, PHP-FPM, Supervisor, cron y `deploy.sh`) y el respaldo diario `tenants:backup`. Pasos 4.1 a 6 del montaje hechos en el servidor el 2026-12-01 (2.114): el sistema está publicado, sin talleres. Desde el 2026-12-02 (2.116) el alta siembra el catálogo inicial (`tenants:seed --catalog` lo resincroniza) y `--demo` crea un taller de prueba con los datos de ejemplo. Falta el alta. Sin datos ni archivos que migrar |
+
+### Observaciones para continuar
+
+* La línea T no bloquea a la línea de aseguradoras.
+* La configuración de T1 se aplica en un solo punto, `TenantRuntime::ensureReady()` (historial 2.95): en el request, en el
+  middleware de cada job y en el comando de recordatorios con `--due`, siempre con su taller. Sin taller activo lanza una
+  excepción (fallo cerrado, TD10; historial 2.97): un proceso nuevo debe activar el taller antes de prepararlo.
+* Todo job es del taller (2.96). Un job nuevo usa el trait `RunsInTenant`, para liberarse si el taller no está disponible y
+  descartarse si está suspendido o dado de baja; si deja registro en el taller, implementa `DiscardsForSuspendedTenant`. Un job que no
+  sea de ningún taller implementa `NotTenantAware`.
+* Las tablas `jobs`, `failed_jobs`, `job_batches`, `cache` y `cache_locks` viven solo en la central: la migración de
+  taller `000074` las quita de cada base de taller y no corre sobre la central (T5, paso 2; historial 2.102; deuda #20).
+
+## Fuera de alcance por decisión
+
+No son pendientes del MVP, según §10 de la [especificación](especificacion-aseguradoras.html): emisión de notas de crédito y SIFEN,
+anticipos, convenios y tarifas con aseguradoras, coaseguro y facturas consolidadas de varias OT.
+
+## PENDIENTE DE VERIFICACIÓN
+
+Lo que no se pudo comprobar en esta auditoría.
+
+| Tema | Por qué |
+|---|---|
+| Envío real de emails | En desarrollo el mailer es `log`; solo está probado con `Mail::fake()` |
+| Scheduler y cola en un proceso real | Los recordatorios están probados por comando y por test, no con un `schedule:run` sostenido |
+| Instalación desde cero | Esta auditoría no repitió el procedimiento en un equipo limpio |
+| `composer setup` | No se ejecutó |
+| Modalidad neta del deducible con el interruptor encendido | Probada en tests y en una base temporal, nunca en producción |
+| Cada flujo del frontend | Los tests de Vitest cubren componentes y servicios puntuales, no flujos completos. Las revisiones en navegador cubrieron partes |
+| Reinicio completo de MySQL con conexión persistente | Solo se probó cortar la conexión |

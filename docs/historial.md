@@ -1,6 +1,6 @@
 # Historial de decisiones
 
-Por qué el sistema es como es. Las reglas **vigentes** están en [`reglas-de-negocio.md`](../reglas-de-negocio.md); este
+Por qué el sistema es como es. Las reglas **vigentes** están en [`reglas-de-negocio.md`](reglas-de-negocio.md); este
 documento guarda el motivo y el contexto de cada decisión. Si contradice al código o a las reglas vigentes, mandan ellos.
 
 El repositorio arrancó como monorepo el 2026-11-24, sin el historial de Git de `synctaller-backend` y
@@ -13,13 +13,71 @@ ya no existen en este repositorio.
 | [1. Fundamentos](#1-fundamentos-secciones-1-a-253) | Visión, convenciones y módulos base (FASES 1 a 25), condensados |
 | [2. Decisiones por entrega](#2-decisiones-por-entrega-secciones-254-en-adelante) | Desde el 2026-10-28: aseguradoras, T1, zona horaria, spike T0. Texto completo |
 | [3. Frontend](#3-frontend) | Decisiones de la SPA |
+| [Índice de decisiones](#índice-de-decisiones) | Series de siglas, decisiones por tema y decisiones técnicas que hay que tener presentes |
+
+---
+
+## Índice de decisiones
+
+Índice de las decisiones técnicas y de negocio. No repite su contenido: cada fila apunta a donde está el detalle y el motivo.
+
+### Series de decisiones
+
+Las siglas se conservan tal como se usaron en el proyecto. Ojo: `D` (decisión de avisos) y `D1–D10` (discrepancias) son cosas distintas.
+
+| Serie | Tema | Dónde está |
+|---|---|---|
+| A a G | Revisión de la especificación: deducible, aceptación del dueño, excepciones, avisos, documentos, facturas de la OT, umbrales | [Especificación](especificacion-aseguradoras.html), §10.2 |
+| P1 a P9 | Propuestas de la especificación: tenancy, empresas, correlativos, extras, repartos, topes, archivos, suspensión | Especificación, §10.2 |
+| P10 | Notas de crédito emitidas fuera del sistema | Especificación, §10.2; historial 2.66 |
+| G1 a G10 | Preguntas externas | Especificación, §10.1 |
+| V1 a V22 | Validaciones y precisiones externas, con sus cierres internos | Especificación, §10.1; historial 2.67 |
+| R1 a R11 | Invariantes del reparto y la facturación | Especificación, §6.2; [Reglas de negocio](reglas-de-negocio.md), 6.27 y 6.31 |
+| S1 a S13 | Criterios del spike | Especificación, §3.13; historial 2.58 y 2.80. El informe del spike (`docs/spike-t0/`) se borró el 2026-12-02, al unificar la documentación: sigue en el historial de Git |
+| TD1 a TD11 | Decisiones para T2 | Especificación, §10.2; historial 2.80 |
+| D1 a D10 | Discrepancias del estudio, no decisiones | [Deuda técnica](deuda-tecnica.md), 14.1 |
+| #1 en adelante | Deudas técnicas | [Deuda técnica](deuda-tecnica.md) |
+
+### Decisiones por tema
+
+| Tema | Sección del historial |
+|---|---|
+| Convenciones de diseño | 1 (Fundamentos) |
+| Repuestos extra con aprobación del cliente | 2.49 |
+| Migración a Laravel 13 | 2.51 |
+| Datos de ejemplo por escenarios | 2.52 |
+| Códigos internos con bloqueo | 2.55 |
+| Importes en `decimal(14,2)` | 2.56 |
+| Spike T0 | 2.58, 2.80 |
+| Modalidad neta del deducible | 2.75 |
+| Discrepancias D3, D7 y D8 | 2.74 |
+| Actualización de dependencias y licencia de ApexCharts | 2.77 |
+| Configuración del taller | 2.78 |
+| Hora de Paraguay | 2.79 |
+| Monorepo, Pint y baseline de tests | 2.82 |
+
+Desde la 2.83, el tema de cada decisión está en el título de su sección, en la parte 2.
+
+### Decisiones técnicas que hay que tener presentes
+
+| Tema | Decisión |
+|---|---|
+| Multitenancy | Base central más una base por taller, con `spatie/laravel-multitenancy` 4.2.3. Aislada en infraestructura: modelos, controllers y services no la conocen |
+| Permisos por taller | La tarea de cambio usa `initializeCache()`, también en HTTP. **Nunca `forgetCachedPermissions()`** |
+| Fallo cerrado | `DB_DATABASE` vacío en producción: sin taller activo, una consulta falla |
+| Conexión a la central | Persistente solo en la central; elimina la sobrecarga medida |
+| Zona horaria | `APP_TIMEZONE`, por defecto `America/Asuncion`. La base guarda hora local y la API envía UTC |
+| Deducible mayor a 0 | Modalidad neta detrás de `INSURER_DEDUCTIBLE_NET_MODE`, encendida desde el 2026-11-25 (V21 y V16, historial 2.89). Facturado como máximo lo cubierto |
+| Notas de crédito | SyncTaller las registra, no las emite (P10) |
+| Documentos de siniestros | Disco privado sin URL; toda descarga pasa por la API y se audita |
+| Monorepo | Desde el 2026-11-24, `backend/` y `frontend/` en un solo repositorio, sin el historial de Git anterior. Cada app conserva sus dependencias y su configuración; la raíz solo orquesta (historial 2.82) |
 
 ---
 
 ## 1. Fundamentos (secciones 1 a 2.53)
 
 Condensado del handoff original. Lo que sigue vigente de estas secciones ya está en `backend/CLAUDE.md` (convenciones) y en
-las [reglas de negocio](../reglas-de-negocio.md).
+las [reglas de negocio](reglas-de-negocio.md).
 
 ### Visión y arquitectura (1 a 1.5)
 
@@ -94,18 +152,18 @@ las [reglas de negocio](../reglas-de-negocio.md).
 ### Roadmap y cierre originales (5, 6, 8 a 12)
 
 El roadmap original (FASES 10 a 25) se completó el 2026-10-20. Sus pendientes vigentes están en
-[`roadmap/README.md`](../roadmap/README.md) y la "regla de oro" en [`project/principios.md`](../project/principios.md).
+[`roadmap/README.md`](roadmap.md) y la "regla de oro" en [`project/principios.md`](proyecto.md#regla-de-oro).
 
 ---
 
 ## 2. Decisiones por entrega (secciones 2.54 en adelante)
 
 Texto completo. Las entregas `E`, `M`, `P` y `T` y las validaciones `G` y `V` son las de la
-[especificación de aseguradoras](../especificacion-aseguradoras.html).
+[especificación de aseguradoras](especificacion-aseguradoras.html).
 
 ### 2.54 Recordatorios de factura al destinatario correcto (2026-10-28)
 
-Entrega E2 de la especificación de aseguradoras ([especificación](../especificacion-aseguradoras.html), §9). Los recordatorios de
+Entrega E2 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.html), §9). Los recordatorios de
 vencimiento iban siempre a `invoice.client`, el dueño de la recepción, aunque en el borrador se hubiera cambiado el RUC o
 CI para facturar a otro (por ejemplo, a una aseguradora): el dueño recibía el aviso de una deuda que no era suya.
 
@@ -119,7 +177,7 @@ CI para facturar a otro (por ejemplo, a una aseguradora): el dueño recibía el 
 
 ### 2.55 Códigos internos con bloqueo (2026-10-28)
 
-Entrega E3 de la especificación de aseguradoras ([especificación](../especificacion-aseguradoras.html), §9; política P4, §6.4).
+Entrega E3 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.html), §9; política P4, §6.4).
 Seis altas calculaban el código como `withTrashed()->max('id') + 1` sin bloqueo (`BUD-`, `OT-`, `COM-`, `REP-`, `SRV-`,
 `DIA-`): dos altas simultáneas de la misma serie obtenían el mismo código y la segunda fallaba con 500 por el índice
 único de `code`.
@@ -137,7 +195,7 @@ Seis altas calculaban el código como `withTrashed()->max('id') + 1` sin bloqueo
 
 ### 2.56 Importes del presupuesto en decimal(14,2) (2026-10-28)
 
-Entrega E4 de la especificación de aseguradoras ([especificación](../especificacion-aseguradoras.html), §9). `budgets.subtotal|tax|total`
+Entrega E4 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.html), §9). `budgets.subtotal|tax|total`
 y `budget_items.unit_price|total` eran `decimal(10,2)`: tope de 99.999.999,99 Gs. Como los Requests no limitaban precio
 ni cantidad y MySQL corre en modo estricto, un presupuesto mayor (por ejemplo, una chapería de 120 millones) fallaba
 con 500.
@@ -152,7 +210,7 @@ con 500.
 
 ### 2.57 Registro de la respuesta del cliente al presupuesto (2026-10-28)
 
-Entrega E5 de la especificación de aseguradoras ([especificación](../especificacion-aseguradoras.html), §4.4 y §9). `approve` y
+Entrega E5 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.html), §4.4 y §9). `approve` y
 `reject` solo cambiaban el estado: no quedaba quién lo registró, por qué medio respondió el cliente ni por qué importe.
 `reopen` borraba `approved_at`, así que se perdía el historial, y `Budget` no estaba auditado. Es la base del control
 de aceptación del dueño en siniestros (decisión B, M7).
@@ -173,7 +231,7 @@ de aceptación del dueño en siniestros (decisión B, M7).
 
 Prueba técnica de `spatie/laravel-multitenancy` **4.2.1** (P2) en una rama descartable. No se mergeó código ni se
 aprobó la dependencia. El informe completo, con los criterios S1–S13, las mediciones y lo que se armó para retomarlo
-en T2, está en [`spike-t0/informe.md`](../spike-t0/informe.md).
+en T2, está en `spike-t0/informe.md`.
 
 | Tema | Resultado |
 |---|---|
@@ -185,7 +243,7 @@ en T2, está en [`spike-t0/informe.md`](../spike-t0/informe.md).
 
 ### 2.59 Cliente persona o empresa (2026-10-29)
 
-Entrega M1 de la especificación de aseguradoras ([especificación](../especificacion-aseguradoras.html), §4.1 y §9; decisión P3). El
+Entrega M1 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.html), §4.1 y §9; decisión P3). El
 cliente era siempre una persona: nombre y apellido obligatorios y solo letras, así que una aseguradora o una flota no
 se podían cargar. El nombre se armaba a mano en 15 lugares: los 7 que preveía la especificación y 8 Resources más.
 
@@ -205,8 +263,8 @@ se podían cargar. El nombre se armaba a mano en 15 lugares: los 7 que preveía 
 
 ### 2.60 Aseguradoras (2026-10-29)
 
-Entrega M2 de la especificación de aseguradoras ([especificación](../especificacion-aseguradoras.html), §4.2 y §9; decisión D). Reglas
-vigentes en [reglas de negocio](../reglas-de-negocio.md), 6.22.
+Entrega M2 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.html), §4.2 y §9; decisión D). Reglas
+vigentes en [reglas de negocio](reglas-de-negocio.md), 6.22.
 
 | Tema | Decisión |
 |---|---|
@@ -223,8 +281,8 @@ vigentes en [reglas de negocio](../reglas-de-negocio.md), 6.22.
 
 ### 2.61 Siniestros (2026-10-29)
 
-Entrega M3 de la especificación de aseguradoras ([especificación](../especificacion-aseguradoras.html), §4.3, §5.2 y §9). Reglas
-vigentes en [reglas de negocio](../reglas-de-negocio.md), 6.23.
+Entrega M3 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.html), §4.3, §5.2 y §9). Reglas
+vigentes en [reglas de negocio](reglas-de-negocio.md), 6.23.
 
 | Tema | Decisión |
 |---|---|
@@ -241,8 +299,8 @@ vigentes en [reglas de negocio](../reglas-de-negocio.md), 6.23.
 
 ### 2.62 Documentos privados de siniestros (2026-10-29)
 
-Entrega M4 de la especificación de aseguradoras ([especificación](../especificacion-aseguradoras.html), §4.3, §8 y §9; decisión E).
-Reglas vigentes en [reglas de negocio](../reglas-de-negocio.md), 6.24.
+Entrega M4 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.html), §4.3, §8 y §9; decisión E).
+Reglas vigentes en [reglas de negocio](reglas-de-negocio.md), 6.24.
 
 | Tema | Decisión |
 |---|---|
@@ -258,8 +316,8 @@ Reglas vigentes en [reglas de negocio](../reglas-de-negocio.md), 6.24.
 
 ### 2.63 Responsable por línea del presupuesto (2026-10-29)
 
-Entrega M5 de la especificación de aseguradoras ([especificación](../especificacion-aseguradoras.html), §4.4, §5.2 y §9). Reglas
-vigentes en [reglas de negocio](../reglas-de-negocio.md), 6.4.
+Entrega M5 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.html), §4.4, §5.2 y §9). Reglas
+vigentes en [reglas de negocio](reglas-de-negocio.md), 6.4.
 
 | Tema | Decisión |
 |---|---|
@@ -273,8 +331,8 @@ vigentes en [reglas de negocio](../reglas-de-negocio.md), 6.4.
 
 ### 2.64 Autorizaciones de la aseguradora (2026-10-29)
 
-Entrega M6 de la especificación de aseguradoras ([especificación](../especificacion-aseguradoras.html), §4.5, P7 y decisión C).
-Reglas vigentes en [reglas de negocio](../reglas-de-negocio.md), 6.25.
+Entrega M6 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.html), §4.5, P7 y decisión C).
+Reglas vigentes en [reglas de negocio](reglas-de-negocio.md), 6.25.
 
 | Tema | Decisión |
 |---|---|
@@ -291,8 +349,8 @@ Reglas vigentes en [reglas de negocio](../reglas-de-negocio.md), 6.25.
 
 ### 2.65 Bloqueo de la OT y excepciones internas (2026-10-29)
 
-Entrega M7 de la especificación de aseguradoras ([especificación](../especificacion-aseguradoras.html), §4.4, §5.4, §5.5 y §9;
-decisiones B, C y P5). Reglas vigentes en [reglas de negocio](../reglas-de-negocio.md), 6.5 y 6.26.
+Entrega M7 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.html), §4.4, §5.4, §5.5 y §9;
+decisiones B, C y P5). Reglas vigentes en [reglas de negocio](reglas-de-negocio.md), 6.5 y 6.26.
 
 | Tema | Decisión |
 |---|---|
@@ -320,7 +378,7 @@ decisiones B, C y P5). Reglas vigentes en [reglas de negocio](../reglas-de-negoc
 Decisión de diseño, **sin código todavía**. La primera respuesta a G5 (2026-10-28) indica que una factura emitida y
 cuestionada se corrige con una nota de crédito, no anulándola, y que mientras SyncTaller no las emita se acepta otro
 procedimiento autorizado. El usuario cerró P10 antes de diseñar M8, sin esperar V18–V19. Texto aprobado en
-[especificación](../especificacion-aseguradoras.html) (§5.7 y §10.2).
+[especificación](especificacion-aseguradoras.html) (§5.7 y §10.2).
 
 | Tema | Decisión del usuario (2026-10-29) |
 |---|---|
@@ -336,7 +394,7 @@ procedimiento autorizado. El usuario cerró P10 antes de diseñar M8, sin espera
 ### 2.67 Cierres internos de validaciones (2026-10-29)
 
 Antes de diseñar M8, el usuario cerró como decisiones de producto las preguntas que no necesitan un profesional. Detalle
-en [especificación](../especificacion-aseguradoras.html), §10.1 ("Cierres internos").
+en [especificación](especificacion-aseguradoras.html), §10.1 ("Cierres internos").
 
 | Tema | Decisión |
 |---|---|
@@ -348,8 +406,8 @@ en [especificación](../especificacion-aseguradoras.html), §10.1 ("Cierres inte
 
 ### 2.68 Reparto económico (2026-10-29)
 
-Entrega M8 de la especificación de aseguradoras ([especificación](../especificacion-aseguradoras.html), §4.5, §5.7, §6.2–6.3 y §9).
-Reglas vigentes en [reglas de negocio](../reglas-de-negocio.md), 6.27.
+Entrega M8 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.html), §4.5, §5.7, §6.2–6.3 y §9).
+Reglas vigentes en [reglas de negocio](reglas-de-negocio.md), 6.27.
 
 | Tema | Decisión |
 |---|---|
@@ -371,7 +429,7 @@ Reglas vigentes en [reglas de negocio](../reglas-de-negocio.md), 6.27.
 
 ### 2.69 Notas de crédito emitidas fuera del sistema (2026-10-29)
 
-Implementación de la decisión P10 (2.66). Reglas vigentes en [reglas de negocio](../reglas-de-negocio.md), 6.28.
+Implementación de la decisión P10 (2.66). Reglas vigentes en [reglas de negocio](reglas-de-negocio.md), 6.28.
 
 | Tema | Decisión |
 |---|---|
@@ -391,8 +449,8 @@ Implementación de la decisión P10 (2.66). Reglas vigentes en [reglas de negoci
 
 ### 2.70 Facturas por responsable (2026-10-29)
 
-Entrega M9 de la especificación de aseguradoras ([especificación](../especificacion-aseguradoras.html), §4.6, §5.7, §7.1 y §9;
-decisiones A y F). Reglas vigentes en [reglas de negocio](../reglas-de-negocio.md), 6.29.
+Entrega M9 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.html), §4.6, §5.7, §7.1 y §9;
+decisiones A y F). Reglas vigentes en [reglas de negocio](reglas-de-negocio.md), 6.29.
 
 | Tema | Decisión |
 |---|---|
@@ -413,8 +471,8 @@ decisiones A y F). Reglas vigentes en [reglas de negocio](../reglas-de-negocio.m
 
 ### 2.71 Reportes del módulo de aseguradoras (2026-10-30)
 
-Entrega M11 de la especificación de aseguradoras ([especificación](../especificacion-aseguradoras.html), §9; decisión D y V7).
-Reglas vigentes en [reglas de negocio](../reglas-de-negocio.md), 6.30.
+Entrega M11 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.html), §9; decisión D y V7).
+Reglas vigentes en [reglas de negocio](reglas-de-negocio.md), 6.30.
 
 | Tema | Decisión |
 |---|---|
@@ -453,7 +511,7 @@ necesita saber cuánto debe sumar cada uno aunque el borrador guardado esté inc
 
 ### 2.74 Discrepancias D3, D7 y D8 (2026-10-30)
 
-Decisiones del usuario del 2026-10-30 sobre las discrepancias que quedaban abiertas ([deuda técnica](../roadmap/deuda-tecnica.md)). Migración `000070`, probada
+Decisiones del usuario del 2026-10-30 sobre las discrepancias que quedaban abiertas ([deuda técnica](deuda-tecnica.md)). Migración `000070`, probada
 en MySQL (también su `down`).
 
 | Tema | Decisión |
@@ -469,7 +527,7 @@ en MySQL (también su `down`).
 ### 2.75 Deducible facturado: modalidad neta (M10, 2026-10-30)
 
 Entrega M10 de la especificación (§6.6, Ejemplo 7), con la modalidad candidata que salió de la respuesta a G1. Reglas
-vigentes en [reglas de negocio](../reglas-de-negocio.md), 6.31.
+vigentes en [reglas de negocio](reglas-de-negocio.md), 6.31.
 
 | Tema | Decisión |
 |---|---|
@@ -516,7 +574,7 @@ Pedido del usuario: las versiones más actuales y compatibles en los dos reposit
 
 ### 2.78 Configuración del taller en la base (T1, 2026-11-01)
 
-Primera entrega de la línea T, la única sin validaciones pendientes. Sirve también sin SaaS. Reglas vigentes en [reglas de negocio](../reglas-de-negocio.md), 6.32.
+Primera entrega de la línea T, la única sin validaciones pendientes. Sirve también sin SaaS. Reglas vigentes en [reglas de negocio](reglas-de-negocio.md), 6.32.
 
 | Tema | Decisión |
 |---|---|
@@ -548,12 +606,12 @@ Primera entrega de la línea T, la única sin validaciones pendientes. Sirve tam
 
 ### 2.80 Revisión del spike T0 y decisiones para T2 (2026-11-01)
 
-Auditoría y medición antes de T2 ([`spike-t0/informe.md`](../spike-t0/informe.md), sección 8). No se cambió código del producto ni se aprobó todavía
-instalar la dependencia en `main`. Se llaman **TD** porque `D1–D10` ya son las discrepancias de la [deuda técnica](../roadmap/deuda-tecnica.md).
+Auditoría y medición antes de T2 (`spike-t0/informe.md`, sección 8). No se cambió código del producto ni se aprobó todavía
+instalar la dependencia en `main`. Se llaman **TD** porque `D1–D10` ya son las discrepancias de la [deuda técnica](deuda-tecnica.md).
 
 | # | Decisión del usuario |
 |---|---|
-| TD1 | Paso 0 hecho en una rama descartable. Lo necesario para repetirlo está en [`spike-t0/`](../spike-t0/README.md) |
+| TD1 | Paso 0 hecho en una rama descartable. Lo necesario para repetirlo está en `spike-t0/` |
 | TD2 | Paquete **4.2.3 desde el 2026-11-09**, cuando cumple dos semanas. 4.3.0 no aporta lo suficiente con un `tenants:migrate` propio. **T2 no empieza antes** y repite la medición con esa versión |
 | TD3 | `tenants.domain`, sin `tenant_domains` |
 | TD4 | Id entero |
@@ -607,7 +665,7 @@ indican qué leer, no las repiten.
 ### 2.83 Respuestas de la contadora y plan que sigue (2026-11-24)
 
 El cuestionario del 2026-10-29 volvió respondido por **una contadora** (confirmado por el usuario; el documento no trae los
-datos de quien responde). Transcripción y efectos en la [especificación](../especificacion-aseguradoras.html), §10.1
+datos de quien responde). Transcripción y efectos en la [especificación](especificacion-aseguradoras.html), §10.1
 ("Respuestas de la contadora"). Ninguna regla vigente cambia hasta implementar cada entrega.
 
 | Tema | Decisión |
@@ -628,8 +686,8 @@ datos de quien responde). Transcripción y efectos en la [especificación](../es
 
 ### 2.84 Retenciones de IVA y renta (M12, 2026-11-24)
 
-Entrega M12 con el diseño de la versión 4 de la [especificación](../especificacion-aseguradoras.html) (§9), aprobado por
-el usuario al pedir que empiece. Reglas vigentes en [reglas de negocio](../reglas-de-negocio.md), 6.33.
+Entrega M12 con el diseño de la versión 4 de la [especificación](especificacion-aseguradoras.html) (§9), aprobado por
+el usuario al pedir que empiece. Reglas vigentes en [reglas de negocio](reglas-de-negocio.md), 6.33.
 
 | Tema | Decisión |
 |---|---|
@@ -651,7 +709,7 @@ el usuario al pedir que empiece. Reglas vigentes en [reglas de negocio](../regla
 
 Primera entrega del orden de la sección 2.83. La contadora respondió (V11) que el recibo, sin timbrado pero correlativo,
 declara la factura que cancela, la forma de pago (contado o crédito), la fecha y los detalles del siniestro. Reglas
-vigentes en [reglas de negocio](../reglas-de-negocio.md), 6.18.
+vigentes en [reglas de negocio](reglas-de-negocio.md), 6.18.
 
 | Tema | Decisión |
 |---|---|
@@ -663,7 +721,7 @@ vigentes en [reglas de negocio](../reglas-de-negocio.md), 6.18.
 ### 2.86 Datos del cliente en la factura (V10, 2026-11-24)
 
 Tercera entrega del orden de la sección 2.83. La contadora respondió (V10) que toda factura consigna dirección, teléfono
-y correo del cliente. Reglas vigentes en [reglas de negocio](../reglas-de-negocio.md), 6.10.
+y correo del cliente. Reglas vigentes en [reglas de negocio](reglas-de-negocio.md), 6.10.
 
 | Tema | Decisión |
 |---|---|
@@ -681,7 +739,7 @@ y correo del cliente. Reglas vigentes en [reglas de negocio](../reglas-de-negoci
 ### 2.87 Ajustes V18, V20 y V15 (2026-11-25)
 
 Cuarta entrega del orden de la sección 2.83: los ajustes chicos que dejaron las respuestas de la contadora. Reglas vigentes
-en [reglas de negocio](../reglas-de-negocio.md), 6.28 (notas de crédito), 6.24 (documentos del siniestro) y 6.31 (IVA del
+en [reglas de negocio](reglas-de-negocio.md), 6.28 (notas de crédito), 6.24 (documentos del siniestro) y 6.31 (IVA del
 deducible).
 
 | Tema | Decisión |
@@ -696,7 +754,7 @@ deducible).
 
 ### 2.88 Anulación solo en el mes de emisión (V19, 2026-11-25)
 
-Quinta entrega del orden de la sección 2.83. Regla vigente en [reglas de negocio](../reglas-de-negocio.md), 6.10.
+Quinta entrega del orden de la sección 2.83. Regla vigente en [reglas de negocio](reglas-de-negocio.md), 6.10.
 
 | Tema | Decisión |
 |---|---|
@@ -712,7 +770,7 @@ Quinta entrega del orden de la sección 2.83. Regla vigente en [reglas de negoci
 
 ### 2.89 Deducible mayor que lo cubierto y encendido de M10 (V16, 2026-11-25)
 
-Sexta y última entrega del orden de la sección 2.83. Regla vigente en [reglas de negocio](../reglas-de-negocio.md), 6.31.
+Sexta y última entrega del orden de la sección 2.83. Regla vigente en [reglas de negocio](reglas-de-negocio.md), 6.31.
 Reemplaza el rechazo provisorio de la sección 2.75.
 
 | Tema | Decisión |
@@ -736,7 +794,7 @@ un taller. La identificación por host es el paso 2.
 
 | Tema | Decisión |
 |---|---|
-| Medición | Se repitió el paso 0 con 4.2.3 y diez talleres ([`spike-t0/informe.md`](../spike-t0/informe.md), sección 9). Con la conexión persistente a la central, todos los endpoints quedan dentro de los umbrales de G (+11,2 ms de p95 como máximo, umbral 15 ms) |
+| Medición | Se repitió el paso 0 con 4.2.3 y diez talleres (`spike-t0/informe.md`, sección 9). Con la conexión persistente a la central, todos los endpoints quedan dentro de los umbrales de G (+11,2 ms de p95 como máximo, umbral 15 ms) |
 | Paquete | Decisión del usuario: se aprueba `spatie/laravel-multitenancy` **4.2.3**, fija (TD2). La 4.3.1 (2026-11-04) ya cumple dos semanas, pero sus cambios son de colas: se revisa al llegar a T3 |
 | Conexiones | `central` (registro de talleres, `DB_CENTRAL_DATABASE`, por defecto `synctaller_central`, con `PDO::ATTR_PERSISTENT`) y `tenant` (plantilla sin base, sin conexión persistente), como en §3.3. Usan el motor de `DB_CONNECTION`: MySQL en desarrollo, SQLite en los tests. `DB_CONNECTION` no cambia hasta el paso 2 |
 | Tabla `tenants` | En `database/migrations/central`, que el `migrate` de siempre no ve: `id`, `name`, `domain` y `database` únicos, `status` (`App\Enums\TenantStatus`: `active` y `suspended`, TD5) y `maintenance` (booleano). Se migra con `php artisan migrate --database=central --path=database/migrations/central` |
@@ -767,7 +825,7 @@ un taller. La identificación por host es el paso 2.
 
 ### 2.93 T2, paso 2: identificación del taller por el host (2026-11-25)
 
-Segundo paso de T2 según el plan de la sección 2.80. Reglas vigentes en [reglas de negocio](../reglas-de-negocio.md),
+Segundo paso de T2 según el plan de la sección 2.80. Reglas vigentes en [reglas de negocio](reglas-de-negocio.md),
 6.34. La API no cambia mientras haya un solo taller: lo nuevo son los cuatro `error_code` `TENANT_*`.
 
 | Tema | Decisión |
@@ -786,7 +844,7 @@ Segundo paso de T2 según el plan de la sección 2.80. Reglas vigentes en [regla
 
 Decisión comercial que quedó pendiente con las respuestas de la contadora a V14 y G10 (2.83): conservar 5 años, garantizar
 acceso, exportación e integridad antes de borrar, y sugerencia de suspender por etapas (aviso, gracia, solo lectura). Se
-suma al plan de T5; no hay código antes. Detalle en la [especificación](../especificacion-aseguradoras.html), §3.9 y §10.
+suma al plan de T5; no hay código antes. Detalle en la [especificación](especificacion-aseguradoras.html), §3.9 y §10.
 
 | Tema | Decisión del usuario |
 |---|---|
@@ -799,7 +857,7 @@ suma al plan de T5; no hay código antes. Detalle en la [especificación](../esp
 
 ### 2.95 T2, paso 3: preparar el taller (2026-11-26)
 
-Tercer y último paso de T2 según el plan de la sección 2.80. Reglas vigentes en [reglas de negocio](../reglas-de-negocio.md),
+Tercer y último paso de T2 según el plan de la sección 2.80. Reglas vigentes en [reglas de negocio](reglas-de-negocio.md),
 6.32 y 6.34. La API no cambia: ninguna ruta, permiso ni `error_code` nuevo.
 
 | Tema | Decisión |
@@ -815,7 +873,7 @@ Tercer y último paso de T2 según el plan de la sección 2.80. Reglas vigentes 
 
 Primer paso de T3 según el plan de la sección 2.80 (pasos 4 y 5 de la revisión del spike). Diseño aprobado por el usuario
 el 2026-11-26, en dos entregas: este paso (la infraestructura en la central y los jobs con su taller) y el paso 5 (el
-scheduler por taller y el fallo cerrado de TD10). Reglas vigentes en [reglas de negocio](../reglas-de-negocio.md), 6.17,
+scheduler por taller y el fallo cerrado de TD10). Reglas vigentes en [reglas de negocio](reglas-de-negocio.md), 6.17,
 6.32 y 6.34. La API no cambia: ninguna ruta, permiso, `error_code` ni código HTTP nuevo.
 
 | Tema | Decisión |
@@ -827,18 +885,18 @@ scheduler por taller y el fallo cerrado de TD10). Reglas vigentes en [reglas de 
 | Middleware del job | `PrepareTenant` reemplaza a `Queue::before`, que corría en `JobProcessing` y no podía liberar el job: con el taller en mantenimiento, o si `ensureReady()` falla, libera el job con espera (30 s, 2, 5 y 15 min, §3.11). Liberarlo no cuenta como excepción |
 | Taller suspendido | Decisión del usuario: se descarta ya en T3, como dice §3.5, y no en T5. El middleware borra el job; si es un aviso (`DiscardsForSuspendedTenant`), antes lo deja `failed` con el motivo `Taller suspendido.`, sin sumar intento, y se puede reenviar después de reactivar el taller. Si el taller además está en mantenimiento, primero espera |
 | `SendClientNotification` | Trait `RunsInTenant`: el middleware, `retryUntil` de 6 horas desde el despacho (TD7) y `maxExceptions = 1` en vez de `$tries = 1`. Una excepción dentro de `handle` sigue sin reintentarse, porque podría duplicar el email |
-| Vence `retryUntil` con la base caída | Decisión del usuario: se acepta. El job queda en `failed_jobs` de la central y el aviso, `pending` en el taller (no se puede escribir en una base caída): no se puede reenviar (`CLIENT_NOTIFICATION_PENDING`) hasta que la plataforma corra `queue:retry`. Va en el runbook ([despliegue](../development/deployment.md)); la regla de reenvío no cambia |
+| Vence `retryUntil` con la base caída | Decisión del usuario: se acepta. El job queda en `failed_jobs` de la central y el aviso, `pending` en el taller (no se puede escribir en una base caída): no se puede reenviar (`CLIENT_NOTIFICATION_PENDING`) hasta que la plataforma corra `queue:retry`. Va en el runbook ([despliegue](produccion.md)); la regla de reenvío no cambia |
 | Permisos en memoria | Hallazgo: `initializeCache()` de Spatie no vacía los permisos ya cargados. En un worker, el taller B usaba la colección del A. `SwitchTenantPermissionsCacheTask` llama también a `clearPermissionsCollection()`, que no consulta la base ni la cache |
 | Configuración al olvidar el taller | Hallazgo: `WorkshopSettingService` no la restauraba, y un worker se quedaba con el remitente y los datos de empresa del último taller. Tarea nueva `RestoreWorkshopSettingsTask` (`restore()`, sin consultas) |
 | Comando de recordatorios | Ajuste de alcance necesario: con el despacho sin taller rechazado, el comando dejaría de funcionar en la consola hasta el paso 5. Se adelanta del paso 5: `notifications:send-reminders` recorre los talleres activos y sin mantenimiento (o los de `--tenant`), activa y prepara cada uno, y un taller que falla queda en el log y no frena a los demás (código 1). Al terminar deja el taller que estaba activo. El filtro de hora del scheduler sigue sin taller hasta el paso 5 |
 | Paquete | Decisión del usuario: sigue 4.2.3. La 4.3.1 (2026-11-04) solo evita deserializar jobs para decidir si son del taller. La 4.3.2 (2026-11-26) mantiene el prefijo de cache en los stores ya resueltos (como el `RateLimiter`), que nuestra tarea de prefijo tampoco actualiza: se revisa desde el 2026-12-10, antes del límite de intentos del login (2.80) |
-| Desarrollo | Antes de usar esta versión: vaciar la cola vieja de `synctaller` con el código anterior y migrar la central. El historial de `failed_jobs` queda en `synctaller` ([setup](../development/setup.md)) |
+| Desarrollo | Antes de usar esta versión: vaciar la cola vieja de `synctaller` con el código anterior y migrar la central. El historial de `failed_jobs` queda en `synctaller` ([setup](desarrollo.md#instalación-en-una-computadora-nueva)) |
 | Tests | `tests/Feature/Tenancy` pasa de 30 a 40: `TenantQueueTest` (7, con la cola `database` de la central y un worker en el mismo proceso), `ReminderCommandTest` (3) y uno nuevo en `SwitchTenantTest` (los permisos en memoria, en lugar del job sin taller, que ya no aplica). Cada uno se comprobó contra su protección quitada. Los tests que simulaban `Queue::before` con un `JobProcessing` falso pasan por el middleware real |
 
 ### 2.97 T3, paso 5: scheduler por taller y fallo cerrado (2026-11-26)
 
 Segundo y último paso de T3, con el diseño aprobado el 2026-11-26 (2.96). Con este paso T3 queda completo. Reglas
-vigentes en [reglas de negocio](../reglas-de-negocio.md), 6.17, 6.32 y 6.34. La API no cambia: ninguna ruta, permiso,
+vigentes en [reglas de negocio](reglas-de-negocio.md), 6.17, 6.32 y 6.34. La API no cambia: ninguna ruta, permiso,
 `error_code` ni código HTTP nuevo. Sin migraciones ni cambios en el frontend.
 
 | Tema | Decisión |
@@ -854,8 +912,8 @@ vigentes en [reglas de negocio](../reglas-de-negocio.md), 6.17, 6.32 y 6.34. La 
 
 ### 2.98 T4: storage por taller (2026-11-26)
 
-Diseño aprobado por el usuario el 2026-11-26, según §3.7 de la [especificación](../especificacion-aseguradoras.html) y la
-fila T4 de §9, e implementado el mismo día. Reglas vigentes en [reglas de negocio](../reglas-de-negocio.md), 6.24 y 6.34.
+Diseño aprobado por el usuario el 2026-11-26, según §3.7 de la [especificación](especificacion-aseguradoras.html) y la
+fila T4 de §9, e implementado el mismo día. Reglas vigentes en [reglas de negocio](reglas-de-negocio.md), 6.24 y 6.34.
 Sin migraciones ni cambios en el frontend; ninguna ruta, permiso, `error_code` ni código HTTP nuevo. Hoy todos los talleres comparten las raíces de los discos: `public`
 (`storage/app/public`: branding, fotos de recepción y de diagnóstico, firmas de entrega) y `claim_documents`
 (`storage/app/claim-documents`). Las rutas guardadas en la base son relativas al disco, así que T4 cambia solo la raíz.
@@ -871,7 +929,7 @@ Sin migraciones ni cambios en el frontend; ninguna ruta, permiso, `error_code` n
 | Contrato | Sin cambios de forma: `url`, `logo_url`, `logo_black_url`, `favicon_url` y `signature_url` siguen iguales; cambia su valor. Sin cambios en el frontend. Los PDF incrustan las imágenes en base64 |
 | Archivos existentes | Decisión del usuario: el proyecto está en desarrollo y los archivos y datos actuales no se conservan. T4 no incluye un comando para moverlos ni compatibilidad con las raíces viejas. Si T6 necesita moverlos, se decide ahí. A pedido del usuario se borraron las carpetas viejas de desarrollo, ninguna en git: `storage/app/claim-documents` (vacía) y `storage/app/public/diagnostic-items` (38 archivos) |
 | Validación | Decisión del usuario: T4 queda validada con los tests y la prueba con `php artisan serve`, **sin revisión en navegador** (las pantallas no cambian; cambian los valores de las URL) |
-| Acceso entre talleres | El criterio de §9 (archivos de A no accesibles por rutas de B) lo cumple la API: cada taller resuelve sus discos con su raíz. Los archivos públicos los sirve el servidor web por el enlace `public/storage`, sin pasar por la API: cerrarlos por host es una regla de Nginx, que queda como requisito del [despliegue](../development/deployment.md). Hasta P8 son públicos por diseño (deuda #15) |
+| Acceso entre talleres | El criterio de §9 (archivos de A no accesibles por rutas de B) lo cumple la API: cada taller resuelve sus discos con su raíz. Los archivos públicos los sirve el servidor web por el enlace `public/storage`, sin pasar por la API: cerrarlos por host es una regla de Nginx, que queda como requisito del [despliegue](produccion.md). Hasta P8 son públicos por diseño (deuda #15) |
 | Alcance | Decisión del usuario: CORS con varios orígenes, `VITE_API_URL` por taller y proxies de confianza, que 2.93 dejaba para "T4", salen de T4. Dependen del hosting (V9) y quedan como deuda #22 |
 | Tests | Los que usan `Storage::fake` no cambian, salvo el nombre del disco privado (`ClaimDocumentTest`, `ClaimTestCase`, `DatabaseSeederTest`). `tests/Feature/Tenancy` pasa de 45 a 49 tests (51 corridas en PHPUnit, por el data provider) con `TenantStorageTest` (discos reales sobre una carpeta temporal): lo guardado con A no se ve desde B en los dos discos, fallo cerrado sin taller en los dos (también con el disco ya resuelto), URL con el host del taller y URL de las fotos de recepción. Cada test se comprobó quitándole su protección: la tarea, el fallo cerrado, el host del taller y el `url()` del disco en `ReceptionPhotoResource` |
 
@@ -891,7 +949,7 @@ vive en `.claude/`.
 ### 2.100 Deuda #23: la siembra activa su taller (2026-11-26)
 
 Decisión del usuario: la siembra activa el taller por su cuenta, en lugar de corregir solo la guía. Regla vigente en
-[reglas de negocio](../reglas-de-negocio.md), 6.34 (siembra de ejemplo). Sin migraciones ni cambios en el frontend;
+[reglas de negocio](reglas-de-negocio.md), 6.34 (siembra de ejemplo). Sin migraciones ni cambios en el frontend;
 ninguna ruta, permiso, `error_code` ni código HTTP nuevo.
 
 | Tema | Decisión |
@@ -905,8 +963,8 @@ ninguna ruta, permiso, `error_code` ni código HTTP nuevo.
 
 ### 2.101 T5: plan en pasos y paso 1, `tenants:migrate` (2026-11-26)
 
-Diseño aprobado por el usuario el 2026-11-26, según §3.8 y §3.9 de la [especificación](../especificacion-aseguradoras.html)
-y la fila T5 de §9. Es el paso 6 del plan de 2.80. Regla vigente en [reglas de negocio](../reglas-de-negocio.md), 6.34.
+Diseño aprobado por el usuario el 2026-11-26, según §3.8 y §3.9 de la [especificación](especificacion-aseguradoras.html)
+y la fila T5 de §9. Es el paso 6 del plan de 2.80. Regla vigente en [reglas de negocio](reglas-de-negocio.md), 6.34.
 Agrega una migración central y no cambia el frontend. No agrega rutas, permisos, `error_code` ni códigos HTTP.
 
 **Plan de T5** (decisiones del usuario):
@@ -937,9 +995,9 @@ Agrega una migración central y no cambia el frontend. No agrega rutas, permisos
 ### 2.102 T5, paso 2: sin tablas de cola y cache en las bases de taller (2026-11-26)
 
 Diseño aprobado por el usuario el 2026-11-26. Resuelve la deuda #20. Es el paso 2 del plan de 2.101 y cumple la regla de
-§3.8 de la [especificación](../especificacion-aseguradoras.html): las tablas se agregaron en la central en T3, paso 4
+§3.8 de la [especificación](especificacion-aseguradoras.html): las tablas se agregaron en la central en T3, paso 4
 (2.96), y se quitan del taller ahora, con `tenants:migrate` (paso 1) ya en `main`. Agrega una migración de taller y no
-cambia el frontend, rutas, permisos, `error_code` ni códigos HTTP. Regla vigente en [reglas de negocio](../reglas-de-negocio.md), 6.34.
+cambia el frontend, rutas, permisos, `error_code` ni códigos HTTP. Regla vigente en [reglas de negocio](reglas-de-negocio.md), 6.34.
 
 | Tema | Decisión |
 |---|---|
@@ -953,9 +1011,9 @@ cambia el frontend, rutas, permisos, `error_code` ni códigos HTTP. Regla vigent
 
 ### 2.103 T5, paso 3: alta completa de un taller (2026-11-26)
 
-Diseño aprobado por el usuario el 2026-11-26, según §3.9 de la [especificación](../especificacion-aseguradoras.html) y el
+Diseño aprobado por el usuario el 2026-11-26, según §3.9 de la [especificación](especificacion-aseguradoras.html) y el
 paso 3 del plan de 2.101. Agrega dos comandos, el estado `provisioning` y una migración central; no cambia el frontend,
-rutas, permisos, `error_code` ni códigos HTTP. Regla vigente en [reglas de negocio](../reglas-de-negocio.md), 6.34.
+rutas, permisos, `error_code` ni códigos HTTP. Regla vigente en [reglas de negocio](reglas-de-negocio.md), 6.34.
 
 | Tema | Decisión |
 |---|---|
@@ -978,10 +1036,10 @@ rutas, permisos, `error_code` ni códigos HTTP. Regla vigente en [reglas de nego
 
 ### 2.104 T5, paso 4: suspensión, reactivación y baja de un taller (2026-11-26)
 
-Diseño aprobado por el usuario el 2026-11-26, según §3.9 y §7.3 de la [especificación](../especificacion-aseguradoras.html),
+Diseño aprobado por el usuario el 2026-11-26, según §3.9 y §7.3 de la [especificación](especificacion-aseguradoras.html),
 P9, TD11 y el paso 4 del plan de 2.101, con las decisiones de 2.94. Agrega tres comandos, el estado `cancelled`, una
 migración central y la pantalla de taller suspendido del frontend. No agrega rutas, permisos, `error_code` ni códigos
-HTTP: `403 TENANT_SUSPENDED` y `404 TENANT_NOT_FOUND` ya existían. Regla vigente en [reglas de negocio](../reglas-de-negocio.md), 6.17 y 6.34.
+HTTP: `403 TENANT_SUSPENDED` y `404 TENANT_NOT_FOUND` ya existían. Regla vigente en [reglas de negocio](reglas-de-negocio.md), 6.17 y 6.34.
 
 | Tema | Decisión |
 |---|---|
@@ -1000,10 +1058,10 @@ HTTP: `403 TENANT_SUSPENDED` y `404 TENANT_NOT_FOUND` ya existían. Regla vigent
 
 ### 2.105 T5, paso 5: restauración de un taller y runbooks (2026-11-26)
 
-Diseño aprobado por el usuario el 2026-11-26, según §3.9 de la [especificación](../especificacion-aseguradoras.html) y el
+Diseño aprobado por el usuario el 2026-11-26, según §3.9 de la [especificación](especificacion-aseguradoras.html) y el
 paso 5 del plan de 2.101, con las decisiones de 2.94. La fecha de baja ya estaba hecha (paso 4, 2.104). Agrega un
-comando y una migración central, y los procedimientos operativos en [`deployment.md`](../development/deployment.md). No
-cambia el frontend, rutas, permisos, `error_code` ni códigos HTTP. Regla vigente en [reglas de negocio](../reglas-de-negocio.md), 6.34.
+comando y una migración central, y los procedimientos operativos en [`deployment.md`](produccion.md). No
+cambia el frontend, rutas, permisos, `error_code` ni códigos HTTP. Regla vigente en [reglas de negocio](reglas-de-negocio.md), 6.34.
 Con este paso, T5 queda completo.
 
 | Tema | Decisión |
@@ -1026,9 +1084,9 @@ Con este paso, T5 queda completo.
 ### 2.106 Tarea P8: fotos y firmas a privado, diseño, paso 1 (firma), paso 2 (fotos) y paso 3 (comando) (2026-11-26)
 
 Diseño aprobado por el usuario el 2026-11-26. Resuelve la deuda #15 según P8 (§3.7 de la
-[especificación](../especificacion-aseguradoras.html)): después de T4, primero la firma y después las fotos. Hasta
+[especificación](especificacion-aseguradoras.html)): después de T4, primero la firma y después las fotos. Hasta
 ahora, la firma de entrega, las fotos de recepción y las de diagnóstico se guardaban en el disco `public`, con URL
-permanente y sin permiso ni auditoría. Regla vigente en [reglas de negocio](../reglas-de-negocio.md), 6.12.
+permanente y sin permiso ni auditoría. Regla vigente en [reglas de negocio](reglas-de-negocio.md), 6.12.
 
 **Diseño (los tres pasos):**
 
@@ -1107,7 +1165,7 @@ Decisión del usuario: corregir la deuda #27 rechazando el texto (no normalizán
 
 Decisión del usuario: V9 se divide en dos. V9a (esta sección) fija la arquitectura sin elegir proveedor; V9b (proveedor y
 plan del VPS, proveedor de DNS y destino de los respaldos) se decide antes de publicar T6. Solo documentación: sin cambios
-de código, rutas, permisos ni `error_code`. El detalle operativo está en [`deployment.md`](../development/deployment.md),
+de código, rutas, permisos ni `error_code`. El detalle operativo está en [`deployment.md`](produccion.md),
 "Arquitectura".
 
 | Tema | Decisión |
@@ -1142,7 +1200,7 @@ permisos ni `error_code` (es un comando de consola).
 
 Decisión del usuario: la infraestructura de V9b quedó contratada y probada. El inventario completo (servidor, acceso,
 seguridad, DNS, respaldos, correo) y las fases que faltan están en
-[`infraestructura/produccion.md`](../infraestructura/produccion.md). Sin cambios de código de la aplicación, rutas,
+[`infraestructura/produccion.md`](produccion.md#infraestructura). Sin cambios de código de la aplicación, rutas,
 permisos ni `error_code`.
 
 | Tema | Decisión |
@@ -1187,13 +1245,13 @@ Decisión del usuario: el código se publica con un script que el usuario `deplo
 desde la CI ni secretos en GitHub) y el respaldo es un comando de Artisan propio, sin dependencias nuevas. La contraseña
 de MySQL para `mysqldump` va en un archivo temporal con permisos 600. La sección 2.112 es la de la deuda #24, en otra
 rama. Sin migraciones, rutas, permisos ni `error_code`. Nada de esto se ejecutó todavía en el servidor: las fases 4.1 a 6
-de la [infraestructura](../infraestructura/produccion.md) siguen pendientes.
+de la [infraestructura](produccion.md#infraestructura) siguen pendientes.
 
 | Tema | Decisión |
 |---|---|
 | Archivos del servidor | Carpeta nueva `deploy/` en la raíz: el sitio de Nginx, el pool de PHP-FPM, el programa de Supervisor, la línea de cron y `deploy.sh`. Sin secretos: el `.env` de producción vive solo en el servidor (`shared/.env`) |
 | Releases | `/var/www/synctaller/releases/<fecha>-<sha>`, con `shared/.env` y `shared/storage` enlazados y `current` apuntando a la publicada. Se conservan las últimas 5. El código sale de una copia bare (`repo.git`) con `git archive`: la release no lleva `.git` |
-| Orden | Armar la release (`composer install --no-dev`, `npm ci` y build con `VITE_API_URL=/api`), migrar la central y después los talleres con el código nuevo, cachés (`config`, `route`, `view`) y `storage:link`, y recién entonces cambiar `current` (atómico), recargar PHP-FPM y `queue:restart`. Cumple el orden de [despliegue](../development/deployment.md): la release anterior atiende mientras se migra |
+| Orden | Armar la release (`composer install --no-dev`, `npm ci` y build con `VITE_API_URL=/api`), migrar la central y después los talleres con el código nuevo, cachés (`config`, `route`, `view`) y `storage:link`, y recién entonces cambiar `current` (atómico), recargar PHP-FPM y `queue:restart`. Cumple el orden de [despliegue](produccion.md): la release anterior atiende mientras se migra |
 | Fallas | Antes de publicar, la release nueva se borra y nada cambia. Si `tenants:migrate` falla en un taller, ese taller queda en mantenimiento (runbook) y el despliegue sigue, con código de salida 2. `deploy.sh rollback` vuelve a la release anterior sin tocar las bases (las migraciones son compatibles hacia atrás) |
 | Nginx | Un sitio para `synctaller.com` y `*.synctaller.com`: HTTP a HTTPS, un servidor por defecto que corta los hosts ajenos (444), la SPA con vuelta a `index.html` (sin cache) y `/assets` con cache de un año, `/api` y `/up` a PHP-FPM con `$realpath_root` y `SCRIPT_NAME` fijo, `/storage` desde el enlace de `storage:link`. `client_max_body_size 64m` (hasta 10 fotos de 5 MB). Cabeceras: HSTS de un año sin `includeSubDomains`, `nosniff`, `Referrer-Policy` y `X-Frame-Options: DENY` |
 | PHP-FPM | Pool `synctaller` con el usuario `deploy` y socket para `nginx`. `pm.max_children = 16` (8 GB): con el worker y el scheduler, el `max_connections` por defecto de MySQL (151) alcanza. Subidas de hasta 10 MB y 64 MB por request |
@@ -1207,7 +1265,7 @@ de la [infraestructura](../infraestructura/produccion.md) siguen pendientes.
 
 ### 2.114 Producción montada: fases 4.1 a 6 en el servidor (2026-12-01)
 
-Las fases 4.1 a 6 de la [infraestructura](../infraestructura/produccion.md) se hicieron en el servidor el 2026-12-01, en
+Las fases 4.1 a 6 de la [infraestructura](produccion.md#infraestructura) se hicieron en el servidor el 2026-12-01, en
 otra conversación; acá solo se registran. El sistema quedó publicado en `https://synctaller.com` con la release
 `20261201160307-7e32d92`, sin talleres. Sin cambios de código, migraciones, rutas, permisos ni `error_code`.
 
@@ -1223,7 +1281,7 @@ otra conversación; acá solo se registran. El sistema quedó publicado en `http
 | Acceso SSH | Una clave por PC, en lugar de copiar la privada entre equipos. Una PC nueva genera la suya y su clave pública se agrega desde la consola web de hPanel |
 | Comprobado | `tenants:backup` subió `2026-12-01-161637/central.sql.gz` a R2 y el correo de Laravel salió por Resend. Falta la restauración de prueba |
 | Prefijo en el alta | Decisión del usuario: `tenants:create` va a exigir el prefijo `synctaller_` en el nombre de la base, porque hoy, fuera de la convención, falla por permisos de MySQL con un error poco claro. Se implementa en una entrega propia |
-| Reconstrucción | Los comandos de instalación de la fase 4.1 y los pasos de la primera vez de la fase 6 se conservan en la [infraestructura](../infraestructura/produccion.md), "Reconstrucción", para montar el servidor de nuevo |
+| Reconstrucción | Los comandos de instalación de la fase 4.1 y los pasos de la primera vez de la fase 6 se conservan en la [infraestructura](produccion.md#infraestructura), "Reconstrucción", para montar el servidor de nuevo |
 
 ### 2.115 El alta y la restauración exigen el prefijo `synctaller_` en la base (2026-12-01)
 

@@ -1,9 +1,13 @@
-# Instalación en una computadora nueva
+# Desarrollo
 
-El detalle de cada variable de entorno y los datos de prueba están en el [`README.md`](../../README.md) de la raíz y en `backend/.env.example`. Este documento
+Cómo instalar el proyecto en una computadora y cómo correr los tests.
+
+## Instalación en una computadora nueva
+
+El detalle de cada variable de entorno y los datos de prueba están en el [`README.md`](../README.md) de la raíz y en `backend/.env.example`. Esta parte
 separa lo que exige el proyecto de lo que es propio de cada instalación.
 
-## Requisitos del proyecto
+### Requisitos del proyecto
 
 Valen en cualquier equipo.
 
@@ -18,7 +22,7 @@ Valen en cualquier equipo.
 
 Sin `zip` en el PHP de consola, Composer clona los paquetes uno por uno y la instalación tarda muchísimo.
 
-## Instalación
+### Instalación
 
 ```bash
 git clone https://github.com/rubenminarro/synctaller.git
@@ -51,7 +55,7 @@ npm run dev                    # API en :8000, cola y SPA en :5173
 `frontend/.env` define `VITE_API_URL` (por defecto `http://127.0.0.1:8000/api`). CORS y Sanctum solo admiten el origen de
 `FRONTEND_URL` y `SANCTUM_STATEFUL_DOMAINS` de `backend/.env` (por defecto `http://localhost:5173`).
 
-## Actualizar un equipo ya instalado
+### Actualizar un equipo ya instalado
 
 ```bash
 git pull
@@ -77,7 +81,7 @@ filas que interesen, revisarlas **antes** del `git pull`; después ya no están.
 | `php artisan config:cache` en desarrollo | Los tests correrían contra MySQL y podrían borrar la base |
 | `migrate:fresh`, `migrate:refresh`, `db:wipe` | Borran todos los datos |
 
-## Procesos para los avisos
+### Procesos para los avisos
 
 Sin ellos, los avisos quedan `pending` y los recordatorios no se generan.
 
@@ -88,7 +92,7 @@ php artisan schedule:run    # cada minuto
 
 En desarrollo, `MAIL_MAILER=log` escribe los emails en `storage/logs/laravel.log`.
 
-## Particularidades de una instalación local
+### Particularidades de una instalación local
 
 **No son requisitos del proyecto.** Describen los equipos de desarrollo usados hasta ahora, y otro equipo puede ser distinto.
 
@@ -103,7 +107,7 @@ En desarrollo, `MAIL_MAILER=log` escribe los emails en `storage/logs/laravel.log
 | Scheduler en Windows | Programador de tareas, cada 1 minuto |
 | PowerShell 5.1 | No editar archivos con `Get-Content`/`Set-Content`: corrompen UTF-8 |
 
-## Comprobar la instalación
+### Comprobar la instalación
 
 | Comprobación | Resultado esperado |
 |---|---|
@@ -112,3 +116,88 @@ En desarrollo, `MAIL_MAILER=log` escribe los emails en `storage/logs/laravel.log
 | `php artisan migrate:status --database=central --path=database/migrations/central` | Las de `tenants`, la cola y la cache, y el registro de `tenants:migrate` en `Ran` |
 | `GET /api/branding` | 200 (`404 TENANT_NOT_FOUND` si falta registrar el taller del host) |
 | Login en el frontend | Entra con un usuario sembrado |
+
+## Tests
+
+### Ejecutar
+
+Desde la raíz:
+
+```bash
+npm test               # backend y frontend
+npm run lint           # Pint (--test) y ESLint
+npm run build          # tsc -b y build del frontend
+```
+
+Backend, desde `backend/`:
+
+```bash
+php artisan test                                  # suite completa, unos 6 minutos
+php artisan test tests/Feature/Claims             # una carpeta
+php artisan test --filter=test_nombre             # un test
+php -d extension=pdo_sqlite -d extension=sqlite3 vendor/bin/phpunit   # si pdo_sqlite está deshabilitado
+```
+
+**No correr dos ejecuciones a la vez:** comparten `backend/database/testing.sqlite`.
+
+Frontend, desde `frontend/`: `npm test`, `npm run lint` y `npm run build`.
+
+La CI (`.github/workflows/ci.yml`) corre lo mismo en cada push y pull request, por separado para cada app y solo si cambió
+su carpeta.
+
+### Cómo está armada la suite
+
+* SQLite en archivo (`database/testing.sqlite`): migra y siembra roles y permisos una vez por ejecución, y cada test corre en una
+  transacción.
+* Todo test corre en un taller de prueba (`Tests\TestCase`, historial 2.93): registrado en la base central
+  (`database/testing-central.sqlite`, migrada una vez por ejecución) con el host de `APP_URL` y activado antes que
+  RefreshDatabase. Los tests con varios talleres (`tests/Feature/Tenancy`) usan `Tests\Concerns\UsesTenantDatabases`, con
+  una base extra por taller (`database/testing-tenant-{nombre}.sqlite`).
+* No necesita red: `phpunit.xml` fija `EMAIL_DNS_CHECK=false`, y `uncompromised()` se simula con `Http::fake`.
+* Cola `sync` y mail `array`; `Mail::fake()` para verificar envíos. Para probar el worker (historial 2.96), la cola
+  `database` de la central, que comparte la transacción del test, y `queue:work --once` en el mismo proceso
+  (`TenantQueueTest`). Si el test guarda en la cache entre talleres, también la cache `database` de la central: la
+  `array` se vacía en cada cambio de taller (`ReminderCommandTest`, historial 2.97).
+
+### Cobertura por carpeta
+
+Contado el 2026-12-02: 674 tests (sin el `ExampleTest` de la plantilla, que se quitó al crear el monorepo). Las cifras
+son métodos de test: PHPUnit informa 676 corridas, porque un test con data provider corre una vez por caso
+(`TenantStorageTest`, desde T4). La relación con cada módulo está en [Módulos](modulos.md).
+
+| Carpeta | Tests | Carpeta | Tests |
+|---|---|---|---|
+| `Access` | 19 | `Maintenance` | 7 |
+| `Audit` | 6 | `MasterData` | 31 |
+| `Auth` | 14 | `Notifications` | 17 |
+| `Budgets` | 23 | `Parts` | 30 |
+| `Claims` | 55 | `Payments` | 11 |
+| `Clients` | 16 | `Preferences` | 7 |
+| `Deliveries` | 14 | `Purchases` | 16 |
+| `Documents` | 11 | `Receptions` | 47 |
+| `Http` | 13 | `Reports` | 11 |
+| `Insurers` | 7 | `Roles` | 2 |
+| `Inventory` | 25 | `Seeders` | 11 |
+| `Invoices` | 27 | `Services` | 23 |
+| `Settings` | 35 | `Vehicles` | 6 |
+| `WorkOrderParts` | 33 | `WorkOrders` | 19 |
+| `Tenancy` | 131 | `Unit` | 1 |
+| `Uploads` | 7 | | |
+
+### Criterios para tests nuevos
+
+| Regla | Motivo |
+|---|---|
+| Permisos: probar con un rol propio | El administrador pasa todo por `Gate::before` y un nombre mal escrito no se nota |
+| Un test debe fallar sin su corrección | Comprobarlo una vez. Dos tests de horario pasaban también con el error |
+| Horarios: simular un instante absoluto en UTC | "Las 22:00" en la zona de la aplicación pasaría también con la zona equivocada |
+| Archivos subidos: usar archivos reales | `UploadedFile::fake()` informa el tipo según la extensión |
+| Nuevo estado en un enum: agregar su escenario | Y su verificación en `DatabaseSeederTest` |
+
+### Lo que la suite no cubre
+
+| Tema | Cómo se verifica |
+|---|---|
+| Concurrencia real | Solo en MySQL: `tests/Manual/document_sequence_concurrency.php` |
+| Migraciones en MySQL | A mano: los nombres de índices largos no fallan en SQLite |
+| Gráficos del frontend | Sin tests. Se revisan en un navegador |
