@@ -102,7 +102,7 @@ Orden y decisiones del usuario del 2026-12-02: C5 primero, después C1 a C4.
 |---|---|
 | C5: límite de intentos del login | COMPLETADO el 2026-12-02 (2.117), en `main` con la CI en verde. Falta instalar `deploy/nginx/synctaller.conf` en el servidor |
 | C1: re-codificación de las imágenes subidas | COMPLETADO el 2026-12-02 (2.118), en `main` con la CI en verde |
-| C2: antivirus para los PDF | COMPLETADO el 2026-12-02 (2.119), en la rama `feature/c2-antivirus`, pendiente de la CI. Falta instalar ClamAV en el servidor |
+| C2: antivirus para los PDF | COMPLETADO el 2026-12-02 (2.119), en `main` con la CI en verde. Falta instalar ClamAV en el servidor |
 | C3: monitoreo | PENDIENTE: errores de la aplicación por correo con Resend |
 | C4: gráficos | PENDIENTE: Chart.js en lugar de ApexCharts |
 
@@ -124,6 +124,7 @@ Resultado de cada corrida de los tests: la local de cada entrega y la de la CI s
 
 | Fecha | Backend | Frontend | Notas |
 |---|---|---|---|
+| 2026-12-02 | 688 tests en verde, 10291 aserciones (antes de C3); Pint sin pendientes | Sin corrida: el cambio no tocó el frontend (la CI lo omite por rutas) | C2, antivirus para los PDF (historial 2.119). Corrida de la CI sobre `main` (`48c07fa`), no local |
 | 2026-12-02 | Tests puntuales en verde (74 corridas, 1921 aserciones): `tests/Feature/Claims` (con 4 nuevos en `ClaimDocumentTest`) y `tests/Feature/Uploads` (con `VirusScannerTest`, 8 nuevos); cada protección comprobada quitándola; Pint sin pendientes | ESLint (sin cambios en el frontend) | C2, antivirus para los PDF (historial 2.119). Corrida local en la rama `feature/c2-antivirus`, sin la suite completa. Prueba con el clamd real en Docker (historial 2.119). Revisión en navegador de los documentos del siniestro con administrador y recepcionista, en el entorno aislado (SQLite) |
 | 2026-12-02 | 676 tests en verde, 10218 aserciones (antes de T6); Pint sin pendientes | Vitest en verde (64), ESLint y build | Unificación de la documentación (PR #67): solo documentación y rutas de docs en comentarios del backend. Corrida de la CI sobre `main` (`ff88ee5`), no local |
 | 2026-12-02 | 676 tests en verde, 10218 aserciones (antes de T6); Pint sin pendientes | Vitest en verde (64), ESLint y build | C1, re-codificación de las imágenes subidas (historial 2.118). Corrida de la CI sobre `main` (`1f95e7c`), no local |
