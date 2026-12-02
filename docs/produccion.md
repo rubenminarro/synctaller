@@ -74,7 +74,7 @@ de los archivos del servidor está en el [montaje](#montaje), paso 6. La CI solo
 
 Son la Fase C (C1 a C5: imágenes, antivirus, monitoreo, gráficos y límite del login) y la Fase D (taller piloto) del
 [roadmap](roadmap.md#producción-fases-a-a-d), con su estado. Lo que ya se cumplió (P8, la validación del subdominio,
-C5 y C1) está en el mismo lugar.
+C5, C1 y C2) está en el mismo lugar.
 
 ## Infraestructura
 
@@ -102,6 +102,7 @@ dado de alta. Esta parte es el inventario de lo contratado y de lo montado (V9b,
 | Dominio y DNS | `synctaller.com` en Cloudflare Registrar, DNS en Cloudflare | Activo |
 | Respaldos | Cloudflare R2, bucket `synctaller-backups` | Activo y probado |
 | Correo saliente | Resend, dominio `mail.synctaller.com` | Activo y probado |
+| Antivirus | ClamAV (`clamav-daemon` y `clamav-freshclam`) de Ubuntu, para los PDF subidos (C2, historial 2.119) | Pendiente ("Pendiente en el servidor") |
 
 Drivers de Laravel en producción: `DB_CONNECTION=mysql`; `SESSION_DRIVER`, `QUEUE_CONNECTION` y `CACHE_STORE` en
 `database` (sin Redis). La cola y la cache van en la base central (historial 2.96).
@@ -348,6 +349,19 @@ Despliegue (paso 6), una sola vez:
 
 ### Pendiente en el servidor
 
+* Instalar ClamAV para la entrega C2 (antivirus de los PDF, historial 2.119; reglas 6.37). Hasta entonces, toda subida de
+  PDF responde `503 ANTIVIRUS_UNAVAILABLE`:
+  1. `apt install clamav-daemon clamav-freshclam`. `freshclam` baja las firmas y `clamd` arranca después: puede tardar
+     unos minutos. Comprobar con `systemctl status clamav-daemon clamav-freshclam`.
+  2. Comprobar en `/etc/clamav/clamd.conf` que estén `LocalSocket /var/run/clamav/clamd.ctl` y `LocalSocketMode 666`.
+     Ese modo permite que el usuario `deploy` de PHP-FPM use el socket. Por defecto, `StreamMaxLength` es 25 MB, más
+     que los 10 MB que se permiten subir.
+  3. En `shared/.env`: `ANTIVIRUS_DRIVER=clamd` y `CLAMAV_SOCKET=unix:///run/clamav/clamd.ctl`. Son los valores por
+     defecto, pero conviene dejarlos explícitos. Después, como `deploy` en `current/backend`, `php artisan config:cache`
+     y `sudo systemctl reload php8.5-fpm` (o un despliegue nuevo, que hace las dos cosas).
+  4. Probar con un PDF limpio y con el archivo EICAR, subidos a un siniestro de un taller de prueba. El EICAR tiene que
+     dar 422 y dejar en el log «Archivo rechazado por el antivirus.».
+  5. Memoria: `clamd` ocupa alrededor de 1 GB, y el doble por un momento al recargar las firmas.
 * Instalar el `deploy/nginx/synctaller.conf` de la entrega C5 (límite del login, historial 2.117): copiarlo a
   `/etc/nginx/conf.d/synctaller.conf`, `nginx -t` y `systemctl reload nginx`. Hasta entonces solo rige el límite de Laravel.
 * La Fase D del [roadmap](roadmap.md#producción-fases-a-a-d): restauración de prueba desde R2 (runbook, "Restaurar un

@@ -66,6 +66,7 @@ escribir un JSON de pasos y pasarlo con `--pasos <archivo>` (se ejecutan para ca
 | `ruta` | Navega y espera a que la red quede quieta |
 | `clickTexto` / `click` | Hace clic en el botón, enlace, pestaña o `label` con ese texto exacto, o en el selector CSS |
 | `escribir` | `[selector, texto]` en un `input`, `textarea` o `select`, con los eventos que espera React |
+| `archivo` | `[selector, ruta absoluta]`: elige ese archivo en un `input type=file`, como el usuario |
 | `esperar` | Milisegundos extra |
 | `nombre` | Nombre de la captura; `captura: false` no la guarda |
 | `espera` | Página de error esperada (`403`, `404`): no cuenta como problema |

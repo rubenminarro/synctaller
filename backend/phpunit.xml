@@ -34,5 +34,6 @@
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="EMAIL_DNS_CHECK" value="false"/>
         <env name="TENANT_BASE_DOMAIN" value="localhost"/>
+        <env name="ANTIVIRUS_DRIVER" value="none"/>
     </php>
 </phpunit>
