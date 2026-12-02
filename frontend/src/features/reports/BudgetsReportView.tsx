@@ -36,13 +36,11 @@ function Budgets({ report }: { report: BudgetsReport }) {
           <ChartCard title="Presupuestos por estado">
             <Chart
               type="bar"
+              label="Presupuestos por estado"
+              labels={report.by_status.map((row) => BUDGET_STATUS[row.status]?.label ?? row.status)}
               series={[{ name: 'Presupuestos', data: report.by_status.map((row) => row.budgets_count) }]}
-              options={{
-                xaxis: { categories: report.by_status.map((row) => BUDGET_STATUS[row.status]?.label ?? row.status) },
-                yaxis: { labels: { formatter: (value) => String(Math.round(value)) } },
-                plotOptions: { bar: { borderRadius: 3, columnWidth: '50%', distributed: true } },
-                legend: { show: false },
-              }}
+              integer
+              colorPerBar
             />
           </ChartCard>
         </div>

@@ -186,7 +186,7 @@ Versiones leídas de `composer.lock` y de la instalación del frontend el 2026-1
 | React Router | 7.18.5 |
 | TanStack Query | 5.105.1 |
 | Tabler | 1.7.3 |
-| ApexCharts | 8.7.0 |
+| Chart.js | 4.6.1 |
 | Vitest | 5.0.5 |
 
 El detalle del frontend está en `frontend/CLAUDE.md`.
@@ -199,11 +199,11 @@ El detalle del frontend está en `frontend/CLAUDE.md`.
 | `@types/node` | 24 | Se retuvo porque el runtime era Node 22. Desde el 2026-11-30 es Node 26 (`frontend/.nvmrc`): subirlo queda para una tarea propia |
 | `jsdom` | 29.1.1 | La 30 pedía Node 22.22 o más. Con Node 26 (2026-11-30) ese motivo ya no aplica: subirla queda para una tarea propia |
 
-### Licencia de ApexCharts
+### Licencia de los gráficos
 
-`apexcharts` 8 y `react-apexcharts` 2 ya no son MIT: tienen licencia dual, y la OEM paga puede aplicar a un SaaS con gráficos
-interactivos (historial 2.77). Decisión del usuario del 2026-12-02: se reemplaza por Chart.js (MIT), en la entrega C4 de la
-[Fase C](roadmap.md#fase-c-requisitos-antes-del-primer-taller-comercial).
+`apexcharts` 8 y `react-apexcharts` 2 dejaron de ser MIT: licencia dual, y la OEM paga puede aplicar a un SaaS con gráficos
+interactivos (historial 2.77). Desde el 2026-12-02 los gráficos usan Chart.js 4.6.1, MIT, sin dependencias con licencia
+restrictiva (entrega C4 de la [Fase C](roadmap.md#fase-c-requisitos-antes-del-primer-taller-comercial), historial 2.121).
 
 ### Multitenancy
 

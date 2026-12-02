@@ -27,14 +27,12 @@ function Productivity({ report }: { report: ProductivityReport }) {
         <div className="mb-3">
           <ChartCard title="Venta de mano de obra atribuida">
             <Chart
-              type="bar"
+              type="horizontalBar"
+              label="Venta de mano de obra atribuida"
               height={Math.max(160, mechanics.length * 48)}
+              labels={mechanics.map((row) => row.full_name || row.employee_code)}
               series={[{ name: 'Venta atribuida', data: mechanics.map((row) => Number(row.labor_sale_attributed)) }]}
-              options={{
-                xaxis: { categories: mechanics.map((row) => row.full_name || row.employee_code), labels: { formatter: (value) => formatMoney(value) } },
-                plotOptions: { bar: { horizontal: true, borderRadius: 3, barHeight: '60%' } },
-                tooltip: { y: { formatter: (value) => formatMoney(value) } },
-              }}
+              formatValue={formatMoney}
             />
           </ChartCard>
         </div>

@@ -73,8 +73,8 @@ de los archivos del servidor está en el [montaje](#montaje), paso 6. La CI solo
 ## Requisitos antes del primer taller comercial
 
 Son la Fase C (C1 a C5: imágenes, antivirus, monitoreo, gráficos y límite del login) y la Fase D (taller piloto) del
-[roadmap](roadmap.md#producción-fases-a-a-d), con su estado. Lo que ya se cumplió (P8, la validación del subdominio,
-C5, C1 y C2) está en el mismo lugar.
+[roadmap](roadmap.md#producción-fases-a-a-d), con su estado. Lo que ya se cumplió (P8, la validación del subdominio
+y la Fase C del lado del repositorio) está en el mismo lugar.
 
 ## Infraestructura
 

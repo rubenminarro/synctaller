@@ -56,7 +56,7 @@ discrepancia en lugar de "corregir" por cuenta propia. Ante dudas sobre un endpo
 | HTTP | Axios |
 | Datos remotos | TanStack Query (caché, invalidación tras mutaciones, estados de carga) |
 | Formularios | Estado de React + `FormField` con errores `422` (sin librería extra) |
-| Gráficos | ApexCharts (`react-apexcharts`), siempre a través de `src/components/ui/Chart.tsx` (carga diferida) |
+| Gráficos | Chart.js (MIT), siempre a través de `src/components/ui/Chart.tsx` (carga diferida de `ChartCanvas.tsx`; la configuración, en `chartConfig.ts`) |
 | Calidad | ESLint (`typescript-eslint`, `react-hooks`) |
 | Tests | Vitest + Testing Library sobre jsdom (`npm test`; `vitest.config.ts` reutiliza `vite.config.ts`) |
 
@@ -66,10 +66,12 @@ formularios delicados (p. ej. `clientInput`, `ClientFormModal`); las llamadas a 
 el servicio (`clientsApi.create`), sin red. jsdom va fijado en 29.1.1: la 30 pedía Node 22.22 o más. Desde el 2026-11-30 el
 entorno es Node 26 (`.nvmrc`, `engines`), así que subirla queda para una tarea propia. Versiones de dependencias nuevas: exactas y con al menos dos semanas de publicadas.
 
-**Licencia de los gráficos** (decisión del usuario del 2026-11-01): `apexcharts` 8.7.0 y `react-apexcharts` 2.2.0, en
-versión exacta. Desde `react-apexcharts` 1.8.0 y `apexcharts` 5.1.0 ya no son MIT: la licencia es dual (gratis por debajo
-de USD 2 millones de ingresos anuales; la comercial y la OEM son pagas, y la OEM puede aplicar a un SaaS con gráficos
-interactivos). Revisar la licencia antes del primer taller comercial (historial 2.77).
+**Gráficos** (C4, historial 2.121): `chart.js` 4.6.1, MIT, en versión exacta y sin adaptador de React. Reemplazó a
+ApexCharts, que dejó de ser MIT (historial 2.77). Los reportes usan la interfaz propia de `Chart` (`type`, `label`,
+`labels`, `series`, `formatValue`, `integer`, `colorPerBar`), sin tipos de la librería. Los colores salen de las variables
+de Tabler convertidas a RGB (Chart.js no interpreta `oklch()` ni `light-dark()`) y el gráfico se redibuja al cambiar el
+tema. En la revisión con Chrome headless, la captura de un canvas animado puede quedar en el primer cuadro: revisar con
+`prefers-reduced-motion: reduce`, que apaga la animación.
 
 Para la fecha de hoy, `todayInput()` (`src/lib/format.ts`), nunca `toISOString()`: es UTC y a la noche da el día siguiente.
 

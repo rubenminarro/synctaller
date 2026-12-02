@@ -77,13 +77,10 @@ function Sales({ report, groupBy }: { report: SalesReport; groupBy: 'day' | 'mon
             ) : (
               <Chart
                 type="bar"
+                label={groupBy === 'day' ? 'Facturado por día' : 'Facturado por mes'}
+                labels={report.by_period.map((row) => bucketLabel(row.period))}
                 series={[{ name: 'Facturado', data: report.by_period.map((row) => Number(row.total)) }]}
-                options={{
-                  xaxis: { categories: report.by_period.map((row) => bucketLabel(row.period)) },
-                  yaxis: { labels: { formatter: (value) => formatGuarani(value) } },
-                  // Con pocas barras, más angostas: si no, una sola ocupa todo el ancho.
-                  plotOptions: { bar: { borderRadius: 3, columnWidth: report.by_period.length < 5 ? '20%' : '60%' } },
-                }}
+                formatValue={formatGuarani}
               />
             )}
           </ChartCard>
@@ -95,11 +92,10 @@ function Sales({ report, groupBy }: { report: SalesReport; groupBy: 'day' | 'mon
             ) : (
               <Chart
                 type="donut"
-                series={methodsUsed.map((row) => Number(row.total))}
-                options={{
-                  labels: methodsUsed.map((row) => row.label),
-                  tooltip: { y: { formatter: (value) => formatGuarani(value) } },
-                }}
+                label="Cobrado por medio de pago"
+                labels={methodsUsed.map((row) => row.label)}
+                series={[{ name: 'Cobrado', data: methodsUsed.map((row) => Number(row.total)) }]}
+                formatValue={formatGuarani}
               />
             )}
           </ChartCard>
