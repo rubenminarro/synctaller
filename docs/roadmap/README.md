@@ -7,6 +7,7 @@ original y no se renumeran. El detalle por módulo está en [`modules/README.md`
 
 | Fecha | Backend | Frontend | Notas |
 |---|---|---|---|
+| 2026-12-02 | 676 tests en verde, 10218 aserciones (antes de T6); Pint sin pendientes | Vitest en verde (64), ESLint y build | C1, re-codificación de las imágenes subidas (historial 2.118). Corrida de la CI sobre `main` (`1f95e7c`), no local |
 | 2026-12-02 | Tests puntuales en verde (183 corridas, 3574 aserciones): `tests/Feature/Uploads` (`ImageSanitizerTest`, 7 nuevos), `Receptions`, `Deliveries`, `Claims`, `Settings`, `Documents`, `Http` y `DatabaseSeederTest`; cada protección comprobada quitándola; Pint sin pendientes | Vitest (`WorkshopSettingsCard.test.tsx`, 4), ESLint y build | C1, re-codificación de las imágenes subidas (historial 2.118). Corrida local en la rama `feature/c1-imagenes`, sin la suite completa. Revisión en navegador de la recepción (foto con EXIF girada) y de la configuración del sistema (favicon solo PNG) con el administrador, en el entorno aislado (SQLite) |
 | 2026-12-02 | 664 tests en verde, 10140 aserciones (antes de T6); Pint sin pendientes | Sin corrida: el cambio no tocó el frontend (la CI lo omite por rutas) | C5, límite de intentos del login (historial 2.117). Corrida de la CI sobre `main` (`c41d688`), no local |
 | 2026-12-02 | Tests puntuales en verde (47 corridas): `tests/Feature/Auth`, `Http` y `Access` (46, 337 aserciones, con `LoginThrottleTest`, 5 nuevos) y `LoginThrottleTenantsTest` (1 nuevo, 7 aserciones); cada protección comprobada quitándola; Pint sin pendientes | ESLint (sin cambios en el frontend) | C5, límite de intentos del login (historial 2.117). Corrida local en la rama `feature/c5-limite-login`, sin la suite completa. Nginx validado con `nginx -t` y 25 pedidos en Docker (`nginx:1.30`). Revisión en navegador del login (bloqueo de `jefetaller1` y entrada de `caja1`), en el entorno aislado (SQLite) |
@@ -78,6 +79,9 @@ comerciales.**
 | Orden | Tarea | Bloqueo |
 |---|---|---|
 | 1 | T6 (primera alta en producción) | Sin bloqueo de infraestructura: el sistema está publicado desde el 2026-12-01, con las fases 4.1 a 6 de la [infraestructura](../infraestructura/produccion.md) hechas (2.114) y el respaldo diario comprobado en R2. Falta la restauración de prueba. La arquitectura (V9a) quedó decidida el 2026-11-30 (2.109), con la deuda #22 resuelta, y la infraestructura (V9b) contratada el mismo día (2.111). No hay ningún taller en uso: T6 no migra datos ni archivos. El alta siembra el catálogo inicial y un taller de prueba con la demo se crea con `tenants:create --demo` (2.116). Antes del primer taller comercial siguen los requisitos de [despliegue](../development/deployment.md) (la deuda #28 quedó resuelta el 2026-11-30, 2.110) |
+| 2 | C2: antivirus para los PDF (deuda #16) | Sin bloqueo. Decidido el 2026-12-02: ClamAV y, si el antivirus no responde, la subida se rechaza ([Fase C](#fase-c-requisitos-antes-del-primer-taller-comercial)) |
+| 3 | C3: monitoreo | Sin bloqueo. Decidido el 2026-12-02: los errores de la aplicación avisan por correo con Resend |
+| 4 | C4: gráficos con Chart.js | Sin bloqueo. Decidido el 2026-12-02: reemplazar ApexCharts por Chart.js (MIT), sin depender de licencias (historial 2.77) |
 
 Las entregas de las respuestas de la contadora (sección 2.83 del historial) quedaron completas el 2026-11-25 con V16 y el
 encendido de M10 (2.89).
@@ -142,6 +146,21 @@ Frontend: FA0 a FA4, M10 y M12 completos ([detalle](../modules/aseguradoras.md))
 | T6: primera alta en producción (antes, migrar la instalación actual) | PENDIENTE: arquitectura decidida el 2026-11-30 (V9a, 2.109); infraestructura contratada el 2026-11-30 (V9b, 2.111) y montada el 2026-12-01 ([infraestructura](../infraestructura/produccion.md), 2.114); falta el alta |
 
 Los pasos 0 a 7 de la revisión del spike son internos de T2, T3 y T5, no fases nuevas (historial 2.80). El paso 0 está hecho y se repitió con 4.2.3 el 2026-11-25; los pasos 1 a 5 también (2.90, 2.93, 2.95, 2.96 y 2.97).
+
+## Fase C: requisitos antes del primer taller comercial
+
+Los requisitos de [despliegue](../development/deployment.md) que quedaban abiertos. Orden y decisiones del usuario del
+2026-12-02: C5 primero, después C1 a C4. Una entrega por vez, con su plan aprobado antes de implementar.
+
+| Entrega | Estado |
+|---|---|
+| C5: límite de intentos del login | COMPLETADO el 2026-12-02 (2.117), en `main` con la CI en verde. Falta instalar `deploy/nginx/synctaller.conf` en el servidor |
+| C1: re-codificación de las imágenes subidas | COMPLETADO el 2026-12-02 (2.118), en `main` con la CI en verde |
+| C2: antivirus para los PDF | PENDIENTE: ClamAV; si no responde, la subida se rechaza |
+| C3: monitoreo | PENDIENTE: errores de la aplicación por correo con Resend |
+| C4: gráficos | PENDIENTE: Chart.js en lugar de ApexCharts |
+
+Después sigue la Fase D (taller piloto), que se hace en producción.
 
 ## Pendiente sin fase
 
