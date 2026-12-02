@@ -17,7 +17,11 @@ use App\Services\WorkshopSettingService;
 use App\Support\Antivirus\ClamdScanner;
 use App\Support\Antivirus\DisabledScanner;
 use App\Support\Antivirus\VirusScanner;
+use App\Support\Monitoring\AlertThrottle;
+use App\Support\Monitoring\HealthChecks;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Foundation\Events\DiagnosingHealth;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\ServiceProvider;
@@ -39,6 +43,13 @@ class AppServiceProvider extends ServiceProvider
                 (int) config('antivirus.connect_timeout'),
                 (int) config('antivirus.timeout'),
             ));
+
+        // Conteo de las alertas por correo del canal de log `alerts` (C3, historial 2.120).
+        $this->app->singleton(AlertThrottle::class, fn () => new AlertThrottle(
+            (string) config('monitoring.alerts.state_path'),
+            (int) config('monitoring.alerts.throttle_seconds'),
+            (int) config('monitoring.alerts.max_per_hour'),
+        ));
     }
 
     /**
@@ -68,6 +79,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Discos con la raíz del taller activo (T4, historial 2.98).
         TenantStorage::register();
+
+        // Chequeos de `/up`: base central, antivirus y disco (C3, historial 2.120).
+        Event::listen(DiagnosingHealth::class, HealthChecks::class);
 
         // Bypass implícito para el rol 'administrador'
         Gate::before(function ($user, $ability) {

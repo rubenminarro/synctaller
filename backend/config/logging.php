@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Monitoring\AlertMailHandler;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -54,7 +55,8 @@ return [
 
         'stack' => [
             'driver' => 'stack',
-            'channels' => explode(',', (string) env('LOG_STACK', 'single')),
+            // `alerts` va siempre (C3, historial 2.120): sin ALERT_MAIL_TO no manda nada.
+            'channels' => array_values(array_unique([...explode(',', (string) env('LOG_STACK', 'single')), 'alerts'])),
             'ignore_exceptions' => false,
         ],
 
@@ -116,6 +118,13 @@ return [
             'driver' => 'errorlog',
             'level' => env('LOG_LEVEL', 'debug'),
             'replace_placeholders' => true,
+        ],
+
+        // Alertas por correo de los errores (C3, historial 2.120; reglas 6.38; config/monitoring.php).
+        'alerts' => [
+            'driver' => 'monolog',
+            'handler' => AlertMailHandler::class,
+            'level' => 'error',
         ],
 
         'null' => [

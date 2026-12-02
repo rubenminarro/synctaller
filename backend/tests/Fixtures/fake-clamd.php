@@ -1,11 +1,12 @@
 <?php
 
 /*
- * clamd simulado para ClamdScannerTest (C2, historial 2.119): atiende el comando INSTREAM por TCP, en un puerto libre
- * de 127.0.0.1 que escribe en la salida estándar, hasta que el test lo termina. No usa la aplicación.
+ * clamd simulado para VirusScannerTest y HealthCheckTest (C2 y C3, historial 2.119 y 2.120): atiende los comandos
+ * INSTREAM y PING por TCP, en un puerto libre de 127.0.0.1 que escribe en la salida estándar, hasta que el test lo
+ * termina. No usa la aplicación.
  *
  * Uso: php fake-clamd.php <modo>
- *   scan     responde FOUND si el archivo contiene MARKER y OK si no (como clamd con una firma)
+ *   scan     responde FOUND si el archivo contiene MARKER y OK si no (como clamd con una firma), y PONG al PING
  *   error    responde un error de clamd
  *   garbage  responde algo que no es OK, FOUND ni ERROR
  *   silent   no responde
@@ -47,9 +48,21 @@ function readExactly($connection, int $length): ?string
 }
 
 while ($connection = @stream_socket_accept($server, -1)) {
-    $command = readExactly($connection, 10);
+    // El comando termina en NUL (zINSTREAM\0, zPING\0).
+    $command = '';
+
+    while (! str_ends_with($command, "\0") && ($byte = readExactly($connection, 1)) !== null) {
+        $command .= $byte;
+    }
 
     if ($mode === 'close') {
+        fclose($connection);
+
+        continue;
+    }
+
+    if ($command === "zPING\0" && $mode === 'scan') {
+        fwrite($connection, "PONG\0");
         fclose($connection);
 
         continue;

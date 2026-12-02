@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Monitoring\Heartbeat;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -19,4 +20,12 @@ Schedule::command('notifications:send-reminders --due')
 // fuera del horario del taller; la retención de 30 días la aplica el bucket.
 Schedule::command('tenants:backup')
     ->dailyAt('03:00')
-    ->withoutOverlapping();
+    ->withoutOverlapping()
+    ->onSuccess(fn () => Heartbeat::ping('backup'))
+    ->onFailure(fn () => Heartbeat::ping('backup', failed: true));
+
+// Latido del scheduler para el servicio externo (C3, historial 2.120): si deja de llegar, el cron o el scheduler no
+// corren. Sin HEARTBEAT_SCHEDULER_URL no manda nada.
+Schedule::call(fn () => Heartbeat::ping('scheduler'))
+    ->name('heartbeat:scheduler')
+    ->everyMinute();

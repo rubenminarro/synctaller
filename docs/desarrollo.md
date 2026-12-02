@@ -161,8 +161,8 @@ su carpeta.
 
 ### Cobertura por carpeta
 
-Contado el 2026-12-02: 686 tests (sin el `ExampleTest` de la plantilla, que se quitó al crear el monorepo). Las cifras
-son métodos de test: PHPUnit informa 688 corridas, porque un test con data provider corre una vez por caso
+Contado el 2026-12-02: 703 tests (sin el `ExampleTest` de la plantilla, que se quitó al crear el monorepo). Las cifras
+son métodos de test: PHPUnit informa 705 corridas, porque un test con data provider corre una vez por caso
 (`TenantStorageTest`, desde T4). La relación con cada módulo está en [Módulos](modulos.md).
 
 | Carpeta | Tests | Carpeta | Tests |
@@ -182,7 +182,7 @@ son métodos de test: PHPUnit informa 688 corridas, porque un test con data prov
 | `Settings` | 35 | `Vehicles` | 6 |
 | `WorkOrderParts` | 33 | `WorkOrders` | 19 |
 | `Tenancy` | 131 | `Unit` | 1 |
-| `Uploads` | 15 | | |
+| `Uploads` | 16 | `Monitoring` | 16 |
 
 ### Criterios para tests nuevos
 
@@ -202,3 +202,4 @@ son métodos de test: PHPUnit informa 688 corridas, porque un test con data prov
 | Migraciones en MySQL | A mano: los nombres de índices largos no fallan en SQLite |
 | Gráficos del frontend | Sin tests. Se revisan en un navegador |
 | Antivirus real (ClamAV) | La suite usa un `clamd` simulado (`tests/Fixtures/fake-clamd.php`). Con el real: `clamav/clamav` en Docker y el archivo EICAR (historial 2.119) |
+| Alertas por Resend y Better Stack | La suite usa el mailer `array` y `Http::fake`. El envío real y los latidos se prueban al activarlos en el servidor ([producción](produccion.md#pendiente-en-el-servidor)) |

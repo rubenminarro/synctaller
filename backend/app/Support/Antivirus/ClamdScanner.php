@@ -31,17 +31,15 @@ final class ClamdScanner implements VirusScanner
             throw AntivirusException::unavailable('No se pudo leer el archivo a analizar.');
         }
 
-        $stream = @stream_socket_client($this->socket, $errno, $error, $this->connectTimeout);
-
-        if ($stream === false) {
+        try {
+            $stream = $this->connect();
+        } catch (AntivirusException $e) {
             fclose($file);
 
-            throw AntivirusException::unavailable("Sin conexión con clamd ({$this->socket}): {$error}");
+            throw $e;
         }
 
         try {
-            stream_set_timeout($stream, $this->timeout);
-
             $this->write($stream, "zINSTREAM\0");
 
             while (! feof($file)) {
@@ -63,6 +61,43 @@ final class ClamdScanner implements VirusScanner
             fclose($file);
             fclose($stream);
         }
+    }
+
+    /**
+     * Comprueba que clamd responda (comando PING; lo usa `/up`, C3, historial 2.120).
+     *
+     * @throws AntivirusException si no responde PONG
+     */
+    public function ping(): void
+    {
+        $stream = $this->connect();
+
+        try {
+            $this->write($stream, "zPING\0");
+            $reply = $this->read($stream);
+        } finally {
+            fclose($stream);
+        }
+
+        if ($reply !== 'PONG') {
+            throw AntivirusException::unavailable($reply === '' ? 'clamd no respondió.' : "clamd respondió: {$reply}");
+        }
+    }
+
+    /**
+     * @return resource
+     */
+    private function connect()
+    {
+        $stream = @stream_socket_client($this->socket, $errno, $error, $this->connectTimeout);
+
+        if ($stream === false) {
+            throw AntivirusException::unavailable("Sin conexión con clamd ({$this->socket}): {$error}");
+        }
+
+        stream_set_timeout($stream, $this->timeout);
+
+        return $stream;
     }
 
     /**

@@ -6,6 +6,7 @@ use App\Exceptions\AntivirusException;
 use App\Support\Antivirus\ClamdScanner;
 use App\Support\Antivirus\DisabledScanner;
 use App\Support\Antivirus\VirusScanner;
+use Tests\Concerns\RunsFakeClamd;
 use Tests\TestCase;
 
 /**
@@ -15,39 +16,10 @@ use Tests\TestCase;
  */
 class VirusScannerTest extends TestCase
 {
+    use RunsFakeClamd;
+
     /** Lo que el clamd simulado detecta como virus. No es la firma EICAR: el antivirus del equipo borraría el archivo. */
     private const MARKER = 'SYNCTALLER-FAKE-VIRUS';
-
-    /** @var resource|null */
-    private $process = null;
-
-    protected function tearDown(): void
-    {
-        if (is_resource($this->process)) {
-            proc_terminate($this->process);
-            proc_close($this->process);
-        }
-
-        parent::tearDown();
-    }
-
-    /**
-     * Levanta el clamd simulado y devuelve su socket.
-     */
-    private function fakeClamd(string $mode): string
-    {
-        $this->process = proc_open(
-            [PHP_BINARY, base_path('tests/Fixtures/fake-clamd.php'), $mode],
-            [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
-            $pipes,
-        );
-        $this->assertIsResource($this->process);
-
-        $port = trim((string) fgets($pipes[1]));
-        $this->assertMatchesRegularExpression('/^\d+$/', $port, 'El clamd simulado informa su puerto.');
-
-        return "tcp://127.0.0.1:{$port}";
-    }
 
     private function scanner(string $socket, int $timeout = 5): ClamdScanner
     {
@@ -98,11 +70,18 @@ class VirusScannerTest extends TestCase
         $file = $this->file(infected: false);
 
         $this->assertUnavailable(fn () => $this->scanner($this->fakeClamd('error'))->scan($file), 'clamd respondió: INSTREAM size limit exceeded. ERROR');
-
-        proc_terminate($this->process);
-        proc_close($this->process);
-
         $this->assertUnavailable(fn () => $this->scanner($this->fakeClamd('garbage'))->scan($file), 'clamd respondió: PONG');
+    }
+
+    /**
+     * PING (C3, historial 2.120): lo usa `/up` para saber si clamd responde.
+     */
+    public function test_ping_succeeds_only_with_pong(): void
+    {
+        $this->scanner($this->fakeClamd('scan'))->ping();
+
+        $this->assertUnavailable(fn () => $this->scanner($this->fakeClamd('error'))->ping(), 'clamd respondió: UNKNOWN COMMAND');
+        $this->assertUnavailable(fn () => $this->scanner($this->closedClamdSocket())->ping(), 'Sin conexión con clamd');
     }
 
     public function test_a_closed_connection_rejects_the_upload(): void
@@ -121,12 +100,7 @@ class VirusScannerTest extends TestCase
 
     public function test_without_clamd_the_upload_is_rejected(): void
     {
-        // Un puerto que estaba libre y ya no escucha nadie.
-        $server = stream_socket_server('tcp://127.0.0.1:0');
-        $name = (string) stream_socket_get_name($server, false);
-        fclose($server);
-
-        $this->assertUnavailable(fn () => $this->scanner('tcp://'.$name)->scan($this->file(infected: false)), 'Sin conexión con clamd');
+        $this->assertUnavailable(fn () => $this->scanner($this->closedClamdSocket())->scan($this->file(infected: false)), 'Sin conexión con clamd');
     }
 
     public function test_the_disabled_driver_lets_files_through_only_outside_production(): void

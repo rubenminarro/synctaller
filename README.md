@@ -115,6 +115,7 @@ Cada app tiene su `.env.example`; los `.env` no se versionan.
 | `MAIL_*`, `QUEUE_CONNECTION` | Avisos a clientes. Con `MAIL_MAILER=log` los emails van a `storage/logs/laravel.log` |
 | `LOGIN_MAX_ATTEMPTS`, `LOGIN_MAX_ATTEMPTS_PER_IP`, `LOGIN_DECAY_SECONDS` | Límite de intentos fallidos del login por taller: 5 por correo e IP y 20 por IP en 60 segundos (reglas de negocio 6.34) |
 | `ANTIVIRUS_DRIVER`, `CLAMAV_SOCKET` | Antivirus de los PDF subidos (reglas de negocio 6.37). En desarrollo, `none` (el del `.env.example`): los PDF se guardan sin analizar. Sin la variable vale `clamd` y, sin ClamAV, toda subida de PDF responde 503. Para probar con ClamAV: `docker run -d -p 127.0.0.1:3310:3310 clamav/clamav:1.4.7`, `ANTIVIRUS_DRIVER=clamd` y `CLAMAV_SOCKET=tcp://127.0.0.1:3310` |
+| `ALERT_MAIL_TO`, `HEALTH_DISK_MAX_USED_PERCENT`, `HEARTBEAT_SCHEDULER_URL`, `HEARTBEAT_BACKUP_URL` | Monitoreo (reglas de negocio 6.38). En desarrollo, vacías: sin destinatario no sale ninguna alerta y sin URL no se manda ningún latido. Para ver una alerta, `ALERT_MAIL_TO` con una casilla y `MAIL_MAILER=log` (el correo queda en el log) |
 | `INSURER_DEDUCTIBLE_NET_MODE` | Modalidad neta del deducible de siniestros: **encendida** por defecto desde V16 (historial 2.89); `false` vuelve a la regla A |
 | `COMPANY_*` | Datos del taller en los PDF. Valores por defecto: el administrador los cambia en Configuración del sistema |
 

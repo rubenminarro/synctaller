@@ -103,6 +103,7 @@ dado de alta. Esta parte es el inventario de lo contratado y de lo montado (V9b,
 | Respaldos | Cloudflare R2, bucket `synctaller-backups` | Activo y probado |
 | Correo saliente | Resend, dominio `mail.synctaller.com` | Activo y probado |
 | Antivirus | ClamAV (`clamav-daemon` y `clamav-freshclam`) de Ubuntu, para los PDF subidos (C2, historial 2.119) | Pendiente ("Pendiente en el servidor") |
+| Monitoreo | Alertas de errores por correo (Resend), chequeos de `/up` y latidos a Better Stack (C3, historial 2.120) | Pendiente ("Pendiente en el servidor") |
 
 Drivers de Laravel en producción: `DB_CONNECTION=mysql`; `SESSION_DRIVER`, `QUEUE_CONNECTION` y `CACHE_STORE` en
 `database` (sin Redis). La cola y la cache van en la base central (historial 2.96).
@@ -349,6 +350,17 @@ Despliegue (paso 6), una sola vez:
 
 ### Pendiente en el servidor
 
+* Activar el monitoreo de la entrega C3 (historial 2.120; reglas 6.38), después de instalar ClamAV (abajo): sin clamd,
+  `/up` responde 500 desde el despliegue de C3 y manda una alerta por hora.
+  1. En `shared/.env`: `ALERT_MAIL_TO` (la casilla que recibe las alertas) y `LOG_STACK=daily` (rota el log cada día y
+     guarda 14). El canal `alerts` se suma solo. Después, `php artisan config:cache` y recargar PHP-FPM, o un despliegue.
+  2. Probar la alerta: `php artisan tinker --execute="Log::error('Prueba de alerta C3')"` en `current/backend`, como
+     `deploy`. Tiene que llegar un correo; uno segundo, igual, no (a lo sumo uno por hora).
+  3. Better Stack (cuenta del usuario, plan gratuito): un monitor HTTP de `https://synctaller.com/up` cada 3 minutos,
+     con aviso por correo y vencimiento del certificado; un heartbeat "scheduler" de 1 minuto y otro "respaldo" de 1 día,
+     cada uno con algo de gracia. Sus URLs van a `HEARTBEAT_SCHEDULER_URL` y `HEARTBEAT_BACKUP_URL` en `shared/.env`.
+  4. Comprobar que `/up` responde 200 y que los latidos llegan. Con el disco por encima del 90 %, la base central o
+     clamd caídos, `/up` responde 500 y Better Stack avisa.
 * Instalar ClamAV para la entrega C2 (antivirus de los PDF, historial 2.119; reglas 6.37). Hasta entonces, toda subida de
   PDF responde `503 ANTIVIRUS_UNAVAILABLE`:
   1. `apt install clamav-daemon clamav-freshclam`. `freshclam` baja las firmas y `clamd` arranca después: puede tardar
