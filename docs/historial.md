@@ -1402,6 +1402,24 @@ arrancara. Diseño y decisiones del usuario del 2026-12-02 (alertas por correo c
 | Prueba real | PING contra `clamav/clamav:1.4.7` en Docker: PONG en 0,015 s; sin clamd, el motivo de la conexión. El envío por Resend y Better Stack se prueban al activarlos en el servidor |
 | Navegador | Sin revisión: las pantallas no cambian |
 
+### 2.121 Gráficos con Chart.js en lugar de ApexCharts (Fase C, C4, 2026-12-02)
+
+ApexCharts dejó de ser MIT desde `apexcharts` 5.1.0 y `react-apexcharts` 1.8.0 (2.77): la licencia OEM paga puede aplicar a
+un SaaS con gráficos interactivos. Decisión del usuario del 2026-12-02 (2.117): ningún gráfico con licencia restrictiva.
+Solo cambia el frontend: sin cambios de API, permisos, reglas ni `error_code`.
+
+| Tema | Decisión |
+|---|---|
+| Librería | `chart.js` **4.6.1** (MIT, 2026-10-22), en versión exacta. Su única dependencia es `@kurkle/color` (MIT). La 4.6.2 (2026-11-23) no tenía las dos semanas que pide la regla de dependencias; decisión del usuario: usar la 4.6.1. Salen `apexcharts` y `react-apexcharts` con sus dependencias. Las dependencias de producción quedan sin vulnerabilidades conocidas (`npm audit --omit=dev`) |
+| Sin adaptador | Decisión del usuario: la versión "más adecuada y moderna". `react-chartjs-2` 6.0.0 salió el 2026-11-30 y la 5.3.1 ya está reemplazada, así que el componente usa Chart.js directo (`useRef` y `useEffect`, unas 30 líneas): una dependencia menos |
+| Interfaz | `Chart.tsx` expone una interfaz propia (`type`: `bar`, `horizontalBar` o `donut`; `label` para lectores de pantalla, `labels`, `series`, `formatValue`, `integer`, `colorPerBar`, `height`), sin tipos de la librería: un cambio de librería futuro no toca los reportes. Se quitaron `line` y `area`, que ningún reporte usaba |
+| Estilo | Decisión del usuario: no hace falta que se vean como antes, sino lo más modernos posible. Barras redondeadas con ancho máximo (reemplaza el ajuste manual para pocas barras), grilla punteada solo en el eje de valores, tooltip oscuro con el formato del reporte, anillo fino con la leyenda abajo (sin borde separador si tiene un solo valor) y una animación de 400 ms que se apaga con `prefers-reduced-motion` |
+| Colores | Los de Tabler (primary, green, orange, purple, cyan, red, yellow, pink), leídos de sus variables. Tabler 1.7 los define con `oklch()` y `light-dark()`, que Chart.js no interpreta: el navegador resuelve la variable y un canvas de 1×1 la pasa a RGB. Un `MutationObserver` sobre los atributos `data-bs-theme*` de `<html>` redibuja el gráfico al cambiar el tema, el color principal o la tipografía |
+| Recreación | El gráfico se recrea solo si cambian los datos o el tema; el formateador se lee por referencia, porque los reportes pasan una función nueva en cada render. Se destruye al desmontarse |
+| Peso | El paquete diferido de gráficos pasa de unos 280 kB gzip a 60 kB: se registran solo barras, anillo, ejes, tooltip y leyenda |
+| Tests | `ChartCanvas.test.tsx` (7, con Chart.js simulado porque jsdom no dibuja en canvas): barras verticales y horizontales con el formato en el eje y el tooltip, color por barra y marcas enteras, anillo, borde del anillo con un valor, sin recreación si los datos no cambian y destrucción al desmontar, y redibujo al cambiar el tema. Cada protección comprobada quitándola |
+| Navegador | Ventas, Productividad y Presupuestos con administrador (claro y oscuro), cajero, jefe de taller y recepcionista (cada uno ve sus reportes) y el mecánico (403), en el entorno aislado (SQLite). En Chrome headless la captura de un canvas animado queda en el primer cuadro aunque el canvas ya tenga el dibujo final (comprobado leyendo sus píxeles): las capturas se tomaron emulando `prefers-reduced-motion: reduce` |
+
 ---
 
 ## 3. Frontend

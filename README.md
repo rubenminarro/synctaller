@@ -28,7 +28,7 @@ synctaller/
 | Capa | Tecnología |
 |---|---|
 | Backend | PHP 8.3 a 8.5 (producción y CI en 8.5), Laravel 13, Sanctum (tokens Bearer), spatie/laravel-permission, dompdf |
-| Frontend | React 19, TypeScript, Vite, Tabler UI (Bootstrap 5), React Router, TanStack Query, Axios, ApexCharts |
+| Frontend | React 19, TypeScript, Vite, Tabler UI (Bootstrap 5), React Router, TanStack Query, Axios, Chart.js |
 | Base de datos | MySQL (utf8mb4; 9.7 LTS en producción); SQLite en archivo para los tests del backend |
 | Tests | PHPUnit 12 (backend), Vitest + Testing Library (frontend) |
 | Calidad | Pint (backend), ESLint (frontend) |

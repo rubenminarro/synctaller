@@ -4,8 +4,8 @@ Fuente de verdad del estado de **todas las fases y entregas** del proyecto, de l
 verificación de los tests. Las fases conservan su numeración original y no se renumeran. El detalle técnico de cada
 módulo está en [`modulos.md`](modulos.md) y el motivo de cada decisión, en el [historial](historial.md).
 
-**El sistema está publicado desde el 2026-12-01, pero no está listo para talleres comerciales:** falta C4 de la
-Fase C, instalar ClamAV y activar el monitoreo en el servidor (C2 y C3) y el taller piloto de la Fase D.
+**El sistema está publicado desde el 2026-12-01, pero no está listo para talleres comerciales:** falta instalar ClamAV y
+activar el monitoreo en el servidor (C2 y C3) y el taller piloto de la Fase D.
 
 ## Próximas tareas
 
@@ -13,8 +13,7 @@ Ninguna entrega empieza sin autorización del usuario, y cada una con su plan ap
 
 | Orden | Tarea | Bloqueo |
 |---|---|---|
-| 1 | C4: gráficos con Chart.js | Sin bloqueo. Decidido el 2026-12-02: reemplazar ApexCharts por Chart.js (MIT), sin depender de licencias (historial 2.77) |
-| 2 | Fase D: taller piloto | Se hace en el servidor. Antes, instalar ClamAV (C2) y la configuración de Nginx de C5, y activar el monitoreo (C3) (ver [producción](produccion.md#pendiente-en-el-servidor)). El repositorio ya tiene los comandos: `tenants:create` (con `--demo` para el taller de prueba) y `tenants:restore`, con sus pasos en el [runbook](produccion.md#runbook-procedimientos-operativos) |
+| 1 | Fase D: taller piloto | Se hace en el servidor. Antes, instalar ClamAV (C2) y la configuración de Nginx de C5, y activar el monitoreo (C3) (ver [producción](produccion.md#pendiente-en-el-servidor)). El repositorio ya tiene los comandos: `tenants:create` (con `--demo` para el taller de prueba) y `tenants:restore`, con sus pasos en el [runbook](produccion.md#runbook-procedimientos-operativos) |
 
 ## Fases
 
@@ -90,7 +89,7 @@ infraestructura (V9b, 2.111) se decidieron antes; el inventario del servidor est
 | Montaje del servidor | Pasos 1 a 6: servidor, acceso, seguridad, DNS, respaldos, correo, PHP, Nginx, MySQL, certificado y despliegue | COMPLETADO el 2026-12-01 (2.113 y 2.114). Publicado en `https://synctaller.com`, sin talleres |
 | Fase A | Documentación del servidor y prefijo `synctaller_` obligatorio para las bases | COMPLETADO el 2026-12-01 (2.114 y 2.115) |
 | Fase B | Catálogo inicial por taller, separado de la demo (`tenants:seed`, `tenants:create --demo`) | COMPLETADO el 2026-12-02 (2.116), en `main` con la CI en verde |
-| Fase C | Requisitos antes del primer taller comercial: C1 a C5 (abajo) | EN DESARROLLO: C5, C1, C2 y C3 hechas |
+| Fase C | Requisitos antes del primer taller comercial: C1 a C5 (abajo) | COMPLETADO en el repositorio el 2026-12-02 (C1 a C5). En el servidor falta instalar la configuración de Nginx de C5 y ClamAV (C2), y activar el monitoreo (C3) |
 | Fase D | Taller piloto (antes T6): alta del piloto con el catálogo, un taller de pruebas con la demo y una restauración de prueba desde R2 | PENDIENTE. Se hace en el servidor; aquí solo se dejan listos los comandos y la documentación. Antes, instalar en el servidor la configuración de Nginx de C5 y ClamAV (C2), y activar el monitoreo (C3) |
 
 ### Fase C: requisitos antes del primer taller comercial
@@ -103,7 +102,7 @@ Orden y decisiones del usuario del 2026-12-02: C5 primero, después C1 a C4.
 | C1: re-codificación de las imágenes subidas | COMPLETADO el 2026-12-02 (2.118), en `main` con la CI en verde |
 | C2: antivirus para los PDF | COMPLETADO el 2026-12-02 (2.119), en `main` con la CI en verde. Falta instalar ClamAV en el servidor |
 | C3: monitoreo | COMPLETADO el 2026-12-02 (2.120), en `main` con la CI en verde. Falta activarlo en el servidor (`ALERT_MAIL_TO` y Better Stack) |
-| C4: gráficos | PENDIENTE: Chart.js en lugar de ApexCharts |
+| C4: gráficos | COMPLETADO el 2026-12-02 (2.121): Chart.js 4.6.1 (MIT) en lugar de ApexCharts |
 
 Requisitos que ya se cumplieron antes de la Fase C: fotos y firmas privadas (P8, 2.106) y validación del subdominio en el
 alta (deuda #28, 2.110).
@@ -123,6 +122,7 @@ Resultado de cada corrida de los tests: la local de cada entrega y la de la CI s
 
 | Fecha | Backend | Frontend | Notas |
 |---|---|---|---|
+| 2026-12-02 | Sin corrida: el cambio no tocó el backend | Vitest (`ChartCanvas.test.tsx`, 7 nuevos, y `src/features/reports`: 10 en verde), ESLint y build; cada protección comprobada quitándola | C4, gráficos con Chart.js (historial 2.121). Corrida local en la rama `feature/c4-chartjs`, sin la suite completa. Revisión en navegador de Ventas, Productividad y Presupuestos con administrador (claro y oscuro), cajero, jefe de taller, recepcionista y mecánico (403), en el entorno aislado (SQLite) |
 | 2026-12-02 | 705 tests en verde, 10356 aserciones (antes de C4); Pint sin pendientes | Sin corrida: el cambio no tocó el frontend (la CI lo omite por rutas) | C3, monitoreo (historial 2.120). Corrida de la CI sobre `main` (`8af83b9`), no local |
 | 2026-12-02 | Tests puntuales en verde (160 corridas, 1071 aserciones): `tests/Feature/Monitoring` (16 nuevos), `tests/Feature/Uploads` (1 nuevo en `VirusScannerTest`), `tests/Feature/Http`, `ClaimDocumentTest`, `LoginThrottleTest`, `NotificationReminderTest` y los de `Tenancy` que miran el log; cada protección comprobada quitándola; Pint sin pendientes | ESLint (sin cambios en el frontend) | C3, monitoreo (historial 2.120). Corrida local en la rama `feature/c3-monitoreo`, sin la suite completa. PING probado contra el clamd real en Docker. Sin revisión en navegador: las pantallas no cambian |
 | 2026-12-02 | 688 tests en verde, 10291 aserciones (antes de C3); Pint sin pendientes | Sin corrida: el cambio no tocó el frontend (la CI lo omite por rutas) | C2, antivirus para los PDF (historial 2.119). Corrida de la CI sobre `main` (`48c07fa`), no local |
