@@ -50,6 +50,10 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
 
+        // Un error de negocio (AppException con 4xx: 422, 409, 404…) es una respuesta prevista, no una falla: no va al log
+        // como error ni dispara una alerta por correo (C3, historial 2.120). Las de 5xx, como el antivirus caído, sí.
+        $exceptions->dontReportWhen(fn (Throwable $e) => $e instanceof AppException && $e->getStatus() < 500);
+
         $exceptions->render(function (AuthenticationException $e, Request $request) {
             if ($request->expectsJson()) {
                 return response()->json([

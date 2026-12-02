@@ -1381,6 +1381,27 @@ Reglas 6.37.
 | Prueba real | `ClamdScanner` contra `clamav/clamav:1.4.7` en Docker: EICAR (`Eicar-Test-Signature`), un PDF limpio y uno de 10 MB (0,67 s) dieron lo esperado, y con el contenedor detenido, 503 |
 | Navegador | Entorno aislado (SQLite) con la API contra el clamd de Docker y una firma propia (`.hdb`) para un PDF inofensivo: el antivirus de Windows borraría un EICAR en disco. `capturar.mjs` suma el paso `archivo`, que elige un archivo en el formulario. Administrador y recepcionista: el PDF marcado muestra el mensaje bajo Archivo y no se guarda; el limpio se sube y aparece en la lista. Con clamd detenido, el administrador ve el aviso del 503 y el log tiene una sola línea |
 
+### 2.120 Monitoreo: alertas por correo, chequeos de /up y latidos (Fase C, C3, 2026-12-02)
+
+Hasta acá los errores quedaban en el log del servidor sin que nadie los leyera, y `/up` solo comprobaba que Laravel
+arrancara. Diseño y decisiones del usuario del 2026-12-02 (alertas por correo con Resend, decidido en 2.117). Reglas 6.38.
+
+| Tema | Decisión |
+|---|---|
+| Qué avisa | Decisión del usuario: toda línea del log de nivel `error` o más grave, no solo los 500. Así llegan también los fallos que el código ya registraba (respaldo, migración, alta, restauración, base de un taller, recordatorios, antivirus) y los jobs que fallan |
+| Cómo | Canal de log `alerts` (driver `monolog`, `AlertMailHandler`), agregado siempre al `stack` en `config/logging.php`: no depende de `LOG_STACK`. Sin `ALERT_MAIL_TO` no manda nada, así que en desarrollo y en los tests no hace falta apagarlo |
+| Sin cola | El correo sale en el momento: la cola está en la base central, y un aviso encolado no saldría justo cuando la base falla. Si el envío falla, queda un `warning` en el log (no dispara otro correo) y, mientras se manda uno, ningún error lleva a otro envío |
+| Frecuencia | Decisión del usuario: el mismo error (mensaje, y clase, archivo y línea de la excepción) manda a lo sumo un correo por hora, con cuántas veces ocurrió desde el anterior, y 20 por hora en total. El cupo de Resend es el mismo de los avisos a clientes. El conteo va en un archivo de `storage` con bloqueo exclusivo (`AlertThrottle`), no en la cache, que está en la base central |
+| Contenido | Mensaje, nivel, fecha, entorno, origen (método, host y ruta, o el comando), contexto del log y la excepción con 10 pasos de la traza sin argumentos. Nada del cuerpo, del query ni de las cabeceras: podrían traer contraseñas o datos de clientes |
+| Errores de negocio | Laravel informaba toda `AppException` como error, también los 422 y 409 previstos: habrían llenado la casilla. Con `dontReportWhen`, las de estado menor a 500 dejan de informarse; las de 500 o más (antivirus, taller no disponible o en mantenimiento) siguen. Cambia el log, no las respuestas |
+| `/up` | Decisión del usuario: base central, antivirus y disco. Un listener del evento `DiagnosingHealth` de Laravel (`HealthChecks`): `select 1` en la central, PING a clamd (método nuevo de `ClamdScanner`; con `none` en producción, falla) y el disco de `storage` hasta el 90 % (`HEALTH_DISK_MAX_USED_PERCENT`). Si falla, 500 sin decir qué (Laravel no muestra el motivo con `APP_DEBUG=false`); el motivo se informa y llega por correo |
+| Externo | Decisión del usuario: Better Stack, con cuenta gratuita del usuario. Consulta `/up` y el vencimiento del certificado, y recibe los latidos: `Heartbeat::ping()` desde el scheduler cada minuto y desde el respaldo diario al terminar (con `/fail` si falló, la convención de Better Stack y de Healthchecks.io). Sin URL no se manda nada; un latido que falla se informa y la tarea sigue |
+| Log | En producción, `LOG_STACK=daily` (14 días): el log iba a un solo archivo que crecía sin límite. Es un cambio del `.env` del servidor, no del código |
+| Orden en el servidor | Activar el monitoreo después de instalar ClamAV (C2): sin clamd, `/up` responde 500 desde el despliegue |
+| Tests | Carpeta nueva `tests/Feature/Monitoring` (16): `AlertMailTest` (6: correo de un 500 sin datos del pedido, avisos y errores de negocio sin correo, agrupación con el conteo, tope por hora, sin destinatario, envío fallido), `HealthCheckTest` (5: todo bien, base, clamd, `none` en producción y disco) y `HeartbeatTest` (5: URL y `/fail`, sin URL, latido fallido, scheduler cada minuto y respaldo bien y mal). `VirusScannerTest` suma el PING (1) y el clamd simulado pasa a `Tests\Concerns\RunsFakeClamd`. Cada protección comprobada quitándola: el corte de los 4xx, el canal en el `stack`, la agrupación, el tope, el envío fallido, cada chequeo de `/up`, `/fail` y el latido del respaldo fallido |
+| Prueba real | PING contra `clamav/clamav:1.4.7` en Docker: PONG en 0,015 s; sin clamd, el motivo de la conexión. El envío por Resend y Better Stack se prueban al activarlos en el servidor |
+| Navegador | Sin revisión: las pantallas no cambian |
+
 ---
 
 ## 3. Frontend

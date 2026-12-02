@@ -1115,3 +1115,29 @@ deuda #16 junto con la re-codificación de imágenes (6.36).
   usa `clamd`.
 * **Archivos anteriores a C2:** no se analizan.
 * **Una subida nueva que acepte archivos que no son imagen** usa `ScansForViruses` en su Form Request.
+
+## 6.38 Monitoreo
+
+C3 de la Fase C (historial 2.120; `App\Support\Monitoring` y `config/monitoring.php`).
+
+* **Alertas por correo:** toda línea del log de nivel `error` o más grave manda un correo a `ALERT_MAIL_TO` (canal
+  `alerts`, siempre dentro del `stack`). Sin destinatarios no se manda nada. Incluye los 500, los fallos de los comandos
+  (respaldo, migración, alta, restauración), la base de un taller que no responde, el antivirus sin respuesta y los
+  jobs que fallan.
+* **Contenido:** mensaje, nivel, fecha, entorno, cuántas veces ocurrió desde el aviso anterior, origen (método, host y
+  ruta del pedido, sin el query, o el comando), el contexto del log (taller, usuario) y la excepción con 10 pasos de la
+  traza, sin argumentos. Nada del cuerpo, del query ni de las cabeceras del pedido.
+* **Frecuencia:** el mismo error (mismo mensaje y, si hay excepción, misma clase, archivo y línea) manda a lo sumo un
+  correo por hora (`ALERT_THROTTLE_SECONDS`), y entre todos los errores, 20 por hora (`ALERT_MAX_PER_HOUR`). Los callados
+  se cuentan y salen en el próximo correo de ese error. El conteo va en `storage/framework/monitoring/alerts.json`, no
+  en la cache.
+* **Envío:** en el momento, sin la cola (la cola está en la base central). Si falla, queda un aviso (`warning`) en el
+  log, que no dispara otro correo.
+* **Errores de negocio:** una `AppException` con estado menor a 500 (422, 409, 404, 403…) no se informa: no va al log
+  como error ni manda alerta. Las de 500 o más (`ANTIVIRUS_UNAVAILABLE`, `TENANT_UNAVAILABLE`, `TENANT_MAINTENANCE`) sí.
+* **`/up`:** responde 500 (`{"status":"down"}`) si la base central no responde, si el antivirus no responde (con
+  `ANTIVIRUS_DRIVER=clamd`, comando PING; con `none` en producción, siempre) o si el disco de `storage` supera
+  `HEALTH_DISK_MAX_USED_PERCENT` (90 %). La respuesta no dice qué falló: el motivo se informa y llega por correo.
+* **Latidos** para el servicio externo (Better Stack): el scheduler cada minuto (`HEARTBEAT_SCHEDULER_URL`) y el
+  respaldo diario al terminar (`HEARTBEAT_BACKUP_URL`; si falla, la misma URL más `/fail`). Sin URL no se manda nada.
+  Si el latido falla, se informa y la tarea sigue.
