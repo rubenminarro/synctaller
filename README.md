@@ -10,7 +10,7 @@ Cliente → Vehículo → Recepción → Diagnóstico → Presupuesto → Aproba
 
 Alrededor del flujo: inventario y compras, proveedores, mantenimiento preventivo, reportes, avisos a clientes, auditoría y
 reparaciones por siniestro con aseguradoras. **El sistema está publicado, pero no listo para talleres comerciales**: el estado por fase está en
-[`docs/roadmap/README.md`](docs/roadmap/README.md).
+[`docs/roadmap.md`](docs/roadmap.md).
 
 ## Estructura
 
@@ -33,7 +33,7 @@ synctaller/
 | Tests | PHPUnit 12 (backend), Vitest + Testing Library (frontend) |
 | Calidad | Pint (backend), ESLint (frontend) |
 
-Versiones y dependencias retenidas a propósito: [`docs/project/technology-stack.md`](docs/project/technology-stack.md).
+Versiones y dependencias retenidas a propósito: [`docs/proyecto.md`](docs/proyecto.md#tecnologías).
 
 ## Requisitos
 
@@ -74,7 +74,7 @@ npm run dev
 | SPA | http://localhost:5173 |
 | API | http://127.0.0.1:8000/api |
 
-El detalle, con lo que cambia entre equipos: [`docs/development/setup.md`](docs/development/setup.md).
+El detalle, con lo que cambia entre equipos: [`docs/desarrollo.md`](docs/desarrollo.md#instalación-en-una-computadora-nueva).
 
 ## Comandos
 
@@ -205,7 +205,7 @@ cd backend && php artisan test --filter=nombre   # un test del backend
 
 Los tests del backend usan SQLite (`backend/database/testing.sqlite`) y no tocan la base de desarrollo ni necesitan red; la
 suite completa tarda unos 6 minutos. La CI (`.github/workflows/ci.yml`) corre tests, lint y build de cada app cuando cambia
-su carpeta. Más en [`docs/development/testing.md`](docs/development/testing.md).
+su carpeta. Más en [`docs/desarrollo.md`](docs/desarrollo.md#tests).
 
 ## Flujo de trabajo
 

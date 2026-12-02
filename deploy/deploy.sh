@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Despliegue de SyncTaller en el servidor de producción (fase 6 de docs/infraestructura/produccion.md; historial 2.113).
+# Despliegue de SyncTaller en el servidor de producción (paso 6 del montaje, docs/produccion.md; historial 2.113).
 # Lo corre el usuario `deploy` por SSH:
 #
 #   /var/www/synctaller/current/deploy/deploy.sh             publica la última versión de main
@@ -14,7 +14,7 @@
 #   shared/storage/        storage de Laravel, común a todas las releases (archivos de los talleres y logs)
 #   current -> releases/…  la release publicada: la usan Nginx, PHP-FPM, Supervisor y cron
 #
-# Orden (docs/development/deployment.md, "Requisitos conocidos"): se arma la release, se migra la central y después las
+# Orden (docs/produccion.md, "Requisitos conocidos"): se arma la release, se migra la central y después las
 # bases de taller con el código nuevo, y recién entonces se publica. Las migraciones son compatibles hacia atrás, así que
 # la release anterior sigue atendiendo mientras tanto, y un rollback solo cambia el código.
 #
@@ -119,7 +119,7 @@ deploy() {
 
     if [ "$tenants_failed" -eq 1 ]; then
         log "Publicado $(basename "$release"), pero tenants:migrate falló en algún taller: quedó en mantenimiento."
-        log 'Ver el runbook de docs/development/deployment.md ("tenants:migrate terminó con código 1").'
+        log 'Ver el runbook de docs/produccion.md ("tenants:migrate terminó con código 1").'
         exit 2
     fi
 

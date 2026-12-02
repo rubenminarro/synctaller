@@ -9,7 +9,7 @@ use Tests\Feature\WorkOrderParts\WorkOrderPartsTestCase;
 /**
  * Importes del presupuesto en decimal(14,2) (E4). SQLite no aplica la precisión
  * de las columnas: estos tests cubren el cálculo y los topes; la ampliación en
- * sí se verificó en MySQL (docs/decisions/historial.md, 2.56).
+ * sí se verificó en MySQL (docs/historial.md, 2.56).
  */
 class BudgetAmountRangeTest extends WorkOrderPartsTestCase
 {

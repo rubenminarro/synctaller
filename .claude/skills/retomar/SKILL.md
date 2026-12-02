@@ -28,7 +28,7 @@ Son dos datos distintos y hay que informar los dos:
 | Dato | Qué es | De dónde sale |
 |---|---|---|
 | **Último commit** | Lo más reciente del repositorio. No implica que esté probado | Git |
-| **Última verificación** | La última vez que se registró el resultado de las suites | `docs/roadmap/README.md`, sección **Última verificación** |
+| **Última verificación** | La última vez que se registró el resultado de las suites | `docs/roadmap.md`, sección **Última verificación** |
 
 Leer esa sección y **Próximas tareas**. No copiar su contenido a esta Skill. Con la fecha de la verificación:
 
@@ -41,7 +41,7 @@ código **no está validado**: decirlo, sin suponer que los tests pasan.
 ## 3. Bloqueos
 
 Revisar cada tarea de **Próximas tareas**. Comparar las fechas de bloqueo con la fecha actual. Si hace falta el detalle de una tarea,
-consultar `docs/modules/README.md` o el historial de decisiones, según `docs/README.md`.
+consultar `docs/modulos.md` o el historial de decisiones, según `docs/README.md`.
 
 ## 4. Informe
 

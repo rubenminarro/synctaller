@@ -27,14 +27,14 @@ de una clase de test se valida contra esa clase. **Revisar la lista de excluidas
 
 ## 2. Revisión de consistencia
 
-Lo que un script no puede juzgar. Comparar según las fuentes de verdad de `docs/README.md`:
+Lo que un script no puede juzgar. Comparar según la tabla **Documentos** de `docs/README.md`:
 
-* `docs/roadmap/README.md`: que **Próximas tareas** y **Última verificación** sean coherentes con Git y con el estado por fase.
-* `docs/modules/README.md` y `docs/roadmap/README.md`: que no se contradigan, y que lo marcado `COMPLETADO` o `PENDIENTE` coincida con el
+* `docs/roadmap.md`: que **Próximas tareas** y **Última verificación** sean coherentes con Git y con el estado por fase.
+* `docs/modulos.md` y `docs/roadmap.md`: que no se contradigan, y que lo marcado `COMPLETADO` o `PENDIENTE` coincida con el
   código. Buscar en rutas, modelos y tests; no fiarse de otro documento.
 * `docs/reglas-de-negocio.md` contra el código, en las reglas que toque la revisión.
 
-`docs/decisions/historial.md` es registro histórico: su contenido viejo no es un hallazgo, salvo que un documento vivo se apoye en él. La
+`docs/historial.md` es registro histórico: su contenido viejo no es un hallazgo, salvo que un documento vivo se apoye en él. La
 excepción son los enlaces, que sí deben funcionar.
 
 ## 3. Informe

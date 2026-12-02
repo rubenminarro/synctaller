@@ -10,7 +10,7 @@ un taller mecánico: una API Laravel (`backend/`) y una SPA React (`frontend/`),
 | `backend/` | API REST (PHP 8.5, Laravel 13, Sanctum, spatie/laravel-permission) | [`backend/CLAUDE.md`](backend/CLAUDE.md): convenciones, arquitectura, contrato y roles |
 | `frontend/` | SPA (React 19, TypeScript, Vite, Tabler) | [`frontend/CLAUDE.md`](frontend/CLAUDE.md): interfaz, integración con la API, permisos |
 | `docs/` | Documentación del producto | [`docs/README.md`](docs/README.md): dónde vive cada dato y qué actualizar |
-| `deploy/` | Archivos del servidor de producción (Nginx, PHP-FPM, Supervisor, cron) y `deploy.sh` | [`docs/infraestructura/produccion.md`](docs/infraestructura/produccion.md), fase 6 |
+| `deploy/` | Archivos del servidor de producción (Nginx, PHP-FPM, Supervisor, cron) y `deploy.sh` | [`docs/produccion.md`](docs/produccion.md#montaje), paso 6 del montaje |
 | `.claude/skills/` | Skills del proyecto: `retomar`, `revisar-navegador`, `validar-docs`, `cerrar-entrega`, `registrar-ci` | Flujo de una entrega en "Metodología" |
 | `.claude/settings.json` | Reglas `deny` de los comandos prohibidos en "Entorno" y hook que bloquea commit y push en `main` (historial 2.99) | — |
 
@@ -20,10 +20,10 @@ Las dos apps están desacopladas: cada una tiene sus dependencias, su lock y su 
 | Para saber… | Leer |
 |---|---|
 | Reglas de negocio vigentes y sus `error_code` | [`docs/reglas-de-negocio.md`](docs/reglas-de-negocio.md) (numeración 6.N) |
-| Qué sigue y qué está bloqueado | [`docs/roadmap/README.md`](docs/roadmap/README.md), "Próximas tareas" |
-| Por qué algo es como es | [`docs/decisions/historial.md`](docs/decisions/historial.md) (secciones 2.N) |
-| Deuda técnica y discrepancias | [`docs/roadmap/deuda-tecnica.md`](docs/roadmap/deuda-tecnica.md) |
-| La "regla de oro" del diseño | [`docs/project/principios.md`](docs/project/principios.md) |
+| Todas las fases, qué sigue y qué está bloqueado | [`docs/roadmap.md`](docs/roadmap.md), "Fases" y "Próximas tareas" |
+| Por qué algo es como es | [`docs/historial.md`](docs/historial.md) (secciones 2.N) |
+| Deuda técnica y discrepancias | [`docs/deuda-tecnica.md`](docs/deuda-tecnica.md) |
+| La "regla de oro" del diseño | [`docs/proyecto.md`](docs/proyecto.md#regla-de-oro) |
 
 Si un documento contradice al código, **el código manda**: registrar la discrepancia en la deuda técnica y avisar, en lugar
 de "corregir" por cuenta propia.

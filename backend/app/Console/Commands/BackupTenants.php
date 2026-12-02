@@ -18,7 +18,7 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Respaldo diario (runbook de `deployment.md`, "Backup"; V9a y V9b, historial 2.109 y 2.111; comando en 2.113). Sube al
+ * Respaldo diario (runbook de `docs/produccion.md`, "Backup"; V9a y V9b, historial 2.109 y 2.111; comando en 2.113). Sube al
  * disco de `config('backup.disk')` (R2 en producción), bajo una carpeta por corrida (`{fecha}-{hora}/`):
  *
  * - `central.sql.gz`: la base central (sin `--tenant`).

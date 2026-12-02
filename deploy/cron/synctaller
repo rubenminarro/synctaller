@@ -1,4 +1,4 @@
-# Scheduler de Laravel (fase 6 de docs/infraestructura/produccion.md; historial 2.97 y 2.113): recordatorios cada
+# Scheduler de Laravel (paso 6 del montaje, docs/produccion.md; historial 2.97 y 2.113): recordatorios cada
 # minuto y respaldo diario a las 03:00 (routes/console.php). Instalar en /etc/cron.d/synctaller (dueño root, 644).
 # Formato de /etc/cron.d: lleva el usuario antes del comando.
 * * * * * deploy cd /var/www/synctaller/current/backend && /usr/bin/php8.5 artisan schedule:run >> /dev/null 2>&1

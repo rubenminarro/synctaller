@@ -11,7 +11,7 @@ allowed-tools: Read Edit Grep Glob Bash(node .claude/skills/registrar-ci/scripts
 Entrega o corrida: $ARGUMENTS
 
 Después del merge de una entrega a `main`, la CI corre las suites completas. Esta skill registra ese resultado en
-`docs/roadmap/README.md`. **Solo toca ese archivo. No hace commit, push ni pull request salvo que el usuario lo pida en la misma
+`docs/roadmap.md`. **Solo toca ese archivo. No hace commit, push ni pull request salvo que el usuario lo pida en la misma
 invocación**, y nunca hace merge.
 
 ## 1. Obtener la corrida

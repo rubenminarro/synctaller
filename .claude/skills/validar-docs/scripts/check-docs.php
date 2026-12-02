@@ -14,7 +14,7 @@ if (! is_file('backend/artisan') || ! is_dir('docs')) {
     exit(2);
 }
 
-const LIVE = ['CLAUDE.md', 'README.md', 'backend/CLAUDE.md', 'frontend/CLAUDE.md', 'docs/README.md', 'docs/reglas-de-negocio.md', 'docs/project', 'docs/modules', 'docs/roadmap/README.md', 'docs/development', 'docs/decisions/README.md'];
+const LIVE = ['CLAUDE.md', 'README.md', 'backend/CLAUDE.md', 'frontend/CLAUDE.md', 'docs/README.md', 'docs/reglas-de-negocio.md', 'docs/roadmap.md', 'docs/modulos.md', 'docs/proyecto.md', 'docs/desarrollo.md', 'docs/produccion.md'];
 
 
 $findings = [];
@@ -223,7 +223,7 @@ foreach (live() as $file) {
     }
 }
 
-foreach (files('docs/modules', '/\.md$/') as $file) {
+foreach (array_filter(['docs/modulos.md'], 'is_file') as $file) {
     preg_match_all('/`([A-Z]\w+)` (\d+)\b/', file_get_contents($file), $matches, PREG_SET_ORDER);
 
     foreach ($matches as [, $class, $count]) {

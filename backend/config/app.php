@@ -62,7 +62,7 @@ return [
     | Here you may specify the default timezone for your application, which
     | will be used by the PHP date and date-time functions. SyncTaller trabaja
     | en hora de Paraguay: las fechas de los documentos y los reportes son las
-    | del taller, y la base guarda esa hora (deuda #17, docs/decisions/historial.md 2.79).
+    | del taller, y la base guarda esa hora (deuda #17, docs/historial.md 2.79).
     |
     */
 

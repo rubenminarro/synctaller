@@ -6,8 +6,8 @@ Reglas para trabajar en `backend/`. Las generales del monorepo (metodología, Gi
 | Documento | Para qué |
 |---|---|
 | [`docs/reglas-de-negocio.md`](../docs/reglas-de-negocio.md) | **Reglas de negocio vigentes** con sus `error_code` (numeración 6.N) |
-| [`docs/roadmap/deuda-tecnica.md`](../docs/roadmap/deuda-tecnica.md) | Deuda técnica conocida y discrepancias |
-| [`docs/decisions/historial.md`](../docs/decisions/historial.md) | Por qué se decidió cada cosa |
+| [`docs/deuda-tecnica.md`](../docs/deuda-tecnica.md) | Deuda técnica conocida y discrepancias |
+| [`docs/historial.md`](../docs/historial.md) | Por qué se decidió cada cosa |
 
 Si una regla contradice al código, **el código manda**: registrar la discrepancia en la deuda técnica y avisar, en lugar de
 "corregir" por cuenta propia. La deuda técnica no se corrige sin decisión previa del usuario.

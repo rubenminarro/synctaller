@@ -67,7 +67,7 @@ class MechanicTest extends PartsTestCase
 
     public function test_cost_and_commission_cannot_be_null(): void
     {
-        // Antes: 500 por la columna NOT NULL (docs/roadmap/deuda-tecnica.md, punto 10).
+        // Antes: 500 por la columna NOT NULL (docs/deuda-tecnica.md, punto 10).
         $this->postJson('/api/mechanics', $this->payload(['hour_cost' => null, 'commission_percentage' => null]))
             ->assertStatus(422)
             ->assertJsonPath('error_code', 'VALIDATION_ERROR')

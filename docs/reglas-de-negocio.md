@@ -1,9 +1,9 @@
 # Reglas de negocio vigentes
 
 Reglas del dominio que implementa la API, con sus `error_code`. Fuente: los Services y los tests; **si este documento
-contradice al código, manda el código** y la discrepancia se registra en [`roadmap/deuda-tecnica.md`](roadmap/deuda-tecnica.md).
+contradice al código, manda el código** y la discrepancia se registra en [`deuda-tecnica.md`](deuda-tecnica.md).
 
-La numeración `6.N` se conserva: la citan el código, los `CLAUDE.md` y el [historial de decisiones](decisions/historial.md).
+La numeración `6.N` se conserva: la citan el código, los `CLAUDE.md` y el [historial de decisiones](historial.md).
 Cada cambio de regla actualiza este documento en la misma rama.
 
 ## 6.1 Clientes, vehículos y datos maestros
@@ -1016,7 +1016,7 @@ migración central `2026_11_26_000001` (2.96). Las bases de taller no tienen esa
   mantenimiento, los tokens ni los datos: al reactivar, las sesiones vuelven a funcionar. La suspensión es un bloqueo total
   (`403 TENANT_SUSPENDED` en todas las rutas, también el login y el branding). La baja es final: ningún comando la revierte,
   el taller responde `404 TENANT_NOT_FOUND`, no se migra ni recibe recordatorios y su base se conserva 5 años desde
-  `cancelled_at` (su borrado y la exportación asistida son procedimientos operativos, en `docs/development/deployment.md`). `tenants:cancel` pide
+  `cancelled_at` (su borrado y la exportación asistida son procedimientos operativos, en `docs/produccion.md`). `tenants:cancel` pide
   confirmación salvo con `--force`. El frontend muestra la pantalla de taller suspendido ante cualquier
   `TENANT_SUSPENDED`, sin borrar el token.
 * **Restauración** (T5, paso 5; historial 2.105; `App\Console\Commands\RestoreTenant`):

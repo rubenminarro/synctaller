@@ -34,11 +34,11 @@ Los resultados pueden venir en los argumentos (por ejemplo, después de un `/cle
 
 Sin entrega en los argumentos, deducirla del nombre de la rama (`feature/t4-storage` → T4) y confirmarla con el usuario.
 
-Si `docs/roadmap/README.md` ya tiene una fila local de esta entrega, es un cierre repetido: actualizar esa fila en lugar de agregar otra.
+Si `docs/roadmap.md` ya tiene una fila local de esta entrega, es un cierre repetido: actualizar esa fila en lugar de agregar otra.
 
 ## 2. Reunir los hechos
 
-Leer `docs/README.md`, secciones **Fuente de verdad de cada tema** y **Qué actualizar en cada cambio**. Esas reglas mandan: esta Skill
+Leer `docs/README.md`, secciones **Documentos** y **Qué actualizar en cada cambio**. Esas reglas mandan: esta Skill
 no las repite.
 
 Primero `git fetch origin`: sin él, el diff compara contra un `origin/main` viejo. Con `git log` y `git diff origin/main...HEAD`, y con los
@@ -58,7 +58,7 @@ propuesta y qué es lo dudoso. No resolverlo por cuenta propia.
 |---|---|
 | No inventar | Ningún estado, fase, decisión, fecha ni resultado que no esté respaldado por el código, los tests o el usuario |
 | Sin certeza sobre un dato | Usar `PENDIENTE DE VERIFICACIÓN`, o preguntar |
-| Numeración | Mantener las fases. La sección nueva del historial toma el número siguiente al último `2.N` de la parte 2 de `docs/decisions/historial.md` |
+| Numeración | Mantener las fases. La sección nueva del historial toma el número siguiente al último `2.N` de la parte 2 de `docs/historial.md` |
 | Cifras | Tests y rutas salen de lo verificado, nunca de memoria |
 | Una fuente | Actualizar donde vive cada dato y enlazar desde el resto |
 | Historial | Solo se agregan secciones; las existentes no se corrigen |

@@ -3,67 +3,37 @@
 Documentación del producto, compartida por `backend/` y `frontend/`. Para instalar y levantar el proyecto, empezar por el
 [`README.md`](../README.md) de la raíz.
 
-## Dónde está cada cosa
+## Documentos
 
-| Quiero saber… | Documento |
+Cada dato vive en un solo documento. Los demás enlazan, no copian. Si un documento contradice al código, manda el código:
+la discrepancia se registra en la [deuda técnica](deuda-tecnica.md).
+
+| Documento | Qué tiene |
 |---|---|
-| Qué es el proyecto | [`project/overview.md`](project/overview.md) |
-| Cómo está construido | [`project/architecture.md`](project/architecture.md) |
-| Qué tecnologías y versiones usa | [`project/technology-stack.md`](project/technology-stack.md) |
-| Qué principios guían el diseño | [`project/principios.md`](project/principios.md) |
-| Qué reglas de negocio rigen, con sus `error_code` | [`reglas-de-negocio.md`](reglas-de-negocio.md) |
-| Qué módulos están terminados y cuáles no | [`modules/README.md`](modules/README.md) |
-| Qué se hizo, qué falta y qué sigue | [`roadmap/README.md`](roadmap/README.md) |
-| Qué deudas y discrepancias siguen abiertas | [`roadmap/deuda-tecnica.md`](roadmap/deuda-tecnica.md) |
-| Qué se decidió y por qué | [`decisions/README.md`](decisions/README.md) y el [historial](decisions/historial.md) |
-| Cómo instalar en una computadora nueva | [`development/setup.md`](development/setup.md) |
-| Cómo correr los tests | [`development/testing.md`](development/testing.md) |
-| Qué se sabe del despliegue | [`development/deployment.md`](development/deployment.md) |
-| Qué infraestructura de producción está contratada y qué falta montar | [`infraestructura/produccion.md`](infraestructura/produccion.md) |
-| Diseño del módulo de aseguradoras y de la línea SaaS | [`especificacion-aseguradoras.html`](especificacion-aseguradoras.html) |
-| Evaluación del paquete de multitenancy | [`spike-t0/informe.md`](spike-t0/informe.md) |
+| [`roadmap.md`](roadmap.md) | **Todas las fases y entregas** con su estado, las próximas tareas y la última verificación de los tests |
+| [`modulos.md`](modulos.md) | Estado y detalle de cada módulo: objetivo, reglas, dependencias y tests |
+| [`reglas-de-negocio.md`](reglas-de-negocio.md) | Reglas vigentes de la API, con sus `error_code` (numeración 6.N) |
+| [`historial.md`](historial.md) | Qué se decidió y por qué (secciones 2.N), con el índice de las series de decisiones |
+| [`deuda-tecnica.md`](deuda-tecnica.md) | Deudas y discrepancias, abiertas y resueltas |
+| [`proyecto.md`](proyecto.md) | Qué es SyncTaller, la regla de oro del diseño, la arquitectura y las tecnologías |
+| [`desarrollo.md`](desarrollo.md) | Instalación en una computadora nueva y tests |
+| [`produccion.md`](produccion.md) | Arquitectura de producción, publicación, runbook e inventario del servidor |
+| [`especificacion-aseguradoras.html`](especificacion-aseguradoras.html) | Diseño del módulo de aseguradoras y de la línea SaaS, con las validaciones externas (§9 y §10) |
 
-## Fuente de verdad de cada tema
-
-Cada dato vive en un solo lugar. Los demás documentos enlazan, no copian.
-
-| Tema | Fuente de verdad |
-|---|---|
-| Comportamiento real | El código y los tests. Si un documento lo contradice, manda el código: registrar la discrepancia en [`roadmap/deuda-tecnica.md`](roadmap/deuda-tecnica.md) |
-| Reglas de negocio vigentes | [`reglas-de-negocio.md`](reglas-de-negocio.md) |
-| Convenciones del backend y del frontend | `backend/CLAUDE.md` y `frontend/CLAUDE.md` |
-| Instalación, variables de entorno y datos de prueba | [`README.md`](../README.md) de la raíz y [`development/setup.md`](development/setup.md) |
-| Estado de cada módulo | [`modules/README.md`](modules/README.md) |
-| Estado por fase y próximas tareas | [`roadmap/README.md`](roadmap/README.md) |
-| Deuda técnica | [`roadmap/deuda-tecnica.md`](roadmap/deuda-tecnica.md) |
-| Decisiones, con su motivo | [`decisions/historial.md`](decisions/historial.md) |
-| Diseño pendiente de implementar y validaciones externas | [`especificacion-aseguradoras.html`](especificacion-aseguradoras.html), §9 y §10 |
-| Contrato de la API | El código: `backend/routes/api.php`, los Form Requests y los Resources, más el formato común de `backend/CLAUDE.md` |
-
-## Estructura
-
-```text
-docs/
-├── README.md                         Este índice
-├── reglas-de-negocio.md              Reglas vigentes de la API (numeración 6.N)
-├── especificacion-aseguradoras.html  Diseño vigente de aseguradoras y SaaS (versión 3)
-├── project/                          Qué es y cómo está construido
-├── modules/                          Estado por módulo
-├── roadmap/                          Estado por fase, próximas tareas y deuda técnica
-├── decisions/                        Índice e historial de decisiones
-├── development/                      Instalación, tests y despliegue
-├── infraestructura/                  Servidor, DNS, respaldos y correo de producción
-└── spike-t0/                         Evaluación de multitenancy y herramientas para repetir la medición en T2
-```
+Fuera de `docs/`: las convenciones del backend y del frontend están en `backend/CLAUDE.md` y `frontend/CLAUDE.md`, y el
+contrato de la API es el código (`backend/routes/api.php`, los Form Requests y los Resources, con el formato común de
+`backend/CLAUDE.md`).
 
 ## Qué actualizar en cada cambio
 
 | Cambio | Documentos |
 |---|---|
-| Terminar una entrega | [`modules/README.md`](modules/README.md) y [`roadmap/README.md`](roadmap/README.md) |
-| Tomar una decisión | Una sección nueva `2.N` en la parte 2 del [historial](decisions/historial.md) (frontend: parte 3) |
+| Terminar una entrega | [`roadmap.md`](roadmap.md) (estado de la fase y **Última verificación**) y, si cambió un módulo, [`modulos.md`](modulos.md) |
+| Empezar una fase nueva | [`roadmap.md`](roadmap.md), con la aprobación del usuario |
+| Tomar una decisión | Una sección nueva `2.N` en la parte 2 del [historial](historial.md) (frontend: parte 3) |
 | Cambiar una regla de negocio | [`reglas-de-negocio.md`](reglas-de-negocio.md) |
-| Cambiar la instalación o el entorno | [`README.md`](../README.md) de la raíz y [`development/setup.md`](development/setup.md) |
+| Cambiar la instalación o el entorno | [`README.md`](../README.md) de la raíz y [`desarrollo.md`](desarrollo.md) |
+| Cambiar algo del servidor | [`produccion.md`](produccion.md) |
 
 El historial de decisiones es registro: lo que dice era cierto cuando se escribió y no se corrige para reflejar el estado
 actual. Solo crece.
