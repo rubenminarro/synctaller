@@ -3,12 +3,17 @@
 namespace Tests\Feature\Claims;
 
 use App\Enums\ClaimStatus;
+use App\Exceptions\AntivirusException;
 use App\Models\AuditLog;
 use App\Models\Claim;
 use App\Models\ClaimDocument;
+use App\Support\Antivirus\VirusScanner;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Mockery;
 use Tests\Concerns\MakesImages;
+use Throwable;
 
 /**
  * Documentos privados de siniestros (M4, decisión E): validación del archivo,
@@ -224,5 +229,107 @@ class ClaimDocumentTest extends ClaimTestCase
         $this->upload($claim, $this->corruptJpeg(), 'photo')
             ->assertStatus(422)
             ->assertJsonPath('errors.file.0', 'La imagen está dañada o incompleta y no se puede leer.');
+    }
+
+    /**
+     * Antivirus de prueba (C2, historial 2.119): anota cada archivo que recibe y responde lo que se le indica.
+     *
+     * @param  string|Throwable|null  $result  firma detectada, excepción a lanzar o null (limpio)
+     */
+    private function fakeScanner(string|Throwable|null $result): VirusScanner
+    {
+        $scanner = new class($result) implements VirusScanner
+        {
+            /** @var list<string> */
+            public array $scanned = [];
+
+            public function __construct(private readonly string|Throwable|null $result) {}
+
+            public function scan(string $path): ?string
+            {
+                $this->scanned[] = (string) file_get_contents($path);
+
+                if ($this->result instanceof Throwable) {
+                    throw $this->result;
+                }
+
+                return $this->result;
+            }
+        };
+
+        $this->app->instance(VirusScanner::class, $scanner);
+
+        return $scanner;
+    }
+
+    /**
+     * C2 (historial 2.119; reglas 6.37): el PDF pasa por el antivirus antes de guardarse; el que el antivirus aprueba se
+     * guarda tal cual.
+     */
+    public function test_a_pdf_is_scanned_before_it_is_stored(): void
+    {
+        $claim = $this->claim();
+        $scanner = $this->fakeScanner(null);
+        $pdf = $this->pdf();
+
+        $this->upload($claim, $pdf)->assertCreated();
+
+        $this->assertSame([file_get_contents($pdf->getRealPath())], $scanner->scanned);
+        $this->assertSame(1, ClaimDocument::count());
+    }
+
+    public function test_an_infected_pdf_is_rejected_in_its_field_and_logged(): void
+    {
+        $claim = $this->claim();
+        $this->fakeScanner('Win.Test.EICAR_HDB-1');
+        Log::spy();
+
+        $this->upload($claim, $this->pdf())
+            ->assertStatus(422)
+            ->assertJsonPath('error_code', 'VALIDATION_ERROR')
+            ->assertJsonPath('errors.file.0', 'El archivo no se aceptó: el antivirus detectó contenido malicioso.');
+
+        $this->assertSame(0, ClaimDocument::count());
+        $this->assertSame([], Storage::disk('tenant_private')->allFiles());
+        Log::shouldHaveReceived('warning')->with('Archivo rechazado por el antivirus.', Mockery::on(
+            fn (array $context) => $context['signature'] === 'Win.Test.EICAR_HDB-1' && $context['original_name'] === 'denuncia.pdf'
+                && $context['tenant_id'] !== null && $context['user_id'] !== null
+        ))->once();
+    }
+
+    public function test_without_antivirus_the_upload_is_rejected(): void
+    {
+        $claim = $this->claim();
+        $this->fakeScanner(AntivirusException::unavailable('Sin conexión con clamd (prueba).'));
+        Log::spy();
+
+        $this->upload($claim, $this->pdf())
+            ->assertStatus(503)
+            ->assertJsonPath('error_code', 'ANTIVIRUS_UNAVAILABLE')
+            ->assertJsonPath('message', 'No se pudo analizar el archivo. Intente de nuevo en unos minutos.');
+
+        $this->assertSame(0, ClaimDocument::count());
+        $this->assertSame([], Storage::disk('tenant_private')->allFiles());
+        // Una sola línea, con el motivo, el taller y el usuario (sin el informe con la traza de Laravel).
+        Log::shouldHaveReceived('error')->with('Antivirus no disponible: la subida se rechaza.', Mockery::on(
+            fn (array $context) => $context['reason'] === 'Sin conexión con clamd (prueba).'
+                && $context['tenant_id'] !== null && $context['user_id'] !== null
+        ))->once();
+        Log::shouldNotHaveReceived('error', fn (string $message) => $message !== 'Antivirus no disponible: la subida se rechaza.');
+    }
+
+    /**
+     * Las imágenes no pasan por el antivirus (se re-codifican, 6.36), ni un archivo que ya falló otra validación.
+     */
+    public function test_images_and_invalid_files_are_not_scanned(): void
+    {
+        $claim = $this->claim();
+        $scanner = $this->fakeScanner(AntivirusException::unavailable('No se tenía que llamar.'));
+
+        $this->upload($claim, $this->png(), 'photo')->assertCreated();
+        $this->upload($claim, $this->pdf('denuncia.png'))->assertStatus(422)->assertJsonValidationErrors('file');
+        $this->upload($claim, $this->pdf(), 'otro')->assertStatus(422)->assertJsonValidationErrors('type');
+
+        $this->assertSame([], $scanner->scanned);
     }
 }

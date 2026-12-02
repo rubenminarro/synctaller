@@ -14,6 +14,9 @@ use App\Models\WorkOrderPart;
 use App\Multitenancy\RequireTenantForQueuedJobs;
 use App\Multitenancy\TenantStorage;
 use App\Services\WorkshopSettingService;
+use App\Support\Antivirus\ClamdScanner;
+use App\Support\Antivirus\DisabledScanner;
+use App\Support\Antivirus\VirusScanner;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
@@ -27,6 +30,15 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(WorkshopSettingService::class);
+
+        // Antivirus de los PDF subidos (C2, historial 2.119). `none` solo fuera de producción: en producción rechaza.
+        $this->app->bind(VirusScanner::class, fn ($app) => config('antivirus.driver') === 'none'
+            ? new DisabledScanner($app->environment('production'))
+            : new ClamdScanner(
+                (string) config('antivirus.socket'),
+                (int) config('antivirus.connect_timeout'),
+                (int) config('antivirus.timeout'),
+            ));
     }
 
     /**

@@ -161,8 +161,8 @@ su carpeta.
 
 ### Cobertura por carpeta
 
-Contado el 2026-12-02: 674 tests (sin el `ExampleTest` de la plantilla, que se quitó al crear el monorepo). Las cifras
-son métodos de test: PHPUnit informa 676 corridas, porque un test con data provider corre una vez por caso
+Contado el 2026-12-02: 686 tests (sin el `ExampleTest` de la plantilla, que se quitó al crear el monorepo). Las cifras
+son métodos de test: PHPUnit informa 688 corridas, porque un test con data provider corre una vez por caso
 (`TenantStorageTest`, desde T4). La relación con cada módulo está en [Módulos](modulos.md).
 
 | Carpeta | Tests | Carpeta | Tests |
@@ -171,7 +171,7 @@ son métodos de test: PHPUnit informa 676 corridas, porque un test con data prov
 | `Audit` | 6 | `MasterData` | 31 |
 | `Auth` | 14 | `Notifications` | 17 |
 | `Budgets` | 23 | `Parts` | 30 |
-| `Claims` | 55 | `Payments` | 11 |
+| `Claims` | 59 | `Payments` | 11 |
 | `Clients` | 16 | `Preferences` | 7 |
 | `Deliveries` | 14 | `Purchases` | 16 |
 | `Documents` | 11 | `Receptions` | 47 |
@@ -182,7 +182,7 @@ son métodos de test: PHPUnit informa 676 corridas, porque un test con data prov
 | `Settings` | 35 | `Vehicles` | 6 |
 | `WorkOrderParts` | 33 | `WorkOrders` | 19 |
 | `Tenancy` | 131 | `Unit` | 1 |
-| `Uploads` | 7 | | |
+| `Uploads` | 15 | | |
 
 ### Criterios para tests nuevos
 
@@ -201,3 +201,4 @@ son métodos de test: PHPUnit informa 676 corridas, porque un test con data prov
 | Concurrencia real | Solo en MySQL: `tests/Manual/document_sequence_concurrency.php` |
 | Migraciones en MySQL | A mano: los nombres de índices largos no fallan en SQLite |
 | Gráficos del frontend | Sin tests. Se revisan en un navegador |
+| Antivirus real (ClamAV) | La suite usa un `clamd` simulado (`tests/Fixtures/fake-clamd.php`). Con el real: `clamav/clamav` en Docker y el archivo EICAR (historial 2.119) |

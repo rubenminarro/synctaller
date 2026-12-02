@@ -560,6 +560,8 @@ Entrega M4 de `docs/especificacion-aseguradoras.html` (decisión E y decisiones 
   cédula del declarante se sumaron con V20 (historial 2.87):
   * PDF, JPG, PNG o WEBP, hasta 10 MB (provisorio, V8). SVG, HTML y cualquier otro tipo se rechazan;
   * se validan la extensión, el tipo MIME **real** (por contenido) y que la extensión coincida con el contenido;
+  * el PDF pasa por el antivirus antes de guardarse (6.37): infectado → 422 en `file`; antivirus sin respuesta →
+    `ANTIVIRUS_UNAVAILABLE` (503);
   * con el siniestro abierto o cerrado; cancelado → `CLAIM_NOT_EDITABLE`.
 
   En los tests, usar archivos reales (`new UploadedFile($path, $name, null, null, true)`): `UploadedFile::fake()` informa
@@ -572,7 +574,7 @@ Entrega M4 de `docs/especificacion-aseguradoras.html` (decisión E y decisiones 
 * **Permisos:** `claim-documents.index|download` (recepcionista, jefe de taller y cajero), `store` (recepcionista y jefe
   de taller) y `destroy` (solo administrador). Mecánico y depósito sin acceso.
 * **Evidencia de una autorización** (M6): el documento vinculado (`insurer_authorization_id` en el Resource) no se da de
-  baja (`CLAIM_DOCUMENT_IN_USE`, 409). Sin antivirus (deuda #16).
+  baja (`CLAIM_DOCUMENT_IN_USE`, 409).
 
 ## 6.25 Autorizaciones de la aseguradora
 
@@ -1072,7 +1074,7 @@ tabla `catalog_seeds` del taller (migración `000075`) y la columna `tenants.is_
 ## 6.36 Imágenes subidas
 
 C1 de la Fase C (historial 2.118; `App\Support\ImageSanitizer` y el trait `SanitizesImages` de los Form Requests). Primera
-parte de la deuda #16: los PDF quedan para el antivirus (C2).
+parte de la deuda #16: los PDF pasan por el antivirus (6.37).
 
 * **Toda imagen subida se re-codifica** antes de guardarse: fotos de recepción y de diagnóstico (alta y reemplazo), firma
   de la entrega, imágenes de documentos de siniestros, logo y favicon. Se guardan solo los píxeles: se descartan el EXIF
@@ -1090,3 +1092,26 @@ parte de la deuda #16: los PDF quedan para el antivirus (C2).
 * **Documentos de siniestros:** `size` y `sha256` son los del archivo guardado (el que se descarga), no los del subido.
 * **Una subida de imagen nueva** usa `SanitizesImages` en su Form Request y guarda el archivo de `validated()`, nunca el
   de `$request->file()`.
+
+## 6.37 Antivirus de los archivos subidos
+
+C2 de la Fase C (historial 2.119; `App\Support\Antivirus` y el trait `ScansForViruses` de los Form Requests). Cierra la
+deuda #16 junto con la re-codificación de imágenes (6.36).
+
+* **Qué se analiza:** todo archivo subido que no es imagen. Hoy, solo el PDF de un documento de siniestro (6.24). Las
+  imágenes no se analizan: se re-codifican (6.36) y de ellas quedan solo los píxeles.
+* **Cuándo:** al validar el request, después de todas sus reglas y antes de tocar la base o el disco. Un request que ya
+  tiene algún error de validación no llega al antivirus.
+* **Cómo:** `clamd` (ClamAV) por su socket (`CLAMAV_SOCKET`), con el comando INSTREAM. Tiempos: 2 s para conectar y 30 s
+  para la respuesta (`config/antivirus.php`).
+* **Archivo infectado:** `422 VALIDATION_ERROR` en su campo, con «El archivo no se aceptó: el antivirus detectó
+  contenido malicioso.», sin guardar nada. El log registra un aviso con la firma detectada, el taller, el usuario y el
+  nombre del archivo.
+* **Antivirus sin respuesta** (sin conexión, tiempo agotado, error de clamd o respuesta desconocida): la subida se
+  rechaza con `503 ANTIVIRUS_UNAVAILABLE` y «No se pudo analizar el archivo. Intente de nuevo en unos minutos.» (cierre
+  seguro). El motivo técnico va al log como error, nunca a la respuesta.
+* **Sin antivirus en desarrollo:** `ANTIVIRUS_DRIVER=none` deja pasar los archivos sin analizar, con un aviso en el log.
+  Solo fuera de producción: con `APP_ENV=production`, `none` responde `503 ANTIVIRUS_UNAVAILABLE`. Cualquier otro valor
+  usa `clamd`.
+* **Archivos anteriores a C2:** no se analizan.
+* **Una subida nueva que acepte archivos que no son imagen** usa `ScansForViruses` en su Form Request.

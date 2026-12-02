@@ -4,8 +4,8 @@ Fuente de verdad del estado de **todas las fases y entregas** del proyecto, de l
 verificación de los tests. Las fases conservan su numeración original y no se renumeran. El detalle técnico de cada
 módulo está en [`modulos.md`](modulos.md) y el motivo de cada decisión, en el [historial](historial.md).
 
-**El sistema está publicado desde el 2026-12-01, pero no está listo para talleres comerciales:** faltan C2 a C4 de la
-Fase C y el taller piloto de la Fase D.
+**El sistema está publicado desde el 2026-12-01, pero no está listo para talleres comerciales:** faltan C3 y C4 de la
+Fase C, instalar ClamAV en el servidor (C2) y el taller piloto de la Fase D.
 
 ## Próximas tareas
 
@@ -13,10 +13,9 @@ Ninguna entrega empieza sin autorización del usuario, y cada una con su plan ap
 
 | Orden | Tarea | Bloqueo |
 |---|---|---|
-| 1 | C2: antivirus para los PDF (deuda #16) | Sin bloqueo. Decidido el 2026-12-02: ClamAV y, si el antivirus no responde, la subida se rechaza |
-| 2 | C3: monitoreo | Sin bloqueo. Decidido el 2026-12-02: los errores de la aplicación avisan por correo con Resend |
-| 3 | C4: gráficos con Chart.js | Sin bloqueo. Decidido el 2026-12-02: reemplazar ApexCharts por Chart.js (MIT), sin depender de licencias (historial 2.77) |
-| 4 | Fase D: taller piloto | Se hace en el servidor. El repositorio ya tiene los comandos: `tenants:create` (con `--demo` para el taller de prueba) y `tenants:restore`, con sus pasos en el [runbook](produccion.md#runbook-procedimientos-operativos) |
+| 1 | C3: monitoreo | Sin bloqueo. Decidido el 2026-12-02: los errores de la aplicación avisan por correo con Resend |
+| 2 | C4: gráficos con Chart.js | Sin bloqueo. Decidido el 2026-12-02: reemplazar ApexCharts por Chart.js (MIT), sin depender de licencias (historial 2.77) |
+| 3 | Fase D: taller piloto | Se hace en el servidor. Antes, instalar ClamAV (C2) y la configuración de Nginx de C5 (ver [producción](produccion.md#pendiente-en-el-servidor)). El repositorio ya tiene los comandos: `tenants:create` (con `--demo` para el taller de prueba) y `tenants:restore`, con sus pasos en el [runbook](produccion.md#runbook-procedimientos-operativos) |
 
 ## Fases
 
@@ -92,8 +91,8 @@ infraestructura (V9b, 2.111) se decidieron antes; el inventario del servidor est
 | Montaje del servidor | Pasos 1 a 6: servidor, acceso, seguridad, DNS, respaldos, correo, PHP, Nginx, MySQL, certificado y despliegue | COMPLETADO el 2026-12-01 (2.113 y 2.114). Publicado en `https://synctaller.com`, sin talleres |
 | Fase A | Documentación del servidor y prefijo `synctaller_` obligatorio para las bases | COMPLETADO el 2026-12-01 (2.114 y 2.115) |
 | Fase B | Catálogo inicial por taller, separado de la demo (`tenants:seed`, `tenants:create --demo`) | COMPLETADO el 2026-12-02 (2.116), en `main` con la CI en verde |
-| Fase C | Requisitos antes del primer taller comercial: C1 a C5 (abajo) | EN DESARROLLO: C5 y C1 hechas |
-| Fase D | Taller piloto (antes T6): alta del piloto con el catálogo, un taller de pruebas con la demo y una restauración de prueba desde R2 | PENDIENTE. Se hace en el servidor; aquí solo se dejan listos los comandos y la documentación. Antes, instalar en el servidor la configuración de Nginx de C5 |
+| Fase C | Requisitos antes del primer taller comercial: C1 a C5 (abajo) | EN DESARROLLO: C5, C1 y C2 hechas |
+| Fase D | Taller piloto (antes T6): alta del piloto con el catálogo, un taller de pruebas con la demo y una restauración de prueba desde R2 | PENDIENTE. Se hace en el servidor; aquí solo se dejan listos los comandos y la documentación. Antes, instalar en el servidor la configuración de Nginx de C5 y ClamAV (C2) |
 
 ### Fase C: requisitos antes del primer taller comercial
 
@@ -103,7 +102,7 @@ Orden y decisiones del usuario del 2026-12-02: C5 primero, después C1 a C4.
 |---|---|
 | C5: límite de intentos del login | COMPLETADO el 2026-12-02 (2.117), en `main` con la CI en verde. Falta instalar `deploy/nginx/synctaller.conf` en el servidor |
 | C1: re-codificación de las imágenes subidas | COMPLETADO el 2026-12-02 (2.118), en `main` con la CI en verde |
-| C2: antivirus para los PDF | PENDIENTE: ClamAV; si no responde, la subida se rechaza |
+| C2: antivirus para los PDF | COMPLETADO el 2026-12-02 (2.119), en la rama `feature/c2-antivirus`, pendiente de la CI. Falta instalar ClamAV en el servidor |
 | C3: monitoreo | PENDIENTE: errores de la aplicación por correo con Resend |
 | C4: gráficos | PENDIENTE: Chart.js en lugar de ApexCharts |
 
@@ -125,6 +124,8 @@ Resultado de cada corrida de los tests: la local de cada entrega y la de la CI s
 
 | Fecha | Backend | Frontend | Notas |
 |---|---|---|---|
+| 2026-12-02 | Tests puntuales en verde (74 corridas, 1921 aserciones): `tests/Feature/Claims` (con 4 nuevos en `ClaimDocumentTest`) y `tests/Feature/Uploads` (con `VirusScannerTest`, 8 nuevos); cada protección comprobada quitándola; Pint sin pendientes | ESLint (sin cambios en el frontend) | C2, antivirus para los PDF (historial 2.119). Corrida local en la rama `feature/c2-antivirus`, sin la suite completa. Prueba con el clamd real en Docker (historial 2.119). Revisión en navegador de los documentos del siniestro con administrador y recepcionista, en el entorno aislado (SQLite) |
+| 2026-12-02 | 676 tests en verde, 10218 aserciones (antes de T6); Pint sin pendientes | Vitest en verde (64), ESLint y build | Unificación de la documentación (PR #67): solo documentación y rutas de docs en comentarios del backend. Corrida de la CI sobre `main` (`ff88ee5`), no local |
 | 2026-12-02 | 676 tests en verde, 10218 aserciones (antes de T6); Pint sin pendientes | Vitest en verde (64), ESLint y build | C1, re-codificación de las imágenes subidas (historial 2.118). Corrida de la CI sobre `main` (`1f95e7c`), no local |
 | 2026-12-02 | Tests puntuales en verde (183 corridas, 3574 aserciones): `tests/Feature/Uploads` (`ImageSanitizerTest`, 7 nuevos), `Receptions`, `Deliveries`, `Claims`, `Settings`, `Documents`, `Http` y `DatabaseSeederTest`; cada protección comprobada quitándola; Pint sin pendientes | Vitest (`WorkshopSettingsCard.test.tsx`, 4), ESLint y build | C1, re-codificación de las imágenes subidas (historial 2.118). Corrida local en la rama `feature/c1-imagenes`, sin la suite completa. Revisión en navegador de la recepción (foto con EXIF girada) y de la configuración del sistema (favicon solo PNG) con el administrador, en el entorno aislado (SQLite) |
 | 2026-12-02 | 664 tests en verde, 10140 aserciones (antes de T6); Pint sin pendientes | Sin corrida: el cambio no tocó el frontend (la CI lo omite por rutas) | C5, límite de intentos del login (historial 2.117). Corrida de la CI sobre `main` (`c41d688`), no local |

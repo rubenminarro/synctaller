@@ -180,6 +180,14 @@ async function main() {
             const [selector, texto] = paso.escribir
             await evaluar(cdp, `(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (!e) throw new Error('No existe ${selector.replaceAll("'", '')}'); e.focus(); const set = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), 'value').set; set.call(e, ${JSON.stringify(texto)}); e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })) })()`)
           }
+          if (paso.archivo) {
+            // Elige un archivo en un <input type=file>, como si lo eligiera el usuario (dispara change). Ruta absoluta.
+            const [selector, ruta] = paso.archivo
+            const { root } = await cdp.enviar('DOM.getDocument', { depth: 0 })
+            const { nodeId } = await cdp.enviar('DOM.querySelector', { nodeId: root.nodeId, selector })
+            if (!nodeId) throw new Error(`No existe ${selector}`)
+            await cdp.enviar('DOM.setFileInputFiles', { nodeId, files: [ruta] })
+          }
           if (paso.esperar) await esperar(paso.esperar)
 
           registro.url = (await evaluar(cdp, 'location.pathname + location.search'))
