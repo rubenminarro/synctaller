@@ -21,7 +21,8 @@ use Throwable;
 
 /**
  * Alta completa de un taller (§3.9 de la especificación; T5, paso 3, historial 2.103):
- * `provisioning` → base → migraciones → roles y permisos → administrador inicial → `system_settings` → `active`.
+ * `provisioning` → base → migraciones → roles y permisos → catálogo inicial → administrador inicial → `system_settings`
+ * → (con `--demo`, datos de ejemplo) → `active`. El catálogo y la demo son los de `tenants:seed` (historial 2.116).
  *
  * Mientras está en `provisioning` el taller no atiende (`404 TENANT_NOT_FOUND`) y ni `tenants:migrate` ni el scheduler
  * lo recorren. Cada paso se puede repetir: si el alta falla, el taller queda en `provisioning` con el error en
@@ -46,7 +47,8 @@ class CreateTenant extends Command
         {--admin-last-name= : Apellido del administrador inicial}
         {--company-name= : Nombre comercial del taller}
         {--company-legal-name= : Razón social del taller}
-        {--company-tax-id= : RUC del taller}';
+        {--company-tax-id= : RUC del taller}
+        {--demo : Taller de demostración: recibe además los datos de ejemplo y no pasa nunca a comercial}';
 
     protected $description = 'Da de alta un taller: crea y migra su base, sus roles, su administrador y su configuración';
 
@@ -100,9 +102,19 @@ class CreateTenant extends Command
                     'domain' => $data['domain'],
                     'database' => $data['database'],
                     'status' => TenantStatus::PROVISIONING,
+                    'is_demo' => $data['demo'],
                 ]);
-                $this->info("Taller #{$tenant->id} registrado en alta: {$tenant->domain} → {$tenant->database}.");
+                $this->info("Taller #{$tenant->id} registrado en alta: {$tenant->domain} → {$tenant->database}"
+                    .($tenant->is_demo ? ', de demostración.' : '.'));
             } else {
+                // El tipo se fija al empezar el alta: un taller demo no pasa a comercial ni al revés.
+                if ($tenant->is_demo !== $data['demo']) {
+                    $this->error("Taller #{$tenant->id}: el alta empezó ".($tenant->is_demo ? 'como demo' : 'sin --demo')
+                        .' y se retoma igual, o se descarta con tenants:discard '.$tenant->id.'.');
+
+                    return self::FAILURE;
+                }
+
                 $tenant->update(['name' => $data['name']]);
                 $this->info("Taller #{$tenant->id}: se retoma el alta.");
             }
@@ -140,6 +152,7 @@ class CreateTenant extends Command
             'company_name' => $text($this->option('company-name')),
             'company_legal_name' => $text($this->option('company-legal-name')),
             'company_tax_id' => $text($this->option('company-tax-id')),
+            'demo' => (bool) $this->option('demo'),
         ];
     }
 
@@ -289,10 +302,19 @@ class CreateTenant extends Command
             app(RolesAndPermissionsSeeder::class)->run();
             $this->line("{$label}: roles y permisos.");
 
+            $catalog = SeedTenants::seedCurrent($this, false);
+            $this->line("{$label}: catálogo inicial ({$catalog['created']} ítems nuevos).");
+
             $this->createAdmin($label, $data);
 
             $this->writeSettings($data);
             $this->line("{$label}: configuración del taller.");
+
+            if ($tenant->is_demo) {
+                $demo = SeedTenants::seedCurrent($this, true);
+                $this->line("{$label}: datos de ejemplo.");
+                $this->warn("Contraseña de los usuarios de ejemplo creados ahora, que no se vuelve a mostrar: {$demo['demo_password']}");
+            }
 
             // Lo que hará cada request: su base responde y su configuración se aplica.
             $runtime->ensureReady();

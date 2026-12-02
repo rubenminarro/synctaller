@@ -20,6 +20,7 @@ use Spatie\Multitenancy\Models\Tenant as BaseTenant;
  * @property string $database Base del taller
  * @property TenantStatus $status
  * @property bool $maintenance
+ * @property bool $is_demo Taller de demostración: el único que recibe los datos de ejemplo en producción (2.116)
  * @property string|null $provisioning_error Error del último intento de alta, mientras está en `provisioning`
  * @property Carbon|null $cancelled_at Fecha de la baja (`tenants:cancel`): desde ahí corren los 5 años de conservación
  * @property Carbon|null $database_deleted_at Fecha en que se borró la base de un taller dado de baja (runbook; 2.105)
@@ -31,6 +32,7 @@ class Tenant extends BaseTenant
         'domain',
         'database',
         'status',
+        'is_demo',
         'maintenance',
         'provisioning_error',
         'cancelled_at',
@@ -39,6 +41,7 @@ class Tenant extends BaseTenant
 
     protected $attributes = [
         'status' => 'active',
+        'is_demo' => false,
         'maintenance' => false,
     ];
 
@@ -46,6 +49,7 @@ class Tenant extends BaseTenant
     {
         return [
             'status' => TenantStatus::class,
+            'is_demo' => 'boolean',
             'maintenance' => 'boolean',
             'cancelled_at' => 'datetime',
             'database_deleted_at' => 'datetime',

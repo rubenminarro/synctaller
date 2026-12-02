@@ -9,7 +9,7 @@ Valen en cualquier equipo.
 
 | Requisito | Detalle |
 |---|---|
-| PHP | 8.3 o superior |
+| PHP | 8.5 (la del servidor; `composer.json` pide `^8.5`, historial 2.116) |
 | Extensiones de PHP | `pdo_mysql`, `pdo_sqlite` y `sqlite3` (tests), `bcmath`, `mbstring`, `gd` (imágenes en PDF), `zip` (Composer), `fileinfo`, `openssl`, `curl`, `dom` |
 | Composer | 2 |
 | MySQL | 8, con base en `utf8mb4` |

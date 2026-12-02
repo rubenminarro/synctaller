@@ -1030,3 +1030,30 @@ migración central `2026_11_26_000001` (2.96). Las bases de taller no tienen esa
   taller activo. Sin taller activo (`migrate --seed`, `db:seed`), activa el registrado con la base que se siembra (la de la
   conexión por defecto; en SQLite se compara la ruta resuelta) y lo olvida al terminar, también si la siembra falla. Sin
   ese taller, o sin la base central migrada, no siembra nada y el mensaje indica el comando que falta.
+
+## 6.35 Catálogo inicial y datos de ejemplo
+
+Fase B (historial 2.116; `Database\Seeders\CatalogSeeder`, `DemoSeeder` y `App\Console\Commands\SeedTenants`). Usa la
+tabla `catalog_seeds` del taller (migración `000075`) y la columna `tenants.is_demo` de la central (migración central
+`2026_12_02_000001`). Solo comandos de consola: sin rutas, permisos ni `error_code`.
+
+* **Catálogo inicial:** categorías de servicio, marcas y modelos, servicios con su precio de referencia, plantillas de
+  diagnóstico, planes de mantenimiento, ítems del checklist con sus categorías y categorías de repuestos. Los datos están
+  en `backend/database/data/catalog`, cada ítem con una clave estable. Es un punto de partida: el taller lo edita como
+  cualquier dato propio.
+* **Solo agrega:** sembrar el catálogo crea únicamente las claves que el taller todavía no recibió y nunca modifica ni
+  borra un registro. Una clave ya sembrada no vuelve aunque el taller haya renombrado, desactivado o borrado su registro.
+  Si el taller ya tiene un registro con el mismo nombre, lo adopta tal como está. Un ítem cuyo padre el taller borró (el
+  modelo de una marca borrada, por ejemplo) no se siembra y queda pendiente.
+* **Alta:** `tenants:create` siembra el catálogo completo después de roles y permisos. Un alta retomada no lo duplica.
+* **Resincronización:** `php artisan tenants:seed --catalog [--tenant=*]` lleva a los talleres lo que se haya agregado a
+  los datos. Sin `--tenant`, los activos y suspendidos. Un taller que falla no frena a los demás (código 1, detalle en el
+  log: `Falló la siembra del taller.`).
+* **Demo:** usuarios de cada rol, mecánicos, proveedores, repuestos y stock, compras, clientes, aseguradoras, vehículos,
+  el flujo por escenarios, un timbrado ficticio, facturas, cobros y avisos. Nunca en un taller comercial: en producción
+  solo se carga en un taller creado con `tenants:create --demo` (`tenants.is_demo`), y `tenants:seed --demo` exige
+  `--tenant` y un taller demo en cualquier entorno. Un taller demo no pasa a comercial; un alta retomada con otro tipo se
+  rechaza.
+* **Usuarios y avisos de la demo:** sus usuarios nuevos reciben una contraseña aleatoria que el comando muestra una vez.
+  En producción la demo se siembra sin cola ni correo reales: sus avisos no salen.
+* **Desarrollo:** `DatabaseSeeder` (`migrate --seed`, `db:seed`) siembra roles, catálogo y demo, como antes.

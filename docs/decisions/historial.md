@@ -1240,6 +1240,31 @@ son comandos de consola.
 | SQLite | No aplica: en los tests la base es una ruta de archivo |
 | Tests | `CreateTenantCommandTest` (3 nuevos: la regla, el rechazo del alta sin registrar el taller y SQLite fuera de la regla) y `RestoreTenantCommandTest` (1 nuevo: el rechazo sin cambiar la base). Con el prefijo vacío fallan los tres que cubren la regla: los comandos siguen hasta MySQL (`QueryException`) |
 
+### 2.116 Catálogo inicial por taller y demo separada (Fase B, 2026-12-02)
+
+Hasta acá `tenants:create` sembraba solo roles y permisos, el administrador y `system_settings`, y `DatabaseSeeder`
+mezclaba los datos paramétricos con la demo por escenarios. Decisión del usuario: el catálogo es un **punto de partida
+editable** de cada taller; el alta lo copia completo y la resincronización con talleres existentes **solo agrega lo que
+falta y nunca modifica ni borra** lo que el taller cambió. Se eligió la opción 3 (datos versionados que los seeders
+leen) con un registro de claves sembradas. Reglas 6.35.
+
+| Tema | Decisión |
+|---|---|
+| Por qué un registro y no el nombre | El nombre es editable: con el nombre como clave, una marca renombrada volvía con el nombre viejo. Y `part_categories` y `maintenance_plans` se borran de verdad (sin `SoftDeletes`): un borrado volvía. Los códigos (`SRV-`, `DIA-`) tampoco sirven: salen de la serie de cada taller |
+| `catalog_seeds` | Tabla nueva del taller (migración `000075`): `key` única, `table`, `record_id` y `seeded_at`. Una clave registrada no se vuelve a sembrar aunque el registro se haya renombrado, desactivado o borrado. Una sola migración; ninguna columna nueva en las tablas del catálogo ni cambio de contrato |
+| Adopción | Si la clave es nueva pero el taller ya tiene un registro con el mismo nombre (o código, en las categorías de servicio), incluso dado de baja, se adopta sin modificarlo y se registra la clave. Así la base de desarrollo, ya sembrada, no se duplica |
+| Padres | Un ítem cuyo padre no está disponible (la marca de un modelo, el ítem o la categoría de un vínculo del checklist, borrados) se omite **sin registrarse**. Un plan cuyo servicio no está queda sin servicio (la columna lo admite) y una plantilla sin su categoría queda general |
+| Datos | `backend/database/data/catalog/*.php`, cada ítem con su clave estable (`brand:toyota`, `vehicle_model:toyota/hilux`, `service:cambio-aceite-filtro`, `checklist_link:<ítem>/<categoría>`…). La clave no se cambia nunca; el nombre sí se puede corregir en los datos (llega solo a los talleres nuevos). 369 ítems: 5 categorías de servicio, 25 marcas, 250 modelos, 17 servicios, 31 plantillas de diagnóstico, 3 planes de mantenimiento, 15 ítems del checklist con 14 vínculos y 9 categorías de repuestos |
+| Qué va al catálogo | Lo paramétrico. Decisiones del usuario: los servicios llevan sus precios de referencia (el taller los edita y la resincronización no los toca); los repuestos, proveedores, aseguradoras y el timbrado son solo demo (datos ficticios); los ejemplos inactivos ("Lavado de motor", "Carburador") son solo demo |
+| Seeders | `CatalogSeeder` (lee los datos y crea por los Services: los códigos salen de su serie) y `DemoSeeder` (los escenarios de siempre, en el mismo orden). `DatabaseSeeder` = roles + catálogo + demo, para desarrollo y tests. Se borraron `BrandSeeder`, `VehicleModelSeeder`, `ServiceCategorySeeder`, `CheckListItemSeeder`, `CheckListItemServiceCategorySeeder`, `PartCategorySeeder` y `MaintenancePlanSeeder`; `ServiceSeeder` y `DiagnosticItemTemplateSeeder` quedan con su ejemplo inactivo |
+| Taller demo | Columna `tenants.is_demo` en la central (migración `2026_12_02_000001`), que se fija en el alta (`tenants:create --demo`). Decisión del usuario: un demo no pasa nunca a comercial (trae timbrado y datos fiscales ficticios); un alta retomada con otro tipo se rechaza |
+| Protección de la demo | `DemoSeeder` se niega en producción si el taller activo no es demo: ni `db:seed` ni `tenants:artisan` la cargan en un taller comercial. `tenants:seed --demo` es más estricto: exige `--tenant` y un taller demo en cualquier entorno |
+| Avisos de la demo | En producción la demo siembra con la cola descartando trabajos (conexión `null`) y el correo en `array`: sus avisos van a direcciones ficticias y no deben salir por Resend. En desarrollo no cambia nada |
+| Contraseñas de la demo | Los usuarios de ejemplo usan `ADMIN_PASSWORD`/`TEST_PASSWORD`, que en producción no están (y con `config:cache`, `env()` no se lee). Por comando reciben una contraseña aleatoria que se muestra una vez (`seeding.demo_password`); los que ya existían conservan la suya |
+| Comandos | `tenants:create` siembra el catálogo después de roles y permisos (y la demo con `--demo`). `tenants:seed --catalog [--tenant=*]` resincroniza (sin `--tenant`, activos y suspendidos); `tenants:seed --demo --tenant={id}` siembra catálogo y demo en un taller demo |
+| PHP | `composer.json` pide `^8.5` y `config.platform.php` es `8.5.13`, la del servidor (2.114). El lock solo cambió el hash. Local ya en 8.5.13 |
+| Tests | `CatalogSeederTest` (5: siembra completa y segunda corrida, renombre/precio/bajas que no vuelven, adopción, ítem nuevo que llega, padre borrado), `SeedTenantsCommandTest` (6) y `CreateTenantCommandTest` (catálogo en el alta y 2 nuevos: el alta demo completa, unos 80 s, y el tipo de un alta retomada). Sin el chequeo del registro fallan tres de `CatalogSeederTest`; sin el de disponibilidad del padre, el suyo |
+
 ---
 
 ## 3. Frontend

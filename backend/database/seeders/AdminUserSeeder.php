@@ -44,8 +44,11 @@ class AdminUserSeeder extends Seeder
 
     public function run(): void
     {
-        $adminPassword = Hash::make((string) env('ADMIN_PASSWORD'));
-        $testPassword = Hash::make((string) env('TEST_PASSWORD', env('ADMIN_PASSWORD')));
+        // Una demo creada por comando (tenants:create --demo, tenants:seed --demo) usa la contraseña aleatoria que el
+        // comando muestra una vez: en producción el `.env` no trae contraseñas de prueba (historial 2.116).
+        $demoPassword = config('seeding.demo_password');
+        $adminPassword = Hash::make((string) ($demoPassword ?? env('ADMIN_PASSWORD')));
+        $testPassword = Hash::make((string) ($demoPassword ?? env('TEST_PASSWORD', env('ADMIN_PASSWORD'))));
 
         foreach (self::USERS as [$email, $name, $firstName, $lastName, $role]) {
             // Idempotente: un usuario existente conserva su contraseña y sus datos.

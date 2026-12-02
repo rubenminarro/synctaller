@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Mockery;
 use PDO;
 use RuntimeException;
@@ -101,6 +103,59 @@ class CreateTenantCommandTest extends TestCase
         foreach (['company.activity', 'company.address', 'company.city', 'company.phone', 'company.email'] as $key) {
             $this->assertSame('', $settings[$key] ?? null, $key);
         }
+
+        // El catálogo inicial completo, sin datos de ejemplo (historial 2.116): ni timbrado, ni clientes, ni repuestos.
+        $this->assertFalse($tenant->is_demo);
+        $this->assertSame(369, DB::table('catalog_seeds')->count());
+        $this->assertSame(25, DB::table('brands')->count());
+        $this->assertSame(17, DB::table('services')->count());
+        foreach (['invoice_stamps', 'clients', 'parts', 'suppliers', 'receptions'] as $table) {
+            $this->assertSame(0, DB::table($table)->count(), $table);
+        }
+    }
+
+    public function test_a_demo_tenant_gets_the_example_data_and_its_users_a_password_shown_once(): void
+    {
+        Queue::fake();
+        Storage::fake('public');
+        Storage::fake('tenant_private');
+        $database = $this->databasePath('muestra');
+
+        $this->withoutMockingConsoleOutput();
+        $this->assertSame(0, Artisan::call('tenants:create', $this->arguments($database, 'muestra') + ['--demo' => true]));
+        $output = Artisan::output();
+
+        $tenant = Tenant::where('domain', 'muestra.localhost')->sole();
+        $this->assertTrue($tenant->is_demo);
+        $this->assertSame(TenantStatus::ACTIVE, $tenant->status);
+
+        $this->assertSame(1, preg_match('/usuarios de ejemplo creados ahora, que no se vuelve a mostrar: (\S+)/', $output, $match));
+
+        $this->postJson('http://muestra.localhost/api/login', ['email' => 'recepcion1@mail.com.py', 'password' => $match[1]])
+            ->assertOk();
+
+        $tenant->makeCurrent();
+        $this->assertGreaterThan(0, DB::table('invoices')->count());
+        $this->assertSame(1, DB::table('invoice_stamps')->count());
+        $this->assertTrue(User::where('email', 'admin@muestra.com.py')->sole()->hasRole('administrador'));
+    }
+
+    public function test_a_resumed_provisioning_keeps_the_demo_flag_it_started_with(): void
+    {
+        $database = $this->databasePath('retomado');
+        $pending = Tenant::create([
+            'name' => 'Taller Retomado',
+            'domain' => 'retomado.localhost',
+            'database' => $database,
+            'status' => TenantStatus::PROVISIONING,
+        ]);
+
+        $this->artisan('tenants:create', $this->arguments($database, 'retomado') + ['--demo' => true])
+            ->expectsOutputToContain("Taller #{$pending->id}: el alta empezó sin --demo")
+            ->assertFailed();
+
+        $this->assertFalse($pending->fresh()->is_demo);
+        $this->assertSame(TenantStatus::PROVISIONING, $pending->fresh()->status);
     }
 
     public function test_a_failed_provisioning_stays_in_provisioning_and_resumes_keeping_the_admin_password(): void
