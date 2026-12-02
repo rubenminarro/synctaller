@@ -31,6 +31,15 @@ class SystemFaviconTest extends PartsTestCase
         return (string) ob_get_clean();
     }
 
+    private function jpegContent(int $width, int $height): string
+    {
+        $image = imagecreatetruecolor($width, $height);
+        ob_start();
+        imagejpeg($image);
+
+        return (string) ob_get_clean();
+    }
+
     /** ICO de una sola imagen con el PNG embebido (formato que aceptan los navegadores desde Windows Vista). */
     private function ico(int $size): UploadedFile
     {
@@ -54,7 +63,7 @@ class SystemFaviconTest extends PartsTestCase
         $this->getJson('/api/branding')->assertOk()->assertJsonPath('data.favicon_url', null);
     }
 
-    public function test_admin_uploads_png_ico_and_svg(): void
+    public function test_admin_uploads_a_png(): void
     {
         $this->actingAsAdmin();
 
@@ -63,11 +72,8 @@ class SystemFaviconTest extends PartsTestCase
         $this->getJson('/api/branding')->assertJsonPath('data.favicon_url', $png);
 
         // Cada reemplazo borra el archivo anterior; el logo no se toca.
-        $ico = $this->upload($this->ico(32))->assertOk()->json('data.favicon_url');
-        $this->assertStringEndsWith('.ico', $ico);
-
-        $svg = $this->upload($this->svg())->assertOk()->assertJsonPath('data.logo_url', null)->json('data.favicon_url');
-        $this->assertStringEndsWith('.svg', $svg);
+        $second = $this->upload(UploadedFile::fake()->image('otro.png', 32, 32))->assertOk()->assertJsonPath('data.logo_url', null)->json('data.favicon_url');
+        $this->assertStringEndsWith('.png', $second);
 
         $this->assertCount(1, Storage::disk('public')->allFiles('branding'));
         $this->assertSame(1, SystemSetting::where('key', SystemSetting::FAVICON_PATH)->count());
@@ -96,7 +102,19 @@ class SystemFaviconTest extends PartsTestCase
 
         $this->upload(UploadedFile::fake()->image('favicon.gif', 32, 32))
             ->assertStatus(422)
-            ->assertJsonPath('errors.favicon.0', 'El favicon debe ser una imagen PNG, ICO o SVG.');
+            ->assertJsonPath('errors.favicon.0', 'El favicon debe ser una imagen PNG.');
+
+        // Solo PNG (C1, historial 2.118): ni ICO ni SVG, aunque el SVG no tenga código.
+        foreach ([$this->ico(32), $this->svg(), $this->svg('<script>alert(1)</script>')] as $file) {
+            $this->upload($file)
+                ->assertStatus(422)
+                ->assertJsonPath('errors.favicon.0', 'El favicon debe ser una imagen PNG.');
+        }
+
+        // Un JPEG con nombre .png: la extensión no alcanza, la re-codificación exige que el contenido sea PNG.
+        $this->upload(UploadedFile::fake()->createWithContent('favicon.png', $this->jpegContent(32, 32)))
+            ->assertStatus(422)
+            ->assertJsonPath('errors.favicon.0', 'El archivo no es una imagen PNG válida.');
 
         $this->upload(UploadedFile::fake()->image('favicon.png', 64, 32))
             ->assertStatus(422)
@@ -109,12 +127,6 @@ class SystemFaviconTest extends PartsTestCase
         $this->upload(UploadedFile::fake()->image('favicon.png', 32, 32)->size(600))
             ->assertStatus(422)
             ->assertJsonPath('errors.favicon.0', 'El favicon no debe superar los 512 KB.');
-
-        foreach (['<script>alert(1)</script>', '<rect width="32" height="32" onload="alert(1)"/>', '<a href="javascript:alert(1)"><rect width="32" height="32"/></a>'] as $body) {
-            $this->upload($this->svg($body))
-                ->assertStatus(422)
-                ->assertJsonPath('errors.favicon.0', 'El SVG no puede contener scripts, eventos ni enlaces javascript.');
-        }
 
         $this->assertNull(SystemSetting::get(SystemSetting::FAVICON_PATH));
     }

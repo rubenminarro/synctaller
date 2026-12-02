@@ -73,7 +73,8 @@ de los archivos del servidor está en la [infraestructura](../infraestructura/pr
   en uso, T6 no tiene archivos que pasar; `tenants:privatize-files` queda para una instalación anterior a P8.
 * Validar el subdominio en `tenants:create` (deuda #28). Hecho el 2026-11-30 (2.110): en producción, `TENANT_BASE_DOMAIN`
   es `synctaller.com` (V9b); sin él, `tenants:create` rechaza el alta.
-* Decidir sobre el antivirus de archivos subidos (deuda #16).
+* Decidir sobre el antivirus de archivos subidos (deuda #16). Decidido el 2026-12-02 (Fase C): las imágenes se
+  re-codifican desde C1 (2.118); falta ClamAV para los PDF (C2).
 * Límite de intentos en el login (historial 2.80). Hecho el 2026-12-02 (2.117): Laravel por taller y `limit_req` de Nginx
   sobre `/api/login`.
 * Revisar la licencia de ApexCharts (historial 2.77).

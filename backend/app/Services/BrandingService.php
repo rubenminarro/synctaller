@@ -55,7 +55,8 @@ class BrandingService
     public function storeFavicon(UploadedFile $file): array
     {
         $previous = SystemSetting::get(SystemSetting::FAVICON_PATH);
-        $path = $this->put($file->getContent(), strtolower($file->getClientOriginalExtension()));
+        // Solo PNG, ya re-codificado (C1, historial 2.118).
+        $path = $this->put($file->getContent(), 'png');
 
         try {
             DB::transaction(fn () => SystemSetting::updateOrCreate(['key' => SystemSetting::FAVICON_PATH], ['value' => $path]));

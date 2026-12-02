@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\ClaimDocumentType;
+use App\Http\Requests\Concerns\SanitizesImages;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Enum;
@@ -16,11 +17,21 @@ use Illuminate\Validation\Validator;
  */
 class UploadClaimDocumentRequest extends FormRequest
 {
+    use SanitizesImages;
+
     public const MAX_KB = 10240;
 
     public function authorize(): bool
     {
         return true;
+    }
+
+    /**
+     * Imágenes del documento: re-codificadas, sin achicar; el PDF queda para el antivirus (C2) (C1, historial 2.118).
+     */
+    protected function imageFields(): array
+    {
+        return ['file' => ['images_only' => true]];
     }
 
     public function rules(): array

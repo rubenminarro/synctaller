@@ -8,6 +8,7 @@ use App\Models\Claim;
 use App\Models\ClaimDocument;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\MakesImages;
 
 /**
  * Documentos privados de siniestros (M4, decisión E): validación del archivo,
@@ -16,6 +17,8 @@ use Illuminate\Support\Facades\Storage;
  */
 class ClaimDocumentTest extends ClaimTestCase
 {
+    use MakesImages;
+
     /** PNG de 1×1 px. */
     private const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
 
@@ -193,5 +196,33 @@ class ClaimDocumentTest extends ClaimTestCase
 
         $this->actingAsRole('deposito');
         $this->getJson("/api/claims/{$claim->id}/documents")->assertForbidden();
+    }
+
+    /**
+     * C1 (historial 2.118): la imagen de un documento se guarda re-codificada y sin metadatos, con el tamaño y el
+     * sha256 del archivo guardado (el que se descarga). El PDF se guarda tal cual.
+     */
+    public function test_an_image_document_is_recoded_and_its_hash_is_the_stored_one(): void
+    {
+        $claim = $this->claim();
+        $original = $this->jpegWithExif('dano.jpg', 3000, 1500);
+
+        $data = $this->upload($claim, $original, 'photo')->assertCreated()->assertJsonPath('data.mime', 'image/jpeg')->json('data');
+
+        $document = ClaimDocument::findOrFail($data['id']);
+        $stored = Storage::disk('tenant_private')->get($document->path);
+        $this->assertStringNotContainsString(self::EXIF_SECRET, $stored);
+        $this->assertSame([3000, 1500], array_slice(getimagesizefromstring($stored), 0, 2), 'Un documento no se achica.');
+        $this->assertSame(hash('sha256', $stored), $data['sha256']);
+        $this->assertSame(strlen($stored), $document->size);
+        $this->assertNotSame(hash_file('sha256', $original->getRealPath()), $data['sha256']);
+
+        $pdf = $this->pdf();
+        $pdfData = $this->upload($claim, $pdf)->assertCreated()->json('data');
+        $this->assertSame(hash_file('sha256', $pdf->getRealPath()), $pdfData['sha256']);
+
+        $this->upload($claim, $this->corruptJpeg(), 'photo')
+            ->assertStatus(422)
+            ->assertJsonPath('errors.file.0', 'La imagen está dañada o incompleta y no se puede leer.');
     }
 }

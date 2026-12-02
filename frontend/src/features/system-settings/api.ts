@@ -64,9 +64,9 @@ export function changedWorkshopSettings(initial: WorkshopSettingsValues, values:
 export const LOGO_ACCEPT = 'image/png,image/jpeg'
 export const LOGO_MAX_BYTES = 2 * 1024 * 1024
 
-/** Favicon: PNG o ICO cuadrado (16 a 1024 px) o SVG, hasta 512 KB (el backend valida dimensiones y contenido). */
-export const FAVICON_ACCEPT = '.png,.ico,.svg,image/png,image/x-icon,image/vnd.microsoft.icon,image/svg+xml'
-export const FAVICON_EXTENSIONS = ['png', 'ico', 'svg']
+/** Favicon: solo PNG cuadrado (16 a 1024 px), hasta 512 KB. El backend valida y re-codifica (C1, historial 2.118). */
+export const FAVICON_ACCEPT = '.png,image/png'
+export const FAVICON_EXTENSIONS = ['png']
 export const FAVICON_MAX_BYTES = 512 * 1024
 
 export const systemSettingsApi = {

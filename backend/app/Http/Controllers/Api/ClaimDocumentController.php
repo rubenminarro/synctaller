@@ -48,7 +48,7 @@ class ClaimDocumentController extends Controller implements HasMiddleware
 
     public function store(UploadClaimDocumentRequest $request, Claim $claim)
     {
-        $document = $this->documentService->store($claim, $request->file('file'), $request->validated(), $request->user());
+        $document = $this->documentService->store($claim, $request->validated('file'), $request->validated(), $request->user());
 
         return $this->successResponse(
             'Documento subido correctamente.',

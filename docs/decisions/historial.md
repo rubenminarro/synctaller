@@ -1283,6 +1283,25 @@ restrictiva. Reglas 6.34.
 | Tests | `LoginThrottleTest` (5) y `LoginThrottleTenantsTest` (1, con la cache `database` de la central: sin el id del taller en la clave, el bloqueo de A alcanza a B, que es la deuda #21). Sin normalizar el correo, sin el límite por IP o sin borrar el contador, falla el test que lo cubre |
 | Navegador | `/revisar-navegador` en el entorno aislado (SQLite): cinco intentos fallidos con `jefetaller1` muestran «Email incorrecto.»; el sexto, con la contraseña correcta, «Demasiados intentos de inicio de sesión. Intente de nuevo en 39 segundos.»; `caja1` entra normalmente desde la misma IP. Sin errores de consola ni excepciones |
 
+### 2.118 Re-codificación de las imágenes subidas (Fase C, C1, 2026-12-02)
+
+Primera parte de la deuda #16 (requisito antes del primer taller comercial): hasta acá cada imagen se guardaba byte por
+byte tal como llegaba, con su EXIF (el GPS de las fotos de celular) y con cualquier contenido escondido detrás de una
+imagen válida. Diseño aprobado por el usuario el 2026-12-02. Reglas 6.36.
+
+| Tema | Decisión |
+|---|---|
+| Cómo | `App\Support\ImageSanitizer`, con GD y `exif` (ya instalados en local y en el servidor; sin dependencias nuevas): `getimagesize` antes de decodificar, decodificación, achicado, orientación del EXIF y codificación en el mismo formato (JPEG y WEBP con calidad 85, PNG con transparencia) |
+| Dónde | El trait `SanitizesImages` de los Form Requests reemplaza cada archivo validado por su versión re-codificada (`Validator::setValue`), así que `validated()` ya trae la imagen limpia y un error responde 422 antes de tocar la base o el disco. Los controllers que leían `$request->file()` (reemplazo de foto de recepción, firma, documento de siniestro, logo y favicon) pasan a `validated()`. Ocho requests: fotos de recepción y de diagnóstico (alta y reemplazo), firma, documento de siniestro (solo si es imagen), logo y favicon |
+| Fotos | Decisión del usuario: se achican a 2560 px de lado. La firma, el logo, el favicon y las imágenes de documentos no se achican |
+| Límite | 25 megapíxeles, medidos antes de decodificar: una imagen chica en bytes podría ocupar gigas al decodificarla. Se achica antes de rotar, para que dos copias entren en los 256 MB de PHP-FPM |
+| Favicon | Decisión del usuario: solo PNG. Se quitaron ICO y SVG (y el filtro de SVG por expresión regular): el archivo es público, un SVG podría ejecutar código y GD no re-codifica ninguno de los dos. El frontend acepta solo `.png` y cambió el texto de ayuda |
+| Documentos | `size` y `sha256` pasan a ser los del archivo guardado, el que se descarga. El PDF se guarda igual que antes, hasta C2 |
+| Archivos anteriores | Decisión del usuario: no hace falta convertir ni conservar lo que ya está en el storage; no hay talleres reales |
+| Errores | `422 VALIDATION_ERROR` en el campo (`photos.0.file`, `file`, `signature`, `logo`, `favicon`), sin `error_code` nuevo |
+| Tests | `ImageSanitizerTest` (7, carpeta nueva `tests/Feature/Uploads`): EXIF y orientación, achicado antes de girar, PNG con transparencia y WEBP, archivos que no son imagen, tipos por campo, megapíxeles sin decodificar e imagen dañada. Uno por subida en `ReceptionTest`, `DiagnosticTest`, `VehicleDeliveryTest`, `ClaimDocumentTest` y `SystemLogoTest`, con un JPEG con EXIF real (trait `Tests\Concerns\MakesImages`). `SystemFaviconTest`, ajustado a solo PNG. Sin el reemplazo en `validated()` fallan los cinco de punta a punta; sin la orientación, dos; sin el achicado, tres |
+| Navegador | Entorno aislado (SQLite). La herramienta no elige archivos en un formulario: la foto (3000 × 1500, EXIF con orientación 6) y el favicon se subieron por la API del entorno. La foto guardada mide 1280 × 2560, sin EXIF, y la recepción la muestra derecha; un favicon SVG respondió 422. La tarjeta del favicon muestra el texto nuevo; su vista previa no carga en el entorno aislado porque `/storage` responde 403 fuera de `public/storage` (limitación del entorno, no de C1: en producción lo sirve Nginx) |
+
 ---
 
 ## 3. Frontend

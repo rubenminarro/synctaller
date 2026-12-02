@@ -2,13 +2,24 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\SanitizesImages;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UploadSystemLogoRequest extends FormRequest
 {
+    use SanitizesImages;
+
     public function authorize(): bool
     {
         return true;
+    }
+
+    /**
+     * Logo: re-codificado (un PNG transparente lo procesa además LogoImage) (C1, historial 2.118).
+     */
+    protected function imageFields(): array
+    {
+        return ['logo' => ['types' => [IMAGETYPE_PNG, IMAGETYPE_JPEG]]];
     }
 
     public function rules(): array

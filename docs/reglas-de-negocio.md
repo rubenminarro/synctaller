@@ -476,15 +476,15 @@ Cada cambio de regla actualiza este documento en la misma rama.
     `system-settings.update` (solo administrador). PNG o JPG hasta 2 MB, en el disco `public` (`branding/`); cada subida
     cambia la URL y borra los archivos anteriores.
   * Un PNG con transparencia se recorta a su contenido y genera la versión negra (`App\Support\LogoImage`); un JPG o
-    un PNG opaco se guarda tal cual y `logo_black_url` es el mismo logo.
+    un PNG opaco se guarda con su tamaño, re-codificado (6.36), y `logo_black_url` es el mismo logo.
   * PDF: `DocumentPdfService::render()` pasa `logo` (data URI de la versión negra) a todas las vistas. Con logo, la
     cabecera no muestra el nombre del taller (el resto de sus datos y el RUC sí).
   * Emails: la cabecera HTML (`resources/views/vendor/mail/html/header.blade.php`) muestra `cid:logo@synctaller`;
     el mailable debe adjuntarlo con `BrandingService::embedLogo()` (hoy, `ClientNotificationMail`).
 * **Favicon** (clave `favicon_path`, independiente del logo): `GET branding` lo informa en `favicon_url`;
-  `POST|DELETE system-settings/favicon` con `system-settings.update`. PNG o ICO cuadrado (16 a 1024 px) o SVG, hasta
-  512 KB, guardado tal cual. Un SVG con `<script>`, `<foreignObject>`, `<iframe>`, `<embed>`, `<object>`, eventos `on…` o
-  `javascript:` se rechaza (`UploadSystemFaviconRequest`): el archivo queda público y se ejecutaría al abrir su URL.
+  `POST|DELETE system-settings/favicon` con `system-settings.update`. Solo PNG cuadrado (16 a 1024 px), hasta 512 KB,
+  re-codificado (6.36; C1, historial 2.118). ICO y SVG se rechazan: el archivo queda público, un SVG podría ejecutar
+  código al abrir su URL y GD no re-codifica ninguno de los dos.
 
 ## 6.22 Aseguradoras
 
@@ -553,7 +553,8 @@ Entrega M4 de `docs/especificacion-aseguradoras.html` (decisión E y decisiones 
     historial 2.98), **sin `serve`** ni URL ni `temporaryUrl`;
   * nombre interno UUID con la extensión según el contenido (`claims/{claim}/{uuid}.ext`, armado solo en
     `ClaimDocumentService::pathFor`); el nombre original queda como dato;
-  * se guardan `mime`, `size` y `sha256`. `path` nunca sale en la API ni en la auditoría.
+  * se guardan `mime`, `size` y `sha256` del archivo guardado: una imagen se re-codifica antes (6.36), así que no
+    coinciden con los del archivo subido. `path` nunca sale en la API ni en la auditoría.
 * **Subida** (`POST claims/{claim}/documents`, multipart: `file`, `type` `ClaimDocumentType`, `notes`). Tipos:
   `loss_report`, `policy`, `contract`, `declarant_id`, `adjuster_report`, `authorization`, `photo` y `other`; el contrato y la
   cédula del declarante se sumaron con V20 (historial 2.87):
@@ -1067,3 +1068,25 @@ tabla `catalog_seeds` del taller (migración `000075`) y la columna `tenants.is_
 * **Usuarios y avisos de la demo:** sus usuarios nuevos reciben una contraseña aleatoria que el comando muestra una vez.
   En producción la demo se siembra sin cola ni correo reales: sus avisos no salen.
 * **Desarrollo:** `DatabaseSeeder` (`migrate --seed`, `db:seed`) siembra roles, catálogo y demo, como antes.
+
+## 6.36 Imágenes subidas
+
+C1 de la Fase C (historial 2.118; `App\Support\ImageSanitizer` y el trait `SanitizesImages` de los Form Requests). Primera
+parte de la deuda #16: los PDF quedan para el antivirus (C2).
+
+* **Toda imagen subida se re-codifica** antes de guardarse: fotos de recepción y de diagnóstico (alta y reemplazo), firma
+  de la entrega, imágenes de documentos de siniestros, logo y favicon. Se guardan solo los píxeles: se descartan el EXIF
+  (con el GPS de las fotos de celular), los comentarios y cualquier contenido escondido detrás de una imagen válida.
+* **Qué se acepta:** JPEG, PNG o WEBP de verdad, según el contenido y no la extensión (el favicon, solo PNG; el logo, PNG
+  o JPG), de hasta 25 megapíxeles. El tamaño en megapíxeles se mira antes de decodificar.
+* **Orientación:** un JPEG con `Orientation` en el EXIF se guarda girado como corresponde.
+* **Tamaño:** las fotos de recepción y de diagnóstico se achican a 2560 px de lado (una más chica no se agranda). La
+  firma, el logo, el favicon y las imágenes de los documentos conservan su resolución.
+* **Formato:** el mismo que se subió: JPEG y WEBP con calidad 85, PNG con su transparencia.
+* **Errores:** una imagen que no es del tipo aceptado, que supera los megapíxeles o que no se puede decodificar responde
+  `422 VALIDATION_ERROR` en su campo, con el motivo, sin guardar nada. Mensajes: «El archivo no es una imagen JPG, PNG o
+  WEBP válida.» (o los tipos del campo), «La imagen es demasiado grande: hasta 25 megapíxeles.» y «La imagen está dañada
+  o incompleta y no se puede leer.».
+* **Documentos de siniestros:** `size` y `sha256` son los del archivo guardado (el que se descarga), no los del subido.
+* **Una subida de imagen nueva** usa `SanitizesImages` en su Form Request y guarda el archivo de `validated()`, nunca el
+  de `$request->file()`.

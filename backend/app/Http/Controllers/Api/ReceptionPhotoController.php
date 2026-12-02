@@ -97,9 +97,10 @@ class ReceptionPhotoController extends Controller implements HasMiddleware
         $data = $request->validated();
         $oldPath = null;
 
-        if ($request->hasFile('file')) {
+        // La foto re-codificada (C1): la de validated(), no la que llegó.
+        if (isset($data['file'])) {
             $oldPath = $photo->path;
-            $file = $request->file('file');
+            $file = $data['file'];
 
             $photo->path = $file->store('receptions', PhotoFileService::DISK);
             $photo->original_name = $file->getClientOriginalName();

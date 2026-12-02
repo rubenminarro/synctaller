@@ -10,9 +10,12 @@ use App\Models\ReceptionPhoto;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
+use Tests\Concerns\MakesImages;
 
 class ReceptionTest extends ReceptionTestCase
 {
+    use MakesImages;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -403,5 +406,38 @@ class ReceptionTest extends ReceptionTestCase
         $this->patchJson("/api/receptions/{$reception['id']}", ['observations' => 'Revisado'])->assertOk();
         $this->postJson('/api/receptions', $this->receptionPayload())->assertForbidden()->assertJsonPath('error_code', 'FORBIDDEN');
         $this->deleteJson("/api/receptions/{$reception['id']}")->assertForbidden();
+    }
+
+    /**
+     * C1 (historial 2.118): la foto se guarda re-codificada, sin el EXIF del celular, derecha y achicada a 2560 px; el
+     * reemplazo también. Una imagen dañada responde 422 sin guardar nada.
+     */
+    public function test_reception_photos_are_recoded_without_metadata_and_scaled_down(): void
+    {
+        Storage::fake('public');
+        Storage::fake('tenant_private');
+
+        $reception = $this->createReception();
+        $url = "/api/receptions/{$reception['id']}/photos";
+
+        $photo = $this->postJson($url, ['photos' => [['file' => $this->jpegWithExif('frente.jpg', 3000, 1500, orientation: 6)]]])
+            ->assertCreated()
+            ->json('data.0');
+
+        $stored = Storage::disk('tenant_private')->get(ReceptionPhoto::findOrFail($photo['id'])->path);
+        $this->assertStringNotContainsString(self::EXIF_SECRET, $stored);
+        $this->assertSame([1280, 2560, IMAGETYPE_JPEG], array_slice(getimagesizefromstring($stored), 0, 3));
+
+        $this->patch("{$url}/{$photo['id']}", ['file' => $this->jpegWithExif('frente2.jpg', 200, 100)], ['Accept' => 'application/json'])
+            ->assertOk();
+        $replaced = Storage::disk('tenant_private')->get(ReceptionPhoto::findOrFail($photo['id'])->path);
+        $this->assertStringNotContainsString(self::EXIF_SECRET, $replaced);
+
+        $this->postJson($url, ['photos' => [['file' => $this->corruptJpeg()]]])
+            ->assertStatus(422)
+            ->assertJsonPath('error_code', 'VALIDATION_ERROR')
+            ->assertJsonValidationErrors(['photos.0.file' => 'La imagen está dañada o incompleta y no se puede leer.']);
+        $this->assertSame(1, ReceptionPhoto::where('reception_id', $reception['id'])->count());
+        $this->assertCount(1, Storage::disk('tenant_private')->allFiles());
     }
 }

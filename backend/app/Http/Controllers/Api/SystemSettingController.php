@@ -66,7 +66,7 @@ class SystemSettingController extends Controller implements HasMiddleware
     {
         return $this->successResponse(
             'Logo actualizado correctamente.',
-            $this->brandingService->storeLogo($request->file('logo')),
+            $this->brandingService->storeLogo($request->validated('logo')),
             200
         );
     }
@@ -84,7 +84,7 @@ class SystemSettingController extends Controller implements HasMiddleware
     {
         return $this->successResponse(
             'Favicon actualizado correctamente.',
-            $this->brandingService->storeFavicon($request->file('favicon')),
+            $this->brandingService->storeFavicon($request->validated('favicon')),
             200
         );
     }
