@@ -1460,6 +1460,19 @@ Reproducido en Docker (`mysql:9.7`, 9.7.4) con los permisos de producción: el m
 | Respaldos ya hechos | Los de R2 anteriores al despliegue (desde el 2026-12-01) conservan las líneas. El runbook los importa filtrándolas con `sed`, probado en Docker sobre un dump con GTID. Vencen solos a los 30 días |
 | Observación | `mysqldump` 9.7 avisa `SELECT command denied … for table 'column_masking_policy'` al volcar con el usuario de la aplicación, pero termina con código 0 y el dump se importa completo: no se cambia |
 
+### 2.125 Fase D: restauración de prueba del taller #1 desde R2 (2026-12-03)
+
+Punto 4 del paso 8 del [montaje](produccion.md#paso-8-fase-d-en-el-servidor-en-curso), en el servidor, con sus comandos
+y comprobaciones. Sin cambios de código. Con esto, de la Fase D solo queda el alta del piloto.
+
+| Tema | Decisión |
+|---|---|
+| Respaldo usado | Uno nuevo del taller #1 (`tenants:backup --tenant=1`, `2026-12-03-145756`), hecho después de desplegar la 2.124, y no el de las 03:00 con el filtro del runbook: así la prueba cubre también la corrección |
+| Prueba de que se restauró | Un cliente cargado en `prueba` después del respaldo, que desapareció; el cargado antes del respaldo siguió. El taller se suspendió durante el cambio de base, como pide el runbook |
+| Herramienta para bajar de R2 | El disco de respaldos de la aplicación desde `tinker`, sin configurar `rclone` en el servidor: usa las credenciales que ya están en `shared/.env` |
+| Archivos | No se restauraron (paso 3 del runbook, opcional): `private.tar.gz` se bajó y se comprobó que se lee. Sin `public.tar.gz`: la carpeta pública del taller #1 está vacía y el comando no sube una carpeta vacía |
+| Base del taller #1 | Desde entonces, `synctaller_prueba_r`; `synctaller_prueba` se borró |
+
 ---
 
 ## 3. Frontend
