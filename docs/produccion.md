@@ -78,9 +78,9 @@ y la Fase C del lado del repositorio) está en el mismo lugar.
 
 ## Infraestructura
 
-**Estado al 2026-12-01:** el sistema está publicado en `https://synctaller.com`. Los pasos 1 a 6 del montaje están
-hechos (abajo, "Montaje"); el primer despliegue es la release `20261201160307-7e32d92`. Todavía no hay ningún taller
-dado de alta. Esta parte es el inventario de lo contratado y de lo montado (V9b, historial 2.111; montaje, 2.114).
+**Estado al 2026-12-02:** el sistema está publicado en `https://synctaller.com`. Los pasos 1 a 7 del montaje están
+hechos (abajo, "Montaje"); la release publicada es `20261202210858-3d5ba06`, con la Fase C completa. Todavía no hay
+ningún taller dado de alta. Esta parte es el inventario de lo contratado y de lo montado (V9b, historial 2.111; montaje, 2.114).
 
 > Ningún secreto va en este documento ni en el repositorio: tokens, claves, contraseñas y la Secret Access Key de R2
 > viven solo en el `.env` del servidor y en el panel de cada proveedor. Acá van los nombres de las variables, no sus
@@ -102,8 +102,8 @@ dado de alta. Esta parte es el inventario de lo contratado y de lo montado (V9b,
 | Dominio y DNS | `synctaller.com` en Cloudflare Registrar, DNS en Cloudflare | Activo |
 | Respaldos | Cloudflare R2, bucket `synctaller-backups` | Activo y probado |
 | Correo saliente | Resend, dominio `mail.synctaller.com` | Activo y probado |
-| Antivirus | ClamAV (`clamav-daemon` y `clamav-freshclam`) de Ubuntu, para los PDF subidos (C2, historial 2.119) | Pendiente ("Pendiente en el servidor") |
-| Monitoreo | Alertas de errores por correo (Resend), chequeos de `/up` y latidos a Better Stack (C3, historial 2.120) | Pendiente ("Pendiente en el servidor") |
+| Antivirus | ClamAV 1.5.4 (`clamav-daemon` y `clamav-freshclam`) de Ubuntu, para los PDF subidos (C2, historial 2.119) | Activo |
+| Monitoreo | Alertas de errores por correo (Resend), chequeos de `/up` y latidos a Better Stack, plan gratuito (C3, historial 2.120) | Activo |
 
 Drivers de Laravel en producción: `DB_CONNECTION=mysql`; `SESSION_DRIVER`, `QUEUE_CONNECTION` y `CACHE_STORE` en
 `database` (sin Redis). La cola y la cache van en la base central (historial 2.96).
@@ -251,8 +251,8 @@ Variables del `.env` del servidor (paquete `resend/resend-php`): `MAIL_MAILER=re
 
 ### Montaje
 
-Los pasos 1 a 6 están hechos: los 1 a 3 (servidor, acceso, seguridad, dominio, DNS, respaldos y correo) el 2026-11-30 y
-los 4.1 a 6 el 2026-12-01. Cada paso se hizo y se verificó por separado.
+Los pasos 1 a 7 están hechos: los 1 a 3 (servidor, acceso, seguridad, dominio, DNS, respaldos y correo) el 2026-11-30,
+los 4.1 a 6 el 2026-12-01 y el 7 (Fase C) el 2026-12-02. Cada paso se hizo y se verificó por separado.
 
 Método acordado: un paso por vez y sin avanzar hasta verificarlo. Los secretos nunca se pegan en el chat ni en la
 línea de comandos; en el servidor se cargan con `read -rsp`. Viven en el gestor de contraseñas del usuario.
@@ -311,8 +311,47 @@ Lo que quedó en el servidor:
 * La regla de `sudoers` en `/etc/sudoers.d/synctaller-deploy`, para que `deploy` recargue PHP-FPM sin contraseña:
   `deploy ALL=(root) NOPASSWD: /usr/bin/systemctl reload php8.5-fpm`.
 * Los archivos de Nginx, Supervisor y cron de la tabla, instalados.
-* Primer despliegue el 2026-12-01: release `20261201160307-7e32d92` (el `main` de ese día).
+* Primer despliegue el 2026-12-01: release `20261201160307-7e32d92` (el `main` de ese día). La release publicada está
+  en "Infraestructura", arriba.
 * Respaldo comprobado con `php artisan tenants:backup` (arriba, "Respaldos") y correo de Laravel por Resend.
+
+#### Paso 7: Fase C en el servidor (hecho)
+
+El 2026-12-02 (historial 2.122). El orden importa: con el código de C2 y C3 publicado y sin `clamd`, toda subida de PDF
+responde `503 ANTIVIRUS_UNAVAILABLE` y `/up` responde 500.
+
+1. **ClamAV (C2):** `apt install clamav-daemon clamav-freshclam`. `freshclam` baja las firmas, pero `clamav-daemon` no
+   arranca si al instalarse todavía no estaban, y no lo reintenta: con las firmas en `/var/lib/clamav/`,
+   `sudo systemctl enable --now clamav-daemon`. `clamav-freshclam` arranca, pero no queda habilitado al inicio:
+   `sudo systemctl enable clamav-freshclam` (sin eso, después de un reinicio las firmas dejan de actualizarse). Los dos,
+   `enabled` y `active`. `/etc/clamav/clamd.conf` del paquete ya trae lo necesario:
+   `LocalSocket /var/run/clamav/clamd.ctl`, `LocalSocketMode 666` (el usuario `deploy` de PHP-FPM usa el socket) y
+   `StreamMaxLength 25M` (se suben hasta 10 MB). `clamd` ocupa alrededor de 1 GB, y el doble por un momento al recargar
+   las firmas.
+2. **Variables en `shared/.env`** (`current/backend/.env` es un enlace a ese archivo): `ANTIVIRUS_DRIVER=clamd`,
+   `CLAMAV_SOCKET=unix:///run/clamav/clamd.ctl`, `LOG_STACK=daily` (rota el log cada día y guarda 14; el canal `alerts`
+   se suma solo), `ALERT_MAIL_TO` (la casilla del usuario), `HEALTH_DISK_MAX_USED_PERCENT=90`, `HEARTBEAT_SCHEDULER_URL`
+   y `HEARTBEAT_BACKUP_URL`. Después de cambiarlas, como `deploy` en `current/backend`: `php8.5 artisan config:cache` y
+   `sudo systemctl reload php8.5-fpm` (o un despliegue, que hace las dos cosas).
+3. **Despliegue de `main`:** release `20261202210858-3d5ba06`.
+4. **Nginx de C5:** `deploy/nginx/synctaller.conf` de la release copiado a `/etc/nginx/conf.d/synctaller.conf`,
+   `nginx -t` y `systemctl reload nginx`.
+5. **Better Stack** (cuenta del usuario, plan gratuito): el monitor "SyncTaller up" de `https://synctaller.com/up`
+   cada 3 minutos, con aviso por correo; los heartbeats "scheduler" (cada minuto, 5 minutos de gracia) y "respaldo"
+   (cada día, 2 horas de gracia), cuyas URLs son las de `HEARTBEAT_*`. Una falla del respaldo se avisa con la URL más
+   `/fail`. El plan gratuito no avisa del vencimiento del certificado ni del dominio: el certificado se renueva solo
+   (paso 5) y el dominio, en Cloudflare.
+
+Comprobaciones:
+
+| Qué | Resultado |
+|---|---|
+| `clamd` como `deploy`, desde `php8.5` por el socket | `PING` → `PONG`; `INSTREAM` con la cadena EICAR → `Eicar-Test-Signature FOUND` |
+| `config:show antivirus` | `driver` `clamd` |
+| `/up` | 200 |
+| Límite del login de Nginx | 13 `POST /api/login` seguidos: 11 pasan a Laravel y 2 reciben `429` |
+| Alerta por correo | `php8.5 artisan tinker --execute="Log::error('Prueba de alerta C3')"` llegó a `ALERT_MAIL_TO` |
+| Better Stack | Monitor "Up"; heartbeat "scheduler" "Up" |
 
 ### Reconstrucción
 
@@ -350,32 +389,10 @@ Despliegue (paso 6), una sola vez:
 
 ### Pendiente en el servidor
 
-* Activar el monitoreo de la entrega C3 (historial 2.120; reglas 6.38), después de instalar ClamAV (abajo): sin clamd,
-  `/up` responde 500 desde el despliegue de C3 y manda una alerta por hora.
-  1. En `shared/.env`: `ALERT_MAIL_TO` (la casilla que recibe las alertas) y `LOG_STACK=daily` (rota el log cada día y
-     guarda 14). El canal `alerts` se suma solo. Después, `php artisan config:cache` y recargar PHP-FPM, o un despliegue.
-  2. Probar la alerta: `php artisan tinker --execute="Log::error('Prueba de alerta C3')"` en `current/backend`, como
-     `deploy`. Tiene que llegar un correo; uno segundo, igual, no (a lo sumo uno por hora).
-  3. Better Stack (cuenta del usuario, plan gratuito): un monitor HTTP de `https://synctaller.com/up` cada 3 minutos,
-     con aviso por correo y vencimiento del certificado; un heartbeat "scheduler" de 1 minuto y otro "respaldo" de 1 día,
-     cada uno con algo de gracia. Sus URLs van a `HEARTBEAT_SCHEDULER_URL` y `HEARTBEAT_BACKUP_URL` en `shared/.env`.
-  4. Comprobar que `/up` responde 200 y que los latidos llegan. Con el disco por encima del 90 %, la base central o
-     clamd caídos, `/up` responde 500 y Better Stack avisa.
-* Instalar ClamAV para la entrega C2 (antivirus de los PDF, historial 2.119; reglas 6.37). Hasta entonces, toda subida de
-  PDF responde `503 ANTIVIRUS_UNAVAILABLE`:
-  1. `apt install clamav-daemon clamav-freshclam`. `freshclam` baja las firmas y `clamd` arranca después: puede tardar
-     unos minutos. Comprobar con `systemctl status clamav-daemon clamav-freshclam`.
-  2. Comprobar en `/etc/clamav/clamd.conf` que estén `LocalSocket /var/run/clamav/clamd.ctl` y `LocalSocketMode 666`.
-     Ese modo permite que el usuario `deploy` de PHP-FPM use el socket. Por defecto, `StreamMaxLength` es 25 MB, más
-     que los 10 MB que se permiten subir.
-  3. En `shared/.env`: `ANTIVIRUS_DRIVER=clamd` y `CLAMAV_SOCKET=unix:///run/clamav/clamd.ctl`. Son los valores por
-     defecto, pero conviene dejarlos explícitos. Después, como `deploy` en `current/backend`, `php artisan config:cache`
-     y `sudo systemctl reload php8.5-fpm` (o un despliegue nuevo, que hace las dos cosas).
-  4. Probar con un PDF limpio y con el archivo EICAR, subidos a un siniestro de un taller de prueba. El EICAR tiene que
-     dar 422 y dejar en el log «Archivo rechazado por el antivirus.».
-  5. Memoria: `clamd` ocupa alrededor de 1 GB, y el doble por un momento al recargar las firmas.
-* Instalar el `deploy/nginx/synctaller.conf` de la entrega C5 (límite del login, historial 2.117): copiarlo a
-  `/etc/nginx/conf.d/synctaller.conf`, `nginx -t` y `systemctl reload nginx`. Hasta entonces solo rige el límite de Laravel.
+* Probar el antivirus por la aplicación, con el taller de prueba de la Fase D: un PDF limpio y el archivo EICAR subidos a
+  un siniestro. El EICAR tiene que dar 422 y dejar en el log «Archivo rechazado por el antivirus.». Hasta ahora se probó
+  contra `clamd` directo (paso 7).
+* Comprobar el primer latido de "respaldo" en Better Stack después del respaldo de las 03:00.
 * La Fase D del [roadmap](roadmap.md#producción-fases-a-a-d): restauración de prueba desde R2 (runbook, "Restaurar un
   taller") y primera alta con `php artisan tenants:create`, con un subdominio de `synctaller.com` y una base
   `synctaller_<subdominio>`. Siembra el catálogo inicial; un taller de prueba con datos de ejemplo se crea con `--demo`
