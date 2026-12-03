@@ -110,6 +110,20 @@ class BackupTenantsCommandTest extends TestCase
         $this->assertSame(Tenant::find(self::TEST_TENANT_ID)->database, end($dump['command']));
     }
 
+    /**
+     * Con GTID activo (el valor por defecto de MySQL 9.7), mysqldump agrega `SET @@SESSION.SQL_LOG_BIN` y
+     * `SET @@GLOBAL.GTID_PURGED`, que el usuario de la aplicación no puede ejecutar: la restauración fallaba con
+     * `ERROR 1227` (historial 2.124).
+     */
+    public function test_the_dump_leaves_out_the_gtid_statements_so_the_app_user_can_import_it(): void
+    {
+        $this->artisan('tenants:backup', ['--tenant' => [self::TEST_TENANT_ID]])->assertExitCode(0);
+
+        [$dump] = $this->dumps;
+
+        $this->assertContains('--set-gtid-purged=OFF', $dump['command']);
+    }
+
     public function test_it_archives_the_public_and_private_folders_of_each_tenant(): void
     {
         $id = self::TEST_TENANT_ID;
