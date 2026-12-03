@@ -13,7 +13,7 @@ Ninguna entrega empieza sin autorización del usuario, y cada una con su plan ap
 
 | Orden | Tarea | Bloqueo |
 |---|---|---|
-| 1 | Fase D: primer latido del respaldo y restauración de prueba del taller #1 (`prueba`) desde R2 | Desde las 03:00 del 2026-12-03, cuando el respaldo nocturno ya incluye el taller #1. En el servidor, puntos 3 y 4 del [paso 8](produccion.md#paso-8-fase-d-en-el-servidor-en-curso) |
+| 1 | Fase D: restauración de prueba del taller #1 (`prueba`) desde R2 | Desplegar la corrección del respaldo (2.124), en revisión. En el servidor, punto 4 del [paso 8](produccion.md#paso-8-fase-d-en-el-servidor-en-curso) |
 | 2 | Fase D: alta del taller piloto | Faltan sus datos (subdominio, nombre, administrador y empresa). Punto 5 del [paso 8](produccion.md#paso-8-fase-d-en-el-servidor-en-curso) |
 
 ## Fases
@@ -91,7 +91,7 @@ infraestructura (V9b, 2.111) se decidieron antes; el inventario del servidor est
 | Fase A | Documentación del servidor y prefijo `synctaller_` obligatorio para las bases | COMPLETADO el 2026-12-01 (2.114 y 2.115) |
 | Fase B | Catálogo inicial por taller, separado de la demo (`tenants:seed`, `tenants:create --demo`) | COMPLETADO el 2026-12-02 (2.116), en `main` con la CI en verde |
 | Fase C | Requisitos antes del primer taller comercial: C1 a C5 (abajo) | COMPLETADO el 2026-12-02 (C1 a C5), en el repositorio y en el servidor (paso 7 del montaje, 2.122) |
-| Fase D | Taller piloto (antes T6): alta del piloto con el catálogo, un taller de pruebas con la demo y una restauración de prueba desde R2 | EN CURSO desde el 2026-12-02 (2.123): taller de prueba #1 (`prueba.synctaller.com`, demo) y antivirus probado por la aplicación. Faltan el primer latido del respaldo, la restauración de prueba y el alta del piloto. Se hace en el servidor ([paso 8](produccion.md#paso-8-fase-d-en-el-servidor-en-curso)) |
+| Fase D | Taller piloto (antes T6): alta del piloto con el catálogo, un taller de pruebas con la demo y una restauración de prueba desde R2 | EN CURSO desde el 2026-12-02 (2.123): taller de prueba #1 (`prueba.synctaller.com`, demo) y antivirus probado por la aplicación. Primer respaldo nocturno con el taller #1 en R2 el 2026-12-03; su importación falló por las líneas de GTID del dump, corregido en `tenants:backup` (2.124). Faltan la restauración de prueba y el alta del piloto. Se hace en el servidor ([paso 8](produccion.md#paso-8-fase-d-en-el-servidor-en-curso)) |
 
 ### Fase C: requisitos antes del primer taller comercial
 
@@ -123,6 +123,7 @@ Resultado de cada corrida de los tests: la local de cada entrega y la de la CI s
 
 | Fecha | Backend | Frontend | Notas |
 |---|---|---|---|
+| 2026-12-03 | Tests puntuales en verde (23 corridas, 123 aserciones): `BackupTenantsCommandTest` (1 nuevo, comprobado quitando su protección) y `RestoreTenantCommandTest`; Pint sin pendientes | ESLint (sin cambios en el frontend) | Respaldo sin las líneas de GTID (historial 2.124). Corrida local en la rama `fix/respaldo-sin-gtid`, sin la suite completa. Error y corrección reproducidos en Docker (`mysql:9.7`) con los permisos de producción, también el filtro para los dumps anteriores. Sin revisión en navegador: las pantallas no cambian |
 | 2026-12-02 | Sin corrida: el cambio no tocó el backend (la CI lo omite por rutas) | Vitest en verde (71), ESLint y build | C4, gráficos con Chart.js (historial 2.121). Corrida de la CI sobre `main` (`cd1cd42`), no local. Fase C completa en el repositorio |
 | 2026-12-02 | Sin corrida: el cambio no tocó el backend | Vitest (`ChartCanvas.test.tsx`, 7 nuevos, y `src/features/reports`: 10 en verde), ESLint y build; cada protección comprobada quitándola | C4, gráficos con Chart.js (historial 2.121). Corrida local en la rama `feature/c4-chartjs`, sin la suite completa. Revisión en navegador de Ventas, Productividad y Presupuestos con administrador (claro y oscuro), cajero, jefe de taller, recepcionista y mecánico (403), en el entorno aislado (SQLite) |
 | 2026-12-02 | 705 tests en verde, 10356 aserciones (antes de C4); Pint sin pendientes | Sin corrida: el cambio no tocó el frontend (la CI lo omite por rutas) | C3, monitoreo (historial 2.120). Corrida de la CI sobre `main` (`8af83b9`), no local |

@@ -1445,6 +1445,21 @@ con sus comandos y comprobaciones. Sin cambios de código.
 | Archivo EICAR | Un PDF mínimo con la cadena EICAR dentro de un `stream`. La subida exige un contenido PDF (`mimetypes`) y ClamAV solo reconoce la cadena al principio de un archivo: suelta después de `%PDF-1.4` dio `OK`; dentro del `stream`, `Eicar-Signature FOUND` y la subida, `422` |
 | Pendiente | El primer latido del respaldo, la restauración de prueba del taller #1 y el alta del piloto, que espera sus datos ([producción](produccion.md#pendiente-en-el-servidor)) |
 
+### 2.124 Respaldo sin las líneas de GTID (Fase D, 2026-12-03)
+
+El primer respaldo nocturno con el taller #1 llegó a R2 completo (heartbeat "respaldo" en "Up"), pero la restauración de
+prueba falló al importar el dump con el usuario de la aplicación: `ERROR 1227 (42000) at line 18`, que exige SUPER,
+SYSTEM_VARIABLES_ADMIN o SESSION_VARIABLES_ADMIN. MySQL 9.7 trae GTID activo por defecto (`gtid_mode=ON`), y así
+`mysqldump` agrega `SET @@SESSION.SQL_LOG_BIN= 0;` y `SET @@GLOBAL.GTID_PURGED=…`, que solo sirven para replicación.
+Reproducido en Docker (`mysql:9.7`, 9.7.4) con los permisos de producción: el mismo error en la misma línea.
+
+| Tema | Decisión |
+|---|---|
+| Corrección | `tenants:backup` vuelca con `--set-gtid-purged=OFF`: el dump sale sin esas líneas y el usuario de la aplicación lo importa. Probado en Docker: importación con código 0 y los datos intactos, acentos incluidos. No hay réplicas, así que no se pierde nada |
+| Alternativas descartadas | Dar SYSTEM_VARIABLES_ADMIN al usuario de la aplicación (más permisos de los que necesita) e importar como root de MySQL (deja el runbook atado a un acceso que no todos los operadores tienen) |
+| Respaldos ya hechos | Los de R2 anteriores al despliegue (desde el 2026-12-01) conservan las líneas. El runbook los importa filtrándolas con `sed`, probado en Docker sobre un dump con GTID. Vencen solos a los 30 días |
+| Observación | `mysqldump` 9.7 avisa `SELECT command denied … for table 'column_masking_policy'` al volcar con el usuario de la aplicación, pero termina con código 0 y el dump se importa completo: no se cambia |
+
 ---
 
 ## 3. Frontend

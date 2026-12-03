@@ -63,8 +63,8 @@ de los archivos del servidor está en el [montaje](#montaje), paso 6. La CI solo
 | Pasar a privado las firmas y fotos anteriores a P8 | `php artisan tenants:privatize-files --tenant={id}` mueve cada firma y foto registrada en la base del taller de `storage/app/public/tenants/{id}` a `storage/app/tenants/{id}/private`, con la misma ruta; el branding queda en público. Se puede repetir: saltea lo que ya está en privado. Informa sin fallar los archivos que no están en ningún disco y, si uno ya estaba en privado, deja su copia pública (borrarla a mano cuando se haya comprobado). Termina con código 1 si un archivo no se pudo mover (conserva su copia pública; el motivo está en el log, `No se pudo pasar el archivo al disco privado.`): corregida la causa, repetir | Historial 2.106 |
 | Desplegar | Como `deploy`: `/var/www/synctaller/current/deploy/deploy.sh`. Código 0: publicado. Código 1: falló antes de publicar y no cambió nada (el motivo está en la salida). Código 2: publicado, pero `tenants:migrate` falló en algún taller, que quedó en mantenimiento: seguir la fila "`tenants:migrate` terminó con código 1". Un despliegue a la vez (lo impide un lock) | Historial 2.113 |
 | Volver a la versión anterior | `/var/www/synctaller/current/deploy/deploy.sh rollback` publica la release anterior a la actual, sin tocar las bases: las migraciones son compatibles hacia atrás. Se conservan las últimas 5 releases | Historial 2.113 |
-| Backup | Por taller, `mysqldump --single-transaction --routines` de cada base de `tenants.database` (activos, suspendidos y dados de baja sin `database_deleted_at`) y sus carpetas `storage/app/public/tenants/{id}` y `storage/app/tenants/{id}/private`; además, la base central. Diario y conservado 30 días fuera del servidor (V9a, historial 2.109), en Cloudflare R2 (V9b, 2.111). Lo hace `php artisan tenants:backup` a las 03:00 (scheduler): sube `{fecha}-{hora}/central.sql.gz` y, por taller, `tenant-{id}/database.sql.gz`, `public.tar.gz` y `private.tar.gz`. Si terminó con código 1, el log dice qué taller falló (`Falló el respaldo del taller.` con su `tenant_id`); los demás se respaldaron. Para repetir uno: `php artisan tenants:backup --tenant={id}`. Probar la restauración periódicamente con un taller de prueba | Especificación §3.9, historial 2.105 y 2.113 |
-| Restaurar un taller | 1. Crear una base vacía con otro nombre (`[a-z0-9_]` y con el prefijo `synctaller_`, como `synctaller_taller1_r`; `utf8mb4_unicode_ci`) e importar el dump, con la zona horaria de MySQL en `-03:00`. 2. `php artisan tenants:restore {id} {base_nueva}`: verifica la base (también que tenga el RUC del taller, si la actual responde), muestra lo que cambia, le aplica las migraciones que falten y cambia `tenants.database`. Con el taller activo, lo guardado en la base actual después del backup se pierde: para evitar escrituras, suspenderlo antes y reactivarlo después. 3. Si se restauran los archivos, copiar las carpetas del taller del backup a las de su id. 4. Comprobar el login por el host del taller. 5. Borrar la base anterior cuando ya no haga falta: el comando no la toca. Si terminó con código 1, no cambió nada; el motivo está en la salida y, si falló al preparar la base, en el log (`Falló la restauración del taller.` con su `tenant_id`) | Historial 2.105 |
+| Backup | Por taller, `mysqldump --single-transaction --routines --set-gtid-purged=OFF` de cada base de `tenants.database` (activos, suspendidos y dados de baja sin `database_deleted_at`) y sus carpetas `storage/app/public/tenants/{id}` y `storage/app/tenants/{id}/private`; además, la base central. Diario y conservado 30 días fuera del servidor (V9a, historial 2.109), en Cloudflare R2 (V9b, 2.111). Lo hace `php artisan tenants:backup` a las 03:00 (scheduler): sube `{fecha}-{hora}/central.sql.gz` y, por taller, `tenant-{id}/database.sql.gz`, `public.tar.gz` y `private.tar.gz` (una carpeta vacía no se sube). Si terminó con código 1, el log dice qué taller falló (`Falló el respaldo del taller.` con su `tenant_id`); los demás se respaldaron. Para repetir uno: `php artisan tenants:backup --tenant={id}`. Probar la restauración periódicamente con un taller de prueba | Especificación §3.9, historial 2.105, 2.113 y 2.124 |
+| Restaurar un taller | 1. Crear una base vacía con otro nombre (`[a-z0-9_]` y con el prefijo `synctaller_`, como `synctaller_taller1_r`; `utf8mb4_unicode_ci`) e importar el dump, con la zona horaria de MySQL en `-03:00`. Un dump hecho antes del despliegue de la 2.124 trae las líneas de GTID (`SET @@SESSION.SQL_LOG_BIN`, `SET @@GLOBAL.GTID_PURGED`), que el usuario de la aplicación no puede ejecutar (`ERROR 1227`): importarlo sin ellas, `gunzip -c database.sql.gz \| sed -e '/^SET @@SESSION.SQL_LOG_BIN/d' -e '/^SET @@GLOBAL.GTID_PURGED/,/;$/d' \| mysql …`. 2. `php artisan tenants:restore {id} {base_nueva}`: verifica la base (también que tenga el RUC del taller, si la actual responde), muestra lo que cambia, le aplica las migraciones que falten y cambia `tenants.database`. Con el taller activo, lo guardado en la base actual después del backup se pierde: para evitar escrituras, suspenderlo antes y reactivarlo después. 3. Si se restauran los archivos, copiar las carpetas del taller del backup a las de su id. 4. Comprobar el login por el host del taller. 5. Borrar la base anterior cuando ya no haga falta: el comando no la toca. Si terminó con código 1, no cambió nada; el motivo está en la salida y, si falló al preparar la base, en el log (`Falló la restauración del taller.` con su `tenant_id`) | Historial 2.105 y 2.124 |
 | Exportación asistida | A pedido de un taller suspendido, o dado de baja durante los 5 años desde `cancelled_at` (no si ya tiene `database_deleted_at`). Un CSV por tabla de su base y el dump SQL, más sus dos carpetas de storage, en un archivo comprimido que se entrega por un canal seguro. Sin `personal_access_tokens`, `password_reset_tokens`, `sessions`, `migrations` ni la columna `password` de `users` | Historial 2.94 y 2.105 |
 | Borrado a los 5 años | En la central, los talleres con `status = 'cancelled'`, `cancelled_at` de hace más de 5 años y `database_deleted_at` vacío. Por cada uno, comprobar que no hay una exportación pendiente ni un motivo legal para conservarla (V14), borrar su base (`DROP DATABASE`) y sus dos carpetas de storage, y completar `tenants.database_deleted_at`. La fila no se borra: queda `cancelled`, con su dominio y su base reservados, y `tenants:restore` la rechaza. Las copias en los backups siguen su propia retención | Historial 2.94 y 2.105 |
 | Corregir una baja hecha por error | Ningún comando revierte una baja. En la central: `UPDATE tenants SET status = 'active', cancelled_at = NULL WHERE id = {id} AND status = 'cancelled' AND database_deleted_at IS NULL`. Después, `php artisan tenants:migrate --tenant={id}`, porque mientras estuvo dado de baja no se migró. Los avisos que quedaron `failed` con `Taller dado de baja.` se reenvían desde la app | Historial 2.104 y 2.105 |
@@ -372,15 +372,26 @@ Empezado el 2026-12-02 (historial 2.123). Todo como `deploy`, en `/var/www/synct
    muestra una sola vez (la del administrador y la de los usuarios de ejemplo) van al gestor de contraseñas del
    usuario, como los demás secretos ("Montaje").
 2. **Antivirus por la aplicación (hecho el 2026-12-02):** ver "Probar el antivirus por la aplicación", abajo.
-3. **Primer latido del respaldo (pendiente):** después de las 03:00 del 2026-12-03, el heartbeat "respaldo" de Better
-   Stack en "Up" y, en R2, la carpeta `{fecha}-{hora}/` con `central.sql.gz` y `tenant-1/` (`database.sql.gz`,
-   `public.tar.gz` y `private.tar.gz`). Si falta, el log: `grep -h "respaldo\|backup" storage/logs/laravel-*.log`.
-4. **Restauración de prueba del taller #1 desde R2 (pendiente):** con el respaldo del punto 3, según el
+3. **Primer latido del respaldo (hecho el 2026-12-03):** el heartbeat "respaldo" de Better Stack en "Up" y, en R2, la
+   carpeta `2026-12-03-030002/` con `central.sql.gz` y `tenant-1/` (`database.sql.gz` y `private.tar.gz`; sin
+   `public.tar.gz`, que solo se sube si la carpeta pública del taller tiene archivos). Si falta algo, el log:
+   `grep -h "respaldo\|backup" storage/logs/laravel-*.log`.
+4. **Restauración de prueba del taller #1 desde R2 (en curso):** con el respaldo del punto 3, según el
    [runbook](#runbook-procedimientos-operativos), "Restaurar un taller": una base nueva `synctaller_prueba_r`
    (`utf8mb4_unicode_ci`), el dump importado con la zona horaria en `-03:00`, `php artisan tenants:restore 1
    synctaller_prueba_r`, el login por `prueba.synctaller.com` y, al final, el borrado de `synctaller_prueba`. Para
-   comprobar que se restauró de verdad, antes de restaurar se puede cargar algo en `prueba` que no esté en el respaldo y
-   ver que desaparece.
+   comprobar que se restauró de verdad, antes de restaurar se carga algo en `prueba` que no esté en el respaldo y se
+   ve que desaparece. El primer intento (2026-12-03) falló al importar: `ERROR 1227 (42000) at line 18` en
+   `SET @@SESSION.SQL_LOG_BIN= 0;` (historial 2.124). Los dumps de R2 anteriores a la corrección se importan con el
+   filtro del runbook.
+
+   Para bajar el respaldo de R2 alcanza con el disco de la aplicación, sin configurar `rclone`:
+
+   ```bash
+   php artisan tinker --execute='print_r(Storage::disk(config("backup.disk"))->directories());'
+   mkdir -p /home/deploy/restore
+   php artisan tinker --execute='$d=Storage::disk(config("backup.disk")); foreach(["database.sql.gz","private.tar.gz"] as $f){ $p="2026-12-03-030002/tenant-1/$f"; if($d->exists($p)){ file_put_contents("/home/deploy/restore/$f", $d->readStream($p)); echo "$f OK\n"; } else { echo "$f no está\n"; } }'
+   ```
 5. **Alta del taller piloto (pendiente):** el comando de "Alta de un taller comercial" del runbook, sin `--demo`. Faltan
    sus datos: subdominio, nombre, administrador (email, usuario, nombre y apellido) y empresa (nombre comercial, razón
    social y RUC).
@@ -393,6 +404,8 @@ Comprobaciones:
 | Login en `https://prueba.synctaller.com` | `admin@mail.com.py` entra |
 | PDF limpio subido desde la pantalla al siniestro 3 | Guardado (tipo Denuncia, 564 KB) |
 | PDF con la cadena EICAR, por la API al siniestro 3 | `422 VALIDATION_ERROR`: «El archivo no se aceptó: el antivirus detectó contenido malicioso.» en `file`. En el log, `WARNING Archivo rechazado por el antivirus.` con `tenant_id` 1, `original_name` `eicar.pdf` y `signature` `Eicar-Signature` |
+| Respaldo nocturno del 2026-12-03 | Heartbeat "respaldo" en "Up"; en R2, `2026-12-03-030002/` con `central.sql.gz` y `tenant-1/` (`database.sql.gz`, `private.tar.gz`) |
+| Importación del dump del taller #1 con el usuario de la aplicación | `ERROR 1227 (42000) at line 18: Access denied; you need (at least one of) the SUPER, SYSTEM_VARIABLES_ADMIN or SESSION_VARIABLES_ADMIN privilege(s)`: la base quedó con 0 tablas. `tenants:restore` la rechazó sin cambiar nada (código 1) y el taller se reactivó (historial 2.124) |
 
 ##### Probar el antivirus por la aplicación
 
@@ -458,7 +471,7 @@ Despliegue (paso 6), una sola vez:
 
 Lo que queda del [paso 8](#paso-8-fase-d-en-el-servidor-en-curso), en este orden:
 
-* Comprobar el primer latido de "respaldo" en Better Stack y el respaldo en R2 con el taller #1, después de las 03:00
-  del 2026-12-03.
-* La restauración de prueba del taller #1 desde ese respaldo.
+* Desplegar la corrección del respaldo (historial 2.124).
+* La restauración de prueba del taller #1 desde R2: con el dump del 2026-12-03 y el filtro del runbook, o con uno
+  nuevo hecho después del despliegue (`php artisan tenants:backup --tenant=1`).
 * El alta del taller piloto, cuando estén sus datos.

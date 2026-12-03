@@ -26,7 +26,8 @@ use Throwable;
  *   `database_deleted_at`. Un alta sin terminar (`provisioning`) no se respalda.
  * - `tenant-{id}/public.tar.gz` y `tenant-{id}/private.tar.gz`: sus dos carpetas de storage, si tienen archivos.
  *
- * Las bases se vuelcan con `mysqldump --single-transaction --routines` (el runbook de restauración las importa así). La
+ * Las bases se vuelcan con `mysqldump --single-transaction --routines --set-gtid-purged=OFF`, para que el usuario de la
+ * aplicación las pueda importar al restaurar (el runbook de restauración las importa así). La
  * contraseña va en un archivo de opciones temporal con permisos 600 (`--defaults-extra-file`), nunca en la línea de
  * comandos, que verían los demás procesos. No activa ningún taller: vuelca la base por su nombre y lee sus carpetas por
  * su id.
@@ -149,6 +150,10 @@ class BackupTenants extends Command
                 '--hex-blob',
                 // Sin el privilegio PROCESS, que el usuario de la aplicación no tiene (MySQL 8 en adelante).
                 '--no-tablespaces',
+                // Sin `SET @@SESSION.SQL_LOG_BIN` ni `SET @@GLOBAL.GTID_PURGED`, que mysqldump agrega con GTID activo (el
+                // valor por defecto de MySQL 9.7): exigen SUPER o SYSTEM_VARIABLES_ADMIN, y sin ellos el usuario de la
+                // aplicación no puede importar el volcado al restaurar (historial 2.124).
+                '--set-gtid-purged=OFF',
                 '--default-character-set=utf8mb4',
                 "--result-file={$sql}",
                 $database,
