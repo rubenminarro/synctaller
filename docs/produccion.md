@@ -376,22 +376,40 @@ Empezado el 2026-12-02 (historial 2.123). Todo como `deploy`, en `/var/www/synct
    carpeta `2026-12-03-030002/` con `central.sql.gz` y `tenant-1/` (`database.sql.gz` y `private.tar.gz`; sin
    `public.tar.gz`, que solo se sube si la carpeta pública del taller tiene archivos). Si falta algo, el log:
    `grep -h "respaldo\|backup" storage/logs/laravel-*.log`.
-4. **Restauración de prueba del taller #1 desde R2 (en curso):** con el respaldo del punto 3, según el
-   [runbook](#runbook-procedimientos-operativos), "Restaurar un taller": una base nueva `synctaller_prueba_r`
-   (`utf8mb4_unicode_ci`), el dump importado con la zona horaria en `-03:00`, `php artisan tenants:restore 1
-   synctaller_prueba_r`, el login por `prueba.synctaller.com` y, al final, el borrado de `synctaller_prueba`. Para
-   comprobar que se restauró de verdad, antes de restaurar se carga algo en `prueba` que no esté en el respaldo y se
-   ve que desaparece. El primer intento (2026-12-03) falló al importar: `ERROR 1227 (42000) at line 18` en
-   `SET @@SESSION.SQL_LOG_BIN= 0;` (historial 2.124). Los dumps de R2 anteriores a la corrección se importan con el
-   filtro del runbook.
-
-   Para bajar el respaldo de R2 alcanza con el disco de la aplicación, sin configurar `rclone`:
+4. **Restauración de prueba del taller #1 desde R2 (hecha el 2026-12-03):** según el
+   [runbook](#runbook-procedimientos-operativos), "Restaurar un taller". El primer intento, con el dump de las 03:00,
+   falló al importar: `ERROR 1227 (42000) at line 18` en `SET @@SESSION.SQL_LOG_BIN= 0;` (historial 2.124). Después
+   de desplegar la corrección (release `20261203145731-678f05a`), con un respaldo nuevo del taller (`2026-12-03-145756`).
+   Para comprobar que se restauró de verdad, después de ese respaldo se cargó un cliente en `prueba`, que desapareció
+   (historial 2.125). El taller #1 usa desde entonces la base `synctaller_prueba_r`; `synctaller_prueba` se borró.
 
    ```bash
+   cd /var/www/synctaller/current/backend
+   php artisan tenants:backup --tenant=1      # Respaldo 2026-12-03-145756 terminado.
+
+   # Bajar el respaldo con el disco de la aplicación, sin configurar rclone.
    php artisan tinker --execute='print_r(Storage::disk(config("backup.disk"))->directories());'
    mkdir -p /home/deploy/restore
-   php artisan tinker --execute='$d=Storage::disk(config("backup.disk")); foreach(["database.sql.gz","private.tar.gz"] as $f){ $p="2026-12-03-030002/tenant-1/$f"; if($d->exists($p)){ file_put_contents("/home/deploy/restore/$f", $d->readStream($p)); echo "$f OK\n"; } else { echo "$f no está\n"; } }'
+   php artisan tinker --execute='$d=Storage::disk(config("backup.disk")); foreach(["database.sql.gz","private.tar.gz"] as $f){ $p="2026-12-03-145756/tenant-1/$f"; if($d->exists($p)){ file_put_contents("/home/deploy/restore/$f", $d->readStream($p)); echo "$f OK\n"; } else { echo "$f no está\n"; } }'
+   gunzip -t /home/deploy/restore/database.sql.gz
+   gunzip -c /home/deploy/restore/database.sql.gz | grep -c '^SET @@SESSION.SQL_LOG_BIN\|^SET @@GLOBAL.GTID_PURGED'   # 0
+
+   # Importar con el usuario de la aplicación (pide DB_PASSWORD).
+   DBU=$(grep '^DB_USERNAME=' .env | cut -d= -f2- | tr -d '"')
+   mysql -u "$DBU" -p -e "CREATE DATABASE synctaller_prueba_r CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+   gunzip -c /home/deploy/restore/database.sql.gz | mysql -u "$DBU" -p --init-command="SET time_zone='-03:00'" synctaller_prueba_r
+
+   php artisan tenants:suspend 1
+   php artisan tenants:restore 1 synctaller_prueba_r
+   php artisan tenants:reactivate 1
+
+   # Con el login comprobado:
+   rm -rf /home/deploy/restore
+   mysql -u "$DBU" -p -e "DROP DATABASE synctaller_prueba"
    ```
+
+   Los archivos privados no se restauraron (el paso 3 del runbook es opcional): el `.tar.gz` se bajó y se comprobó
+   que se lee.
 5. **Alta del taller piloto (pendiente):** el comando de "Alta de un taller comercial" del runbook, sin `--demo`. Faltan
    sus datos: subdominio, nombre, administrador (email, usuario, nombre y apellido) y empresa (nombre comercial, razón
    social y RUC).
@@ -406,6 +424,13 @@ Comprobaciones:
 | PDF con la cadena EICAR, por la API al siniestro 3 | `422 VALIDATION_ERROR`: «El archivo no se aceptó: el antivirus detectó contenido malicioso.» en `file`. En el log, `WARNING Archivo rechazado por el antivirus.` con `tenant_id` 1, `original_name` `eicar.pdf` y `signature` `Eicar-Signature` |
 | Respaldo nocturno del 2026-12-03 | Heartbeat "respaldo" en "Up"; en R2, `2026-12-03-030002/` con `central.sql.gz` y `tenant-1/` (`database.sql.gz`, `private.tar.gz`) |
 | Importación del dump del taller #1 con el usuario de la aplicación | `ERROR 1227 (42000) at line 18: Access denied; you need (at least one of) the SUPER, SYSTEM_VARIABLES_ADMIN or SESSION_VARIABLES_ADMIN privilege(s)`: la base quedó con 0 tablas. `tenants:restore` la rechazó sin cambiar nada (código 1) y el taller se reactivó (historial 2.124) |
+| Despliegue de la corrección | `Publicado 20261203145731-678f05a.`, sin migraciones pendientes |
+| Respaldo nuevo del taller #1 | `Taller #1 (Taller de prueba): respaldado (base, archivos privados).` y `Respaldo 2026-12-03-145756 terminado.` La carpeta pública del taller tiene 0 archivos: por eso no hay `public.tar.gz` |
+| Dump nuevo | Íntegro (`gunzip -t`) y sin líneas de GTID (0) |
+| Importación con el usuario de la aplicación | Sin errores: 73 tablas en `synctaller_prueba_r` |
+| `tenants:restore 1 synctaller_prueba_r` | `Base restaurada: Taller de Prueba, RUC 80000000-0.` y, confirmado, `Taller #1 (prueba.synctaller.com): restaurado, ahora usa la base synctaller_prueba_r.` |
+| Login y datos después de restaurar | `admin@mail.com.py` entra. El cliente cargado después del respaldo no está y el cargado antes, sí |
+| Limpieza | `synctaller_prueba` borrada; `tenants.database` del taller #1: `synctaller_prueba_r` |
 
 ##### Probar el antivirus por la aplicación
 
@@ -469,9 +494,6 @@ Despliegue (paso 6), una sola vez:
 
 ### Pendiente en el servidor
 
-Lo que queda del [paso 8](#paso-8-fase-d-en-el-servidor-en-curso), en este orden:
+Lo que queda del [paso 8](#paso-8-fase-d-en-el-servidor-en-curso):
 
-* Desplegar la corrección del respaldo (historial 2.124).
-* La restauración de prueba del taller #1 desde R2: con el dump del 2026-12-03 y el filtro del runbook, o con uno
-  nuevo hecho después del despliegue (`php artisan tenants:backup --tenant=1`).
 * El alta del taller piloto, cuando estén sus datos.

@@ -13,8 +13,7 @@ Ninguna entrega empieza sin autorización del usuario, y cada una con su plan ap
 
 | Orden | Tarea | Bloqueo |
 |---|---|---|
-| 1 | Fase D: restauración de prueba del taller #1 (`prueba`) desde R2 | Sin bloqueo: la corrección del respaldo (2.124) está en `main` (`5db6477`) con la CI en verde. Primero, desplegarla. En el servidor, punto 4 del [paso 8](produccion.md#paso-8-fase-d-en-el-servidor-en-curso) |
-| 2 | Fase D: alta del taller piloto | Faltan sus datos (subdominio, nombre, administrador y empresa). Punto 5 del [paso 8](produccion.md#paso-8-fase-d-en-el-servidor-en-curso) |
+| 1 | Fase D: alta del taller piloto | Faltan sus datos (subdominio, nombre, administrador y empresa). Punto 5 del [paso 8](produccion.md#paso-8-fase-d-en-el-servidor-en-curso) |
 
 ## Fases
 
@@ -91,7 +90,7 @@ infraestructura (V9b, 2.111) se decidieron antes; el inventario del servidor est
 | Fase A | Documentación del servidor y prefijo `synctaller_` obligatorio para las bases | COMPLETADO el 2026-12-01 (2.114 y 2.115) |
 | Fase B | Catálogo inicial por taller, separado de la demo (`tenants:seed`, `tenants:create --demo`) | COMPLETADO el 2026-12-02 (2.116), en `main` con la CI en verde |
 | Fase C | Requisitos antes del primer taller comercial: C1 a C5 (abajo) | COMPLETADO el 2026-12-02 (C1 a C5), en el repositorio y en el servidor (paso 7 del montaje, 2.122) |
-| Fase D | Taller piloto (antes T6): alta del piloto con el catálogo, un taller de pruebas con la demo y una restauración de prueba desde R2 | EN CURSO desde el 2026-12-02 (2.123): taller de prueba #1 (`prueba.synctaller.com`, demo) y antivirus probado por la aplicación. Primer respaldo nocturno con el taller #1 en R2 el 2026-12-03; su importación falló por las líneas de GTID del dump, corregido en `tenants:backup` (2.124). Faltan la restauración de prueba y el alta del piloto. Se hace en el servidor ([paso 8](produccion.md#paso-8-fase-d-en-el-servidor-en-curso)) |
+| Fase D | Taller piloto (antes T6): alta del piloto con el catálogo, un taller de pruebas con la demo y una restauración de prueba desde R2 | EN CURSO desde el 2026-12-02 (2.123): taller de prueba #1 (`prueba.synctaller.com`, demo) y antivirus probado por la aplicación. Primer respaldo nocturno con el taller #1 en R2 el 2026-12-03; su importación falló por las líneas de GTID del dump, corregido en `tenants:backup` (2.124). Restauración de prueba del taller #1 desde R2 hecha el 2026-12-03 (2.125). Falta el alta del piloto. Se hace en el servidor ([paso 8](produccion.md#paso-8-fase-d-en-el-servidor-en-curso)) |
 
 ### Fase C: requisitos antes del primer taller comercial
 
