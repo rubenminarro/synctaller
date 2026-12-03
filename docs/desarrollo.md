@@ -202,4 +202,4 @@ son métodos de test: PHPUnit informa 705 corridas, porque un test con data prov
 | Migraciones en MySQL | A mano: los nombres de índices largos no fallan en SQLite |
 | Gráficos del frontend | `ChartCanvas.test.tsx` prueba la configuración con Chart.js simulado (jsdom no dibuja en canvas). El dibujo se revisa en un navegador; con Chrome headless, emulando `prefers-reduced-motion: reduce` (historial 2.121) |
 | Antivirus real (ClamAV) | La suite usa un `clamd` simulado (`tests/Fixtures/fake-clamd.php`). Con el real: `clamav/clamav` en Docker y el archivo EICAR (historial 2.119) |
-| Alertas por Resend y Better Stack | La suite usa el mailer `array` y `Http::fake`. El envío real y los latidos se prueban al activarlos en el servidor ([producción](produccion.md#pendiente-en-el-servidor)) |
+| Alertas por Resend y Better Stack | La suite usa el mailer `array` y `Http::fake`. El envío real y los latidos se probaron en el servidor ([producción](produccion.md#paso-7-fase-c-en-el-servidor-hecho)) |

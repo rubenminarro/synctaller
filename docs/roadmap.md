@@ -4,8 +4,8 @@ Fuente de verdad del estado de **todas las fases y entregas** del proyecto, de l
 verificación de los tests. Las fases conservan su numeración original y no se renumeran. El detalle técnico de cada
 módulo está en [`modulos.md`](modulos.md) y el motivo de cada decisión, en el [historial](historial.md).
 
-**El sistema está publicado desde el 2026-12-01, pero no está listo para talleres comerciales:** falta instalar ClamAV y
-activar el monitoreo en el servidor (C2 y C3) y el taller piloto de la Fase D.
+**El sistema está publicado desde el 2026-12-01, con la Fase C instalada en el servidor desde el 2026-12-02:** para
+recibir talleres comerciales falta el taller piloto de la Fase D.
 
 ## Próximas tareas
 
@@ -13,7 +13,7 @@ Ninguna entrega empieza sin autorización del usuario, y cada una con su plan ap
 
 | Orden | Tarea | Bloqueo |
 |---|---|---|
-| 1 | Fase D: taller piloto | Se hace en el servidor. Antes, instalar ClamAV (C2) y la configuración de Nginx de C5, y activar el monitoreo (C3) (ver [producción](produccion.md#pendiente-en-el-servidor)). El repositorio ya tiene los comandos: `tenants:create` (con `--demo` para el taller de prueba) y `tenants:restore`, con sus pasos en el [runbook](produccion.md#runbook-procedimientos-operativos) |
+| 1 | Fase D: taller piloto | Sin bloqueo. Se hace en el servidor, con los pendientes de [producción](produccion.md#pendiente-en-el-servidor) (probar el antivirus por la aplicación con el taller de prueba y comprobar el primer latido del respaldo). El repositorio ya tiene los comandos: `tenants:create` (con `--demo` para el taller de prueba) y `tenants:restore`, con sus pasos en el [runbook](produccion.md#runbook-procedimientos-operativos). Falta decidir el subdominio del piloto y el del taller de prueba |
 
 ## Fases
 
@@ -89,8 +89,8 @@ infraestructura (V9b, 2.111) se decidieron antes; el inventario del servidor est
 | Montaje del servidor | Pasos 1 a 6: servidor, acceso, seguridad, DNS, respaldos, correo, PHP, Nginx, MySQL, certificado y despliegue | COMPLETADO el 2026-12-01 (2.113 y 2.114). Publicado en `https://synctaller.com`, sin talleres |
 | Fase A | Documentación del servidor y prefijo `synctaller_` obligatorio para las bases | COMPLETADO el 2026-12-01 (2.114 y 2.115) |
 | Fase B | Catálogo inicial por taller, separado de la demo (`tenants:seed`, `tenants:create --demo`) | COMPLETADO el 2026-12-02 (2.116), en `main` con la CI en verde |
-| Fase C | Requisitos antes del primer taller comercial: C1 a C5 (abajo) | COMPLETADO en el repositorio el 2026-12-02 (C1 a C5). En el servidor falta instalar la configuración de Nginx de C5 y ClamAV (C2), y activar el monitoreo (C3) |
-| Fase D | Taller piloto (antes T6): alta del piloto con el catálogo, un taller de pruebas con la demo y una restauración de prueba desde R2 | PENDIENTE. Se hace en el servidor; aquí solo se dejan listos los comandos y la documentación. Antes, instalar en el servidor la configuración de Nginx de C5 y ClamAV (C2), y activar el monitoreo (C3) |
+| Fase C | Requisitos antes del primer taller comercial: C1 a C5 (abajo) | COMPLETADO el 2026-12-02 (C1 a C5), en el repositorio y en el servidor (paso 7 del montaje, 2.122) |
+| Fase D | Taller piloto (antes T6): alta del piloto con el catálogo, un taller de pruebas con la demo y una restauración de prueba desde R2 | PENDIENTE. Se hace en el servidor; aquí solo se dejan listos los comandos y la documentación |
 
 ### Fase C: requisitos antes del primer taller comercial
 
@@ -98,10 +98,10 @@ Orden y decisiones del usuario del 2026-12-02: C5 primero, después C1 a C4.
 
 | Entrega | Estado |
 |---|---|
-| C5: límite de intentos del login | COMPLETADO el 2026-12-02 (2.117), en `main` con la CI en verde. Falta instalar `deploy/nginx/synctaller.conf` en el servidor |
+| C5: límite de intentos del login | COMPLETADO el 2026-12-02 (2.117), en `main` con la CI en verde. En el servidor desde el 2026-12-02 (2.122) |
 | C1: re-codificación de las imágenes subidas | COMPLETADO el 2026-12-02 (2.118), en `main` con la CI en verde |
-| C2: antivirus para los PDF | COMPLETADO el 2026-12-02 (2.119), en `main` con la CI en verde. Falta instalar ClamAV en el servidor |
-| C3: monitoreo | COMPLETADO el 2026-12-02 (2.120), en `main` con la CI en verde. Falta activarlo en el servidor (`ALERT_MAIL_TO` y Better Stack) |
+| C2: antivirus para los PDF | COMPLETADO el 2026-12-02 (2.119), en `main` con la CI en verde. ClamAV en el servidor desde el 2026-12-02 (2.122) |
+| C3: monitoreo | COMPLETADO el 2026-12-02 (2.120), en `main` con la CI en verde. Activo en el servidor desde el 2026-12-02, con Better Stack (2.122) |
 | C4: gráficos | COMPLETADO el 2026-12-02 (2.121): Chart.js 4.6.1 (MIT) en lugar de ApexCharts |
 
 Requisitos que ya se cumplieron antes de la Fase C: fotos y firmas privadas (P8, 2.106) y validación del subdominio en el

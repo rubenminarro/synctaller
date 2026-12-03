@@ -1420,6 +1420,18 @@ Solo cambia el frontend: sin cambios de API, permisos, reglas ni `error_code`.
 | Tests | `ChartCanvas.test.tsx` (7, con Chart.js simulado porque jsdom no dibuja en canvas): barras verticales y horizontales con el formato en el eje y el tooltip, color por barra y marcas enteras, anillo, borde del anillo con un valor, sin recreación si los datos no cambian y destrucción al desmontar, y redibujo al cambiar el tema. Cada protección comprobada quitándola |
 | Navegador | Ventas, Productividad y Presupuestos con administrador (claro y oscuro), cajero, jefe de taller y recepcionista (cada uno ve sus reportes) y el mecánico (403), en el entorno aislado (SQLite). En Chrome headless la captura de un canvas animado queda en el primer cuadro aunque el canvas ya tenga el dibujo final (comprobado leyendo sus píxeles): las capturas se tomaron emulando `prefers-reduced-motion: reduce` |
 
+### 2.122 Fase C en el servidor (2026-12-02)
+
+C1 a C5 pasan del repositorio al servidor: paso 7 del [montaje](produccion.md#paso-7-fase-c-en-el-servidor-hecho), con
+sus comandos y comprobaciones. Sin cambios de código.
+
+| Tema | Decisión |
+|---|---|
+| Orden | ClamAV y las variables de `shared/.env` antes del despliegue de `main`: sin `clamd`, el código de C2 y C3 rechaza los PDF (`503`) y deja `/up` en 500. Después, la configuración de Nginx de C5 y Better Stack |
+| ClamAV | El de Ubuntu (1.5.4), con la configuración del paquete. `clamav-daemon` no arranca solo si al instalarse todavía no había firmas: se arranca y se habilita con `systemctl enable --now`. `clamav-freshclam` tampoco queda habilitado al inicio: `systemctl enable` |
+| Better Stack | Plan gratuito, en la cuenta del usuario: monitor de `/up` cada 3 minutos y heartbeats "scheduler" (1 minuto, 5 de gracia) y "respaldo" (1 día, 2 horas de gracia), con aviso por correo. El plan no incluye el aviso de vencimiento del certificado ni del dominio: se acepta, porque el certificado se renueva solo y el dominio está en Cloudflare |
+| Pendiente | La prueba del antivirus por la aplicación (necesita un taller: el de prueba de la Fase D) y el primer latido del respaldo ([producción](produccion.md#pendiente-en-el-servidor)) |
+
 ---
 
 ## 3. Frontend
