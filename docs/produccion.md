@@ -3,10 +3,10 @@
 Todo lo de producción: la arquitectura, los requisitos, cómo se publica, los procedimientos de operación (runbook) y
 el inventario del servidor. Lo que falta hacer está en el [roadmap](roadmap.md#producción-fases-a-a-d), Fases C y D.
 
-**Estado: PUBLICADO, SIN TALLERES.** Desde el 2026-12-01 el sistema está en `https://synctaller.com` (historial 2.114).
-La arquitectura está decidida (V9a, historial 2.109) y la infraestructura contratada (V9b, historial 2.111) y montada
-(abajo, "Infraestructura"). No hay ningún taller en uso: la primera alta es la del taller piloto (Fase D), no la
-migración de una instalación existente.
+**Estado: PUBLICADO, SIN TALLERES COMERCIALES.** Desde el 2026-12-01 el sistema está en `https://synctaller.com`
+(historial 2.114). La arquitectura está decidida (V9a, historial 2.109) y la infraestructura contratada (V9b, historial
+2.111) y montada (abajo, "Infraestructura"). Desde el 2026-12-02 existe el taller de demostración `prueba` (Fase D,
+historial 2.123). El primer taller comercial será el piloto (Fase D), no la migración de una instalación existente.
 
 ## Arquitectura (V9a)
 
@@ -252,7 +252,8 @@ Variables del `.env` del servidor (paquete `resend/resend-php`): `MAIL_MAILER=re
 ### Montaje
 
 Los pasos 1 a 7 están hechos: los 1 a 3 (servidor, acceso, seguridad, dominio, DNS, respaldos y correo) el 2026-11-30,
-los 4.1 a 6 el 2026-12-01 y el 7 (Fase C) el 2026-12-02. Cada paso se hizo y se verificó por separado.
+los 4.1 a 6 el 2026-12-01 y el 7 (Fase C) el 2026-12-02. El 8 (Fase D) está en curso. Cada paso se hizo y se verificó
+por separado.
 
 Método acordado: un paso por vez y sin avanzar hasta verificarlo. Los secretos nunca se pegan en el chat ni en la
 línea de comandos; en el servidor se cargan con `read -rsp`. Viven en el gestor de contraseñas del usuario.
@@ -353,6 +354,72 @@ Comprobaciones:
 | Alerta por correo | `php8.5 artisan tinker --execute="Log::error('Prueba de alerta C3')"` llegó a `ALERT_MAIL_TO` |
 | Better Stack | Monitor "Up"; heartbeat "scheduler" "Up" |
 
+#### Paso 8: Fase D en el servidor (en curso)
+
+Empezado el 2026-12-02 (historial 2.123). Todo como `deploy`, en `/var/www/synctaller/current/backend`.
+
+1. **Taller de prueba (hecho el 2026-12-02):** taller **#1**, `prueba.synctaller.com`, base `synctaller_prueba`,
+   de demostración. `demo` no se pudo usar: es un subdominio reservado (`multitenancy.reserved_subdomains`).
+
+   ```bash
+   php artisan tenants:create "Taller de prueba" prueba.synctaller.com synctaller_prueba --demo \
+     --admin-email=… --admin-username=adminprueba --admin-first-name=Administrador --admin-last-name=Prueba \
+     --company-name="Taller de Prueba" --company-legal-name="Taller de Prueba S.A." --company-tax-id=80000000-0
+   ```
+
+   Aunque sea `--demo`, el comando exige todas las opciones del administrador y de la empresa, y el email se valida con
+   DNS: tiene que ser de un dominio real y distinto de `admin@mail.com.py`, que crea la demo. Las dos contraseñas que
+   muestra una sola vez (la del administrador y la de los usuarios de ejemplo) van al gestor de contraseñas del
+   usuario, como los demás secretos ("Montaje").
+2. **Antivirus por la aplicación (hecho el 2026-12-02):** ver "Probar el antivirus por la aplicación", abajo.
+3. **Primer latido del respaldo (pendiente):** después de las 03:00 del 2026-12-03, el heartbeat "respaldo" de Better
+   Stack en "Up" y, en R2, la carpeta `{fecha}-{hora}/` con `central.sql.gz` y `tenant-1/` (`database.sql.gz`,
+   `public.tar.gz` y `private.tar.gz`). Si falta, el log: `grep -h "respaldo\|backup" storage/logs/laravel-*.log`.
+4. **Restauración de prueba del taller #1 desde R2 (pendiente):** con el respaldo del punto 3, según el
+   [runbook](#runbook-procedimientos-operativos), "Restaurar un taller": una base nueva `synctaller_prueba_r`
+   (`utf8mb4_unicode_ci`), el dump importado con la zona horaria en `-03:00`, `php artisan tenants:restore 1
+   synctaller_prueba_r`, el login por `prueba.synctaller.com` y, al final, el borrado de `synctaller_prueba`. Para
+   comprobar que se restauró de verdad, antes de restaurar se puede cargar algo en `prueba` que no esté en el respaldo y
+   ver que desaparece.
+5. **Alta del taller piloto (pendiente):** el comando de "Alta de un taller comercial" del runbook, sin `--demo`. Faltan
+   sus datos: subdominio, nombre, administrador (email, usuario, nombre y apellido) y empresa (nombre comercial, razón
+   social y RUC).
+
+Comprobaciones:
+
+| Qué | Resultado |
+|---|---|
+| Alta del taller de prueba | `Taller #1 (Taller de prueba): alta completa, el taller está activo.` |
+| Login en `https://prueba.synctaller.com` | `admin@mail.com.py` entra |
+| PDF limpio subido desde la pantalla al siniestro 3 | Guardado (tipo Denuncia, 564 KB) |
+| PDF con la cadena EICAR, por la API al siniestro 3 | `422 VALIDATION_ERROR`: «El archivo no se aceptó: el antivirus detectó contenido malicioso.» en `file`. En el log, `WARNING Archivo rechazado por el antivirus.` con `tenant_id` 1, `original_name` `eicar.pdf` y `signature` `Eicar-Signature` |
+
+##### Probar el antivirus por la aplicación
+
+Desde el servidor, no desde una PC con Windows: Defender borra el archivo EICAR apenas se crea. La subida acepta solo un
+contenido que sea PDF o imagen (`mimetypes`), y ClamAV reconoce la cadena EICAR solo al principio de un archivo: suelta
+después de `%PDF-1.4` da `OK`. Va dentro de un `stream` del PDF, que ClamAV revisa por separado:
+
+```bash
+cd ~
+EICAR='X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*'
+printf '%%PDF-1.4\n1 0 obj\n<< /Length 68 >>\nstream\n%s\nendstream\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%%%EOF\n' "$EICAR" > eicar.pdf
+file --mime-type eicar.pdf     # application/pdf
+clamdscan --stream eicar.pdf   # Eicar-Signature FOUND
+
+read -s -p "Contraseña: " PASS; echo
+TOKEN=$(curl -s https://prueba.synctaller.com/api/login -H 'Accept: application/json' \
+  --data-urlencode 'email=admin@mail.com.py' --data-urlencode "password=$PASS" \
+  | python3 -c 'import sys,json;print(json.load(sys.stdin)["data"]["token"])')
+curl -s -w '\nHTTP %{http_code}\n' https://prueba.synctaller.com/api/claims/3/documents \
+  -H "Authorization: Bearer $TOKEN" -H 'Accept: application/json' \
+  -F 'type=other' -F 'file=@eicar.pdf;type=application/pdf'                  # HTTP 422
+grep -h "rechazado por el antivirus" /var/www/synctaller/current/backend/storage/logs/laravel-*.log | tail -2
+
+curl -s -X POST https://prueba.synctaller.com/api/logout -H "Authorization: Bearer $TOKEN" -H 'Accept: application/json'
+rm ~/eicar.pdf; unset PASS TOKEN
+```
+
 ### Reconstrucción
 
 Para montar el servidor de nuevo (otro VPS o una reinstalación), seguir los pasos de "Montaje" con la configuración de
@@ -389,11 +456,9 @@ Despliegue (paso 6), una sola vez:
 
 ### Pendiente en el servidor
 
-* Probar el antivirus por la aplicación, con el taller de prueba de la Fase D: un PDF limpio y el archivo EICAR subidos a
-  un siniestro. El EICAR tiene que dar 422 y dejar en el log «Archivo rechazado por el antivirus.». Hasta ahora se probó
-  contra `clamd` directo (paso 7).
-* Comprobar el primer latido de "respaldo" en Better Stack después del respaldo de las 03:00.
-* La Fase D del [roadmap](roadmap.md#producción-fases-a-a-d): restauración de prueba desde R2 (runbook, "Restaurar un
-  taller") y primera alta con `php artisan tenants:create`, con un subdominio de `synctaller.com` y una base
-  `synctaller_<subdominio>`. Siembra el catálogo inicial; un taller de prueba con datos de ejemplo se crea con `--demo`
-  (runbook; historial 2.116).
+Lo que queda del [paso 8](#paso-8-fase-d-en-el-servidor-en-curso), en este orden:
+
+* Comprobar el primer latido de "respaldo" en Better Stack y el respaldo en R2 con el taller #1, después de las 03:00
+  del 2026-12-03.
+* La restauración de prueba del taller #1 desde ese respaldo.
+* El alta del taller piloto, cuando estén sus datos.

@@ -5,7 +5,7 @@ verificación de los tests. Las fases conservan su numeración original y no se 
 módulo está en [`modulos.md`](modulos.md) y el motivo de cada decisión, en el [historial](historial.md).
 
 **El sistema está publicado desde el 2026-12-01, con la Fase C instalada en el servidor desde el 2026-12-02:** para
-recibir talleres comerciales falta el taller piloto de la Fase D.
+recibir talleres comerciales falta terminar la Fase D, en curso desde el 2026-12-02 (taller de prueba `prueba` creado).
 
 ## Próximas tareas
 
@@ -13,7 +13,8 @@ Ninguna entrega empieza sin autorización del usuario, y cada una con su plan ap
 
 | Orden | Tarea | Bloqueo |
 |---|---|---|
-| 1 | Fase D: taller piloto | Sin bloqueo. Se hace en el servidor, con los pendientes de [producción](produccion.md#pendiente-en-el-servidor) (probar el antivirus por la aplicación con el taller de prueba y comprobar el primer latido del respaldo). El repositorio ya tiene los comandos: `tenants:create` (con `--demo` para el taller de prueba) y `tenants:restore`, con sus pasos en el [runbook](produccion.md#runbook-procedimientos-operativos). Falta decidir el subdominio del piloto y el del taller de prueba |
+| 1 | Fase D: primer latido del respaldo y restauración de prueba del taller #1 (`prueba`) desde R2 | Desde las 03:00 del 2026-12-03, cuando el respaldo nocturno ya incluye el taller #1. En el servidor, puntos 3 y 4 del [paso 8](produccion.md#paso-8-fase-d-en-el-servidor-en-curso) |
+| 2 | Fase D: alta del taller piloto | Faltan sus datos (subdominio, nombre, administrador y empresa). Punto 5 del [paso 8](produccion.md#paso-8-fase-d-en-el-servidor-en-curso) |
 
 ## Fases
 
@@ -90,7 +91,7 @@ infraestructura (V9b, 2.111) se decidieron antes; el inventario del servidor est
 | Fase A | Documentación del servidor y prefijo `synctaller_` obligatorio para las bases | COMPLETADO el 2026-12-01 (2.114 y 2.115) |
 | Fase B | Catálogo inicial por taller, separado de la demo (`tenants:seed`, `tenants:create --demo`) | COMPLETADO el 2026-12-02 (2.116), en `main` con la CI en verde |
 | Fase C | Requisitos antes del primer taller comercial: C1 a C5 (abajo) | COMPLETADO el 2026-12-02 (C1 a C5), en el repositorio y en el servidor (paso 7 del montaje, 2.122) |
-| Fase D | Taller piloto (antes T6): alta del piloto con el catálogo, un taller de pruebas con la demo y una restauración de prueba desde R2 | PENDIENTE. Se hace en el servidor; aquí solo se dejan listos los comandos y la documentación |
+| Fase D | Taller piloto (antes T6): alta del piloto con el catálogo, un taller de pruebas con la demo y una restauración de prueba desde R2 | EN CURSO desde el 2026-12-02 (2.123): taller de prueba #1 (`prueba.synctaller.com`, demo) y antivirus probado por la aplicación. Faltan el primer latido del respaldo, la restauración de prueba y el alta del piloto. Se hace en el servidor ([paso 8](produccion.md#paso-8-fase-d-en-el-servidor-en-curso)) |
 
 ### Fase C: requisitos antes del primer taller comercial
 
