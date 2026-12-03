@@ -13,7 +13,7 @@ Ninguna entrega empieza sin autorización del usuario, y cada una con su plan ap
 
 | Orden | Tarea | Bloqueo |
 |---|---|---|
-| 1 | Fase D: restauración de prueba del taller #1 (`prueba`) desde R2 | Desplegar la corrección del respaldo (2.124), en revisión. En el servidor, punto 4 del [paso 8](produccion.md#paso-8-fase-d-en-el-servidor-en-curso) |
+| 1 | Fase D: restauración de prueba del taller #1 (`prueba`) desde R2 | Sin bloqueo: la corrección del respaldo (2.124) está en `main` (`5db6477`) con la CI en verde. Primero, desplegarla. En el servidor, punto 4 del [paso 8](produccion.md#paso-8-fase-d-en-el-servidor-en-curso) |
 | 2 | Fase D: alta del taller piloto | Faltan sus datos (subdominio, nombre, administrador y empresa). Punto 5 del [paso 8](produccion.md#paso-8-fase-d-en-el-servidor-en-curso) |
 
 ## Fases
@@ -123,6 +123,7 @@ Resultado de cada corrida de los tests: la local de cada entrega y la de la CI s
 
 | Fecha | Backend | Frontend | Notas |
 |---|---|---|---|
+| 2026-12-03 | 706 tests en verde, 10358 aserciones (antes de la restauración de prueba); Pint sin pendientes | Sin corrida: el cambio no tocó el frontend (la CI lo omite por rutas) | Respaldo sin las líneas de GTID (historial 2.124). Corrida de la CI sobre `main` (`5db6477`), no local |
 | 2026-12-03 | Tests puntuales en verde (23 corridas, 123 aserciones): `BackupTenantsCommandTest` (1 nuevo, comprobado quitando su protección) y `RestoreTenantCommandTest`; Pint sin pendientes | ESLint (sin cambios en el frontend) | Respaldo sin las líneas de GTID (historial 2.124). Corrida local en la rama `fix/respaldo-sin-gtid`, sin la suite completa. Error y corrección reproducidos en Docker (`mysql:9.7`) con los permisos de producción, también el filtro para los dumps anteriores. Sin revisión en navegador: las pantallas no cambian |
 | 2026-12-02 | Sin corrida: el cambio no tocó el backend (la CI lo omite por rutas) | Vitest en verde (71), ESLint y build | C4, gráficos con Chart.js (historial 2.121). Corrida de la CI sobre `main` (`cd1cd42`), no local. Fase C completa en el repositorio |
 | 2026-12-02 | Sin corrida: el cambio no tocó el backend | Vitest (`ChartCanvas.test.tsx`, 7 nuevos, y `src/features/reports`: 10 en verde), ESLint y build; cada protección comprobada quitándola | C4, gráficos con Chart.js (historial 2.121). Corrida local en la rama `feature/c4-chartjs`, sin la suite completa. Revisión en navegador de Ventas, Productividad y Presupuestos con administrador (claro y oscuro), cajero, jefe de taller, recepcionista y mecánico (403), en el entorno aislado (SQLite) |
