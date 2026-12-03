@@ -1432,6 +1432,19 @@ sus comandos y comprobaciones. Sin cambios de código.
 | Better Stack | Plan gratuito, en la cuenta del usuario: monitor de `/up` cada 3 minutos y heartbeats "scheduler" (1 minuto, 5 de gracia) y "respaldo" (1 día, 2 horas de gracia), con aviso por correo. El plan no incluye el aviso de vencimiento del certificado ni del dominio: se acepta, porque el certificado se renueva solo y el dominio está en Cloudflare |
 | Pendiente | La prueba del antivirus por la aplicación (necesita un taller: el de prueba de la Fase D) y el primer latido del respaldo ([producción](produccion.md#pendiente-en-el-servidor)) |
 
+### 2.123 Fase D: taller de prueba y antivirus por la aplicación (2026-12-02)
+
+Primera parte de la Fase D, en el servidor: paso 8 del [montaje](produccion.md#paso-8-fase-d-en-el-servidor-en-curso),
+con sus comandos y comprobaciones. Sin cambios de código.
+
+| Tema | Decisión |
+|---|---|
+| Taller de prueba | Taller #1, `prueba.synctaller.com`, base `synctaller_prueba`, con `--demo`. El usuario eligió `demo`, pero es un subdominio reservado (`multitenancy.reserved_subdomains`); se usó `prueba`, la alternativa del runbook |
+| Orden | El taller de prueba antes del primer respaldo nocturno con Better Stack (03:00 del 2026-12-03): así ese respaldo ya lo incluye y sirve para la restauración de prueba desde R2 |
+| Prueba del antivirus | Desde el servidor y por la API, no desde la pantalla: en la PC del usuario (Windows) Defender borraría el archivo EICAR. El PDF limpio sí se subió desde la pantalla |
+| Archivo EICAR | Un PDF mínimo con la cadena EICAR dentro de un `stream`. La subida exige un contenido PDF (`mimetypes`) y ClamAV solo reconoce la cadena al principio de un archivo: suelta después de `%PDF-1.4` dio `OK`; dentro del `stream`, `Eicar-Signature FOUND` y la subida, `422` |
+| Pendiente | El primer latido del respaldo, la restauración de prueba del taller #1 y el alta del piloto, que espera sus datos ([producción](produccion.md#pendiente-en-el-servidor)) |
+
 ---
 
 ## 3. Frontend
