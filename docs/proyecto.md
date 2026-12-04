@@ -166,7 +166,7 @@ Versiones leídas de `composer.lock` y de la instalación del frontend el 2026-1
 | Componente | Versión | Uso |
 |---|---|---|
 | PHP | `^8.5` | Requisito del proyecto. El lock se resuelve para 8.5.13 (`config.platform.php`), la versión de producción; la CI y el entorno local también corren 8.5 (historial 2.116) |
-| `laravel/framework` | 13.42.0 | Framework. Los componentes de Symfony que usa, en 7.4 (`http-foundation`, `http-kernel`, `routing` y `yaml` en 7.4.23; historial 2.92) |
+| `laravel/framework` | 13.44.1 | Framework. Los componentes de Symfony que usa, en 7.4 (`http-foundation`, `http-kernel`, `routing` y `mailer` en 7.4.24 y `yaml` en 7.4.23; historial 2.92 y 2.127) |
 | `laravel/sanctum` | 4.3.3 | Tokens Bearer |
 | `spatie/laravel-permission` | 8.3.2 | Roles y permisos |
 | `barryvdh/laravel-dompdf` | 3.1.2 | PDF, con `dompdf/dompdf` 3.1.6 |
