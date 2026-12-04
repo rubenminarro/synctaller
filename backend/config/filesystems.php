@@ -30,10 +30,12 @@ return [
 
     'disks' => [
 
+        // Sin serve (deuda #14, historial 2.130): Laravel registraría GET y PUT storage/{path} con URL firmada, sin
+        // permisos, taller ni auditoría. Ningún archivo de la aplicación va a este disco: usar public o tenant_private.
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],
