@@ -1498,6 +1498,17 @@ monitoreo del mismo día. Sin cambios de código. Con el primer login en el pilo
 | Actualización mínima | `laravel/framework` 13.44.1 y `symfony/http-foundation`, `http-kernel`, `mailer` y `routing` 7.4.24, con la versión de cada uno y sin `--with-dependencies`, como en 2.92. `http-foundation` entra porque `http-kernel` 7.4.24 la exige. No se sube ningún otro paquete y el `composer.json` no cambia. `composer audit` queda sin avisos |
 | Revisión | Notas de 13.43.0 a 13.44.1: además de las correcciones de los avisos, cambian `email` (RFC 5321), `not_regex` (la aplicación no lo usa), `exists` y `unique` (comparan enteros y booleanos como texto y conservan todos los `where` de una columna) y los comodines con claves vacías. Lo demás son agregados (colas, Redis, Blade) que la aplicación no usa |
 
+### 2.128 Despliegue de la actualización de seguridad (deuda #30, 2026-12-04)
+
+Despliegue en el servidor de lo decidido en 2.127, después del merge del PR #80 y con la CI en verde sobre `main`
+(`1b498a6`). Sin cambios de código.
+
+| Tema | Resultado |
+|---|---|
+| Despliegue | `deploy.sh` como `deploy`: `Publicado 20261204114142-1b498a6.`, código 0. Sin migraciones nuevas |
+| Servicio | `/up` responde 200 en `https://synctaller.com` y en `https://autopora.synctaller.com` |
+| Versiones en el servidor | Las del `composer.lock` de `1b498a6` (`composer install --no-dev` del despliegue). En `current/backend`: `php8.5 artisan --version` da `Laravel Framework 13.44.1` y `composer audit --no-dev --locked`, `No security vulnerability advisories found.` |
+
 ---
 
 ## 3. Frontend
