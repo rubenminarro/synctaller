@@ -1434,7 +1434,7 @@ sus comandos y comprobaciones. Sin cambios de código.
 
 ### 2.123 Fase D: taller de prueba y antivirus por la aplicación (2026-12-02)
 
-Primera parte de la Fase D, en el servidor: paso 8 del [montaje](produccion.md#paso-8-fase-d-en-el-servidor-en-curso),
+Primera parte de la Fase D, en el servidor: paso 8 del [montaje](produccion.md#paso-8-fase-d-en-el-servidor-hecho),
 con sus comandos y comprobaciones. Sin cambios de código.
 
 | Tema | Decisión |
@@ -1462,7 +1462,7 @@ Reproducido en Docker (`mysql:9.7`, 9.7.4) con los permisos de producción: el m
 
 ### 2.125 Fase D: restauración de prueba del taller #1 desde R2 (2026-12-03)
 
-Punto 4 del paso 8 del [montaje](produccion.md#paso-8-fase-d-en-el-servidor-en-curso), en el servidor, con sus comandos
+Punto 4 del paso 8 del [montaje](produccion.md#paso-8-fase-d-en-el-servidor-hecho), en el servidor, con sus comandos
 y comprobaciones. Sin cambios de código. Con esto, de la Fase D solo queda el alta del piloto.
 
 | Tema | Decisión |
@@ -1472,6 +1472,21 @@ y comprobaciones. Sin cambios de código. Con esto, de la Fase D solo queda el a
 | Herramienta para bajar de R2 | El disco de respaldos de la aplicación desde `tinker`, sin configurar `rclone` en el servidor: usa las credenciales que ya están en `shared/.env` |
 | Archivos | No se restauraron (paso 3 del runbook, opcional): `private.tar.gz` se bajó y se comprobó que se lee. Sin `public.tar.gz`: la carpeta pública del taller #1 está vacía y el comando no sube una carpeta vacía |
 | Base del taller #1 | Desde entonces, `synctaller_prueba_r`; `synctaller_prueba` se borró |
+
+### 2.126 Fase D: alta del taller piloto y reinicio de MySQL a la madrugada (2026-12-04)
+
+Punto 5 del paso 8 del [montaje](produccion.md#paso-8-fase-d-en-el-servidor-hecho), en el servidor, y una alerta del
+monitoreo del mismo día. Sin cambios de código. Con el primer login en el piloto (punto 6), la Fase D queda completa.
+
+| Tema | Decisión |
+|---|---|
+| Taller piloto | Taller #2, `autopora.synctaller.com`, base `synctaller_autopora`, comercial: sin `--demo`, con el catálogo inicial (369 ítems) y sin datos de ejemplo |
+| Email del administrador | Uno que controla el usuario, no el del dueño del taller: el alta no manda correos, la contraseña solo se muestra en la consola y la aplicación no tiene recuperación de contraseña. El administrador cambia el email después desde la pantalla de usuarios. No queda en el repositorio (`--admin-email=…`) |
+| RUC | Sin el prefijo "RUC" (`80045773-0`): el sistema lo agrega al mostrarlo |
+| Contraseña del alta | Quedó expuesta al copiarla en el chat de trabajo: el administrador la cambió después del primer login, el mismo día |
+| Primer login | Hecho el 2026-12-04 con el usuario `autopora` |
+| Alerta del 2026-12-04, 06:18 | `SQLSTATE[HY000] [2002] Connection refused` en la central, desde `queue:work`. El journal muestra una parada ordenada de MySQL (`Deactivated successfully`, `Stopped` a las 06:18:43, `Started` a las 06:18:48; pico de 593 MB, sin swap), no una caída. El log tiene solo tres errores, a las :41, :44 y :47 (el worker reintenta cada 3 segundos), y el worker siguió solo. Sin acción |
+| Causa del reinicio | Confirmada: `unattended-upgrades` (`apt-daily-upgrade.service`, 06:18:33) actualizó `libssl3t64` y `openssl` (3.0.13-0ubuntu3.16 → 3.18) a las 06:18:36, y enseguida systemd reinició los servicios que usan OpenSSL: MySQL, Nginx, PHP-FPM, Supervisor (el worker), ClamAV, fail2ban y SSH (el patrón de `needrestart`). MySQL no se actualizó. Es lo esperado con las actualizaciones de seguridad activas: no se cambia. Se agrega al runbook qué mirar ante esta alerta y cuándo no hace falta actuar |
 
 ---
 

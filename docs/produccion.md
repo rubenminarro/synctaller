@@ -1,12 +1,13 @@
 # Producción
 
 Todo lo de producción: la arquitectura, los requisitos, cómo se publica, los procedimientos de operación (runbook) y
-el inventario del servidor. Lo que falta hacer está en el [roadmap](roadmap.md#producción-fases-a-a-d), Fases C y D.
+el inventario del servidor. El plan de producción (Fases A a D, completas) está en el [roadmap](roadmap.md#producción-fases-a-a-d).
 
-**Estado: PUBLICADO, SIN TALLERES COMERCIALES.** Desde el 2026-12-01 el sistema está en `https://synctaller.com`
+**Estado: PUBLICADO, CON EL TALLER PILOTO EN FUNCIONAMIENTO.** Desde el 2026-12-01 el sistema está en `https://synctaller.com`
 (historial 2.114). La arquitectura está decidida (V9a, historial 2.109) y la infraestructura contratada (V9b, historial
 2.111) y montada (abajo, "Infraestructura"). Desde el 2026-12-02 existe el taller de demostración `prueba` (Fase D,
-historial 2.123). El primer taller comercial será el piloto (Fase D), no la migración de una instalación existente.
+historial 2.123). El primer taller comercial es el piloto `autopora` (Fase D, historial 2.126), dado de alta el
+2026-12-04; no hubo migración de una instalación existente.
 
 ## Arquitectura (V9a)
 
@@ -69,6 +70,8 @@ de los archivos del servidor está en el [montaje](#montaje), paso 6. La CI solo
 | Borrado a los 5 años | En la central, los talleres con `status = 'cancelled'`, `cancelled_at` de hace más de 5 años y `database_deleted_at` vacío. Por cada uno, comprobar que no hay una exportación pendiente ni un motivo legal para conservarla (V14), borrar su base (`DROP DATABASE`) y sus dos carpetas de storage, y completar `tenants.database_deleted_at`. La fila no se borra: queda `cancelled`, con su dominio y su base reservados, y `tenants:restore` la rechaza. Las copias en los backups siguen su propia retención | Historial 2.94 y 2.105 |
 | Corregir una baja hecha por error | Ningún comando revierte una baja. En la central: `UPDATE tenants SET status = 'active', cancelled_at = NULL WHERE id = {id} AND status = 'cancelled' AND database_deleted_at IS NULL`. Después, `php artisan tenants:migrate --tenant={id}`, porque mientras estuvo dado de baja no se migró. Los avisos que quedaron `failed` con `Taller dado de baja.` se reenvían desde la app | Historial 2.104 y 2.105 |
 | Un aviso a cliente lleva más de 6 horas `pending` | La base de su taller no respondió durante todo el plazo de reintentos y el job quedó en `failed_jobs` de la central. Con la base otra vez disponible: `php artisan queue:failed` para ubicarlo y `php artisan queue:retry {uuid}` (o `all`). Mientras siga `pending`, el taller no lo puede reenviar (`CLIENT_NOTIFICATION_PENDING`) | Historial 2.96 |
+| «No se encontró el taller» desde el navegador, con el taller activo | Revisar que la dirección no tenga `www.` delante (`www.<subdominio>.synctaller.com`): el navegador suele completarla así y en la barra no se nota. El DNS comodín y Nginx aceptan ese host, pero el certificado comodín cubre un solo nivel (el navegador avisa «no seguro») y ningún taller tiene ese dominio, así que la API responde `404 TENANT_NOT_FOUND`. Desde C3 ese 404 no queda en el log de Laravel: se ve en el de Nginx (`sudo grep "api/login" /var/log/nginx/access.log \| tail`), con el referer `https://www.<subdominio>…`. Entrar escribiendo la dirección completa sin `www` y borrar la sugerencia del navegador | Primer login del taller piloto (2026-12-04) |
+| Alerta `SQLSTATE[HY000] [2002] Connection refused` en `127.0.0.1:3306` | MySQL no aceptaba conexiones. Casi siempre la manda el worker de la cola (`Origen: consola: … queue:work`), que consulta la central cada 3 segundos. Mirar: `systemctl status mysql --no-pager` (desde cuándo está `active (running)`), `sudo journalctl -u mysql --since "<fecha> <hora>" --no-pager` y `grep -h "ERROR" storage/logs/laravel-*.log \| tail` desde `current/backend`. Si el journal muestra una parada ordenada (`Deactivated successfully`, `Stopped`, `Started`) y los errores del log caen solo en esos segundos, no hay nada que hacer: el worker sigue solo (`sudo supervisorctl status`) y los jobs quedan en la cola. Para saber quién lo reinició: `grep "<fecha>" /var/log/dpkg.log \| grep " upgrade "` y `sudo grep "<fecha>" /var/log/unattended-upgrades/unattended-upgrades.log` (las actualizaciones automáticas corren de madrugada). Lo habitual: una actualización de una biblioteca compartida, como OpenSSL, reinicia en bloque los servicios que la usan (MySQL, Nginx, PHP-FPM, Supervisor, ClamAV), y la aplicación queda unos segundos sin responder. Si el journal dice `failed`, `killed` u `oom-kill`, sí hay que actuar: es una caída, no un reinicio | Historial 2.126 |
 
 ## Requisitos antes del primer taller comercial
 
@@ -224,7 +227,7 @@ Instalado el 2026-12-01 (paso 5): certificado ECDSA para los dos nombres, con re
 | Credenciales | Token S3 "Object Read & Write", limitado a ese bucket |
 | Endpoint | `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`, región `auto` |
 | Prueba | Subida y lectura comprobadas el 2026-11-30. El 2026-12-01, `php artisan tenants:backup` desde el servidor subió `2026-12-01-161637/central.sql.gz` |
-| Restauración de prueba | Pendiente (Fase D del [roadmap](roadmap.md#producción-fases-a-a-d)) |
+| Restauración de prueba | Hecha el 2026-12-03 con el taller #1 (historial 2.125; punto 4 del [paso 8](#paso-8-fase-d-en-el-servidor-hecho)) |
 
 Variables del `.env` del servidor (disco `s3` de `config/filesystems.php`, paquete `league/flysystem-aws-s3-v3`):
 `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION=auto`, `AWS_BUCKET=synctaller-backups`,
@@ -252,7 +255,7 @@ Variables del `.env` del servidor (paquete `resend/resend-php`): `MAIL_MAILER=re
 ### Montaje
 
 Los pasos 1 a 7 están hechos: los 1 a 3 (servidor, acceso, seguridad, dominio, DNS, respaldos y correo) el 2026-11-30,
-los 4.1 a 6 el 2026-12-01 y el 7 (Fase C) el 2026-12-02. El 8 (Fase D) está en curso. Cada paso se hizo y se verificó
+los 4.1 a 6 el 2026-12-01, el 7 (Fase C) el 2026-12-02 y el 8 (Fase D) entre el 2026-12-02 y el 2026-12-04. Cada paso se hizo y se verificó
 por separado.
 
 Método acordado: un paso por vez y sin avanzar hasta verificarlo. Los secretos nunca se pegan en el chat ni en la
@@ -354,7 +357,7 @@ Comprobaciones:
 | Alerta por correo | `php8.5 artisan tinker --execute="Log::error('Prueba de alerta C3')"` llegó a `ALERT_MAIL_TO` |
 | Better Stack | Monitor "Up"; heartbeat "scheduler" "Up" |
 
-#### Paso 8: Fase D en el servidor (en curso)
+#### Paso 8: Fase D en el servidor (hecho)
 
 Empezado el 2026-12-02 (historial 2.123). Todo como `deploy`, en `/var/www/synctaller/current/backend`.
 
@@ -410,9 +413,21 @@ Empezado el 2026-12-02 (historial 2.123). Todo como `deploy`, en `/var/www/synct
 
    Los archivos privados no se restauraron (el paso 3 del runbook es opcional): el `.tar.gz` se bajó y se comprobó
    que se lee.
-5. **Alta del taller piloto (pendiente):** el comando de "Alta de un taller comercial" del runbook, sin `--demo`. Faltan
-   sus datos: subdominio, nombre, administrador (email, usuario, nombre y apellido) y empresa (nombre comercial, razón
-   social y RUC).
+5. **Alta del taller piloto (hecha el 2026-12-04):** taller **#2**, `autopora.synctaller.com`, base
+   `synctaller_autopora`, comercial (sin `--demo`), con el comando de "Alta de un taller comercial" del runbook
+   (historial 2.126):
+
+   ```bash
+   php artisan tenants:create "Auto Pora" autopora.synctaller.com synctaller_autopora \
+     --admin-email=… --admin-username=autopora --admin-first-name=Albert --admin-last-name=Camus \
+     --company-name="AUTO PORA S.A." --company-legal-name="AUTO PORA S.A." --company-tax-id=80045773-0
+   ```
+
+   El RUC va sin el prefijo "RUC": el sistema lo agrega al mostrarlo. El alta no manda correos (la contraseña del
+   administrador solo se muestra en la consola) y la aplicación no tiene recuperación de contraseña: el email del
+   administrador puede ser uno que controle el usuario y se cambia después desde la pantalla de usuarios.
+6. **Primer login en el piloto (hecho el 2026-12-04):** en `https://autopora.synctaller.com` con `autopora`. La
+   contraseña del alta quedó expuesta al copiarla: se cambió ese mismo día desde la pantalla de usuarios.
 
 Comprobaciones:
 
@@ -431,6 +446,8 @@ Comprobaciones:
 | `tenants:restore 1 synctaller_prueba_r` | `Base restaurada: Taller de Prueba, RUC 80000000-0.` y, confirmado, `Taller #1 (prueba.synctaller.com): restaurado, ahora usa la base synctaller_prueba_r.` |
 | Login y datos después de restaurar | `admin@mail.com.py` entra. El cliente cargado después del respaldo no está y el cargado antes, sí |
 | Limpieza | `synctaller_prueba` borrada; `tenants.database` del taller #1: `synctaller_prueba_r` |
+| Alta del taller piloto | Base lista, migraciones aplicadas, roles y permisos, `catálogo inicial (369 ítems nuevos)`, administrador (usuario `autopora`), configuración del taller y `Taller #2 (Auto Pora): alta completa, el taller está activo.` |
+| Login en `https://autopora.synctaller.com` | `autopora` entra |
 
 ##### Probar el antivirus por la aplicación
 
@@ -494,6 +511,4 @@ Despliegue (paso 6), una sola vez:
 
 ### Pendiente en el servidor
 
-Lo que queda del [paso 8](#paso-8-fase-d-en-el-servidor-en-curso):
-
-* El alta del taller piloto, cuando estén sus datos.
+Nada: el [paso 8](#paso-8-fase-d-en-el-servidor-hecho) terminó el 2026-12-04 con el primer login en el taller piloto.
