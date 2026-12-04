@@ -1507,7 +1507,7 @@ Despliegue en el servidor de lo decidido en 2.127, después del merge del PR #80
 |---|---|
 | Despliegue | `deploy.sh` como `deploy`: `Publicado 20261204114142-1b498a6.`, código 0. Sin migraciones nuevas |
 | Servicio | `/up` responde 200 en `https://synctaller.com` y en `https://autopora.synctaller.com` |
-| Versiones en el servidor | Las del `composer.lock` de `1b498a6` (`composer install --no-dev` del despliegue). `artisan --version`, `composer show` y `composer audit --no-dev --locked` en el servidor: PENDIENTE DE VERIFICACIÓN (no se informaron) |
+| Versiones en el servidor | Las del `composer.lock` de `1b498a6` (`composer install --no-dev` del despliegue). En `current/backend`: `php8.5 artisan --version` da `Laravel Framework 13.44.1` y `composer audit --no-dev --locked`, `No security vulnerability advisories found.` |
 
 ---
 
