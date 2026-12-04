@@ -53,8 +53,8 @@ jobs:
       - name: Tests
         run: php artisan test
 
-  # Humo sobre el motor de producción (MySQL 9.7): la suite corre sobre SQLite y no ve, por ejemplo, el límite de 64
-  # caracteres en los nombres de índices. Migra la base central y da de alta un taller completo con `tenants:create`
+  # Humo sobre el motor de producción (MySQL 9.7): el alta de un taller, que la suite solo prueba sobre SQLite (suite
+  # `SQLite` de phpunit.xml). Migra la base central y da de alta un taller completo con `tenants:create`
   # (CREATE DATABASE, migraciones, roles, administrador y configuración), como en producción.
   backend-mysql:
     needs: changes
@@ -116,6 +116,58 @@ jobs:
           php artisan tenants:migrate
           php artisan migrate:status --database=central --path=database/migrations/central
           mysql -h 127.0.0.1 -u root -e "SELECT id, domain, status FROM synctaller_central.tenants; SELECT COUNT(*) AS tablas FROM information_schema.tables WHERE table_schema = 'synctaller_ci';"
+
+  # La suite sobre el motor de producción (deuda #29): órdenes, comparación de textos, tipos y `lockForUpdate`, que
+  # SQLite trata distinto o ignora. Corre la suite `Feature` de phpunit.xml; la `SQLite` (tests/Feature/Tenancy y
+  # SeedingTenantTest) maneja bases de taller como archivos y queda en el job `backend`.
+  backend-tests-mysql:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      mysql:
+        image: mysql:9.7
+        env:
+          # Contenedor descartable de la CI: sin contraseña, para no escribir ninguna en el repositorio.
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+          MYSQL_DATABASE: synctaller_testing
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      # El entorno manda sobre los <env> de phpunit.xml, que no se fuerzan.
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: '3306'
+      DB_USERNAME: root
+      DB_PASSWORD: ''
+      DB_DATABASE: synctaller_testing
+      DB_CENTRAL_DATABASE: synctaller_testing_central
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          # pdo_sqlite: HealthCheckTest arma una conexión SQLite propia para simular la central caída.
+          extensions: bcmath, gd, mbstring, pdo_mysql, pdo_sqlite, zip, fileinfo, intl
+          coverage: none
+      - uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache/files
+          key: composer-${{ hashFiles('backend/composer.lock') }}
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - run: cp .env.example .env && php artisan key:generate
+      - name: Base central de los tests
+        run: mysql -h 127.0.0.1 -u root -e 'SELECT VERSION(); CREATE DATABASE synctaller_testing_central CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;'
+      - name: Tests sobre MySQL
+        run: php artisan test --testsuite=Feature
 
   frontend:
     needs: changes

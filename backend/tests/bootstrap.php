@@ -3,6 +3,14 @@
 require __DIR__.'/../vendor/autoload.php';
 
 /*
+ * Con DB_CONNECTION=mysql (el job `backend-tests-mysql` de la CI, deuda #29) las bases las dan DB_DATABASE y
+ * DB_CENTRAL_DATABASE del entorno, ya creadas y vacías: no hay archivos que preparar.
+ */
+if (getenv('DB_CONNECTION') !== 'sqlite') {
+    return;
+}
+
+/*
  * Base de los tests en un archivo SQLite (ignorado por git). Con `:memory:` RefreshDatabase volvía a correr todas las
  * migraciones en cada test (~0,4 s); con un archivo migra una vez por ejecución y aísla cada test en una transacción.
  * La ruta se fija absoluta para que no dependa del directorio desde el que se lanza PHPUnit.

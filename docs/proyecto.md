@@ -172,7 +172,7 @@ Versiones leídas de `composer.lock` y de la instalación del frontend el 2026-1
 | `barryvdh/laravel-dompdf` | 3.1.2 | PDF, con `dompdf/dompdf` 3.1.6 |
 | `spatie/laravel-multitenancy` | 4.2.3 | Base central y una base por taller (línea T; ver "Multitenancy") |
 | `phpunit/phpunit` | 12.5.42 | Tests |
-| MySQL | 8.4 en desarrollo, 9.7 LTS en producción | Los tests usan SQLite en archivo; la CI migra y da de alta un taller sobre MySQL 9.7 (job `backend-mysql`) |
+| MySQL | 8.4 en desarrollo, 9.7 LTS en producción | Los tests usan SQLite en archivo; la CI corre también la suite `Feature` sobre MySQL 9.7 (job `backend-tests-mysql`) y migra y da de alta un taller (job `backend-mysql`) |
 | `resend/resend-php` | 1.18.0 | Transporte de correo `resend` (producción) |
 | `league/flysystem-aws-s3-v3` | 3.35.3 | Disco `s3`, apuntado a Cloudflare R2 para los respaldos; con `aws/aws-sdk-php` 3.404.0 |
 

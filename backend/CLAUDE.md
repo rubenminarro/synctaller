@@ -28,8 +28,8 @@ Si una regla contradice al código, **el código manda**: registrar la discrepan
 * No agregar dependencias sin evaluar necesidad y compatibilidad.
 * No cambiar el esquema ni crear migraciones por iniciativa propia: proponerlas.
 * **Las migraciones no llaman a código de la aplicación** (Services/Models): solo estructura.
-* **Nombres de índices y claves foráneas: hasta 64 caracteres** (límite de MySQL). Los tests usan SQLite, que no tiene
-  ese límite: si el nombre automático (`tabla_columna_foreign`) es largo, darle uno propio (`indexName:`). Probar la
+* **Nombres de índices y claves foráneas: hasta 64 caracteres** (límite de MySQL). Los tests locales usan SQLite, que no
+  tiene ese límite (la CI corre también sobre MySQL 9.7: job `backend-tests-mysql`, historial 2.129): si el nombre automático (`tabla_columna_foreign`) es largo, darle uno propio (`indexName:`). Probar la
   migración nueva en MySQL antes de darla por terminada.
 * Dinero y cantidades con **BCMath** sobre strings (`App\Support\Decimal::round`), nunca `float`.
 * Operaciones sobre varios registros en `DB::transaction`; concurrencia con `lockForUpdate`.
@@ -66,7 +66,11 @@ Si una regla contradice al código, **el código manda**: registrar la discrepan
 * Tests: `php artisan test` o `vendor/bin/phpunit` (SQLite en archivo, `database/testing.sqlite`: migra y siembra roles y
   permisos una vez por ejecución, cada test en una transacción; no sembrarlos en `setUp`). Todo test corre en un
   taller de prueba (`Tests\TestCase`, historial 2.93) registrado en la base central (otro archivo,
-  `database/testing-central.sqlite`); los de varios talleres usan `Tests\Concerns\UsesTenantDatabases`. Si `pdo_sqlite` está deshabilitado:
+  `database/testing-central.sqlite`); los de varios talleres usan `Tests\Concerns\UsesTenantDatabases`. La suite `Feature` de `phpunit.xml` corre también
+  sobre MySQL 9.7 en la CI (job `backend-tests-mysql`, deuda #29, historial 2.129); la suite `SQLite`
+  (`tests/Feature/Tenancy` y `SeedingTenantTest`) solo sobre SQLite. Un test fuera de `Tenancy` no depende del motor:
+  `sum()` de un decimal devuelve `1800000.00` en MySQL (normalizar con `Decimal::of`), MySQL reordena las claves de
+  una columna JSON y compara textos sin distinguir mayúsculas (`utf8mb4_unicode_ci`). Si `pdo_sqlite` está deshabilitado:
   `php -d extension=pdo_sqlite -d extension=sqlite3 vendor/bin/phpunit`. Los tests no necesitan red:
   `phpunit.xml` fija `EMAIL_DNS_CHECK=false` (sin consulta DNS de emails) y `uncompromised()` se simula con `Http::fake`.
   También desactiva la sincronización a disco de SQLite (`DB_SQLITE_SYNCHRONOUS`, `DB_SQLITE_JOURNAL_MODE`, conexión

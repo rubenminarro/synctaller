@@ -35,11 +35,10 @@ class UserPreferenceTest extends PartsTestCase
             ->assertJsonPath('data.theme_radius', '0.5')
             ->assertJsonPath('data.sidebar', 'folded');
 
-        // Solo se guarda lo que difiere del predeterminado.
-        $this->assertSame(
-            ['theme' => 'dark', 'theme_primary' => 'green', 'theme_radius' => '0.5', 'sidebar' => 'folded'],
-            UserPreference::where('user_id', $user->id)->sole()->settings
-        );
+        // Solo se guarda lo que difiere del predeterminado. Sin depender del orden: MySQL reordena las claves de un JSON.
+        $settings = UserPreference::where('user_id', $user->id)->sole()->settings;
+        ksort($settings);
+        $this->assertSame(['sidebar' => 'folded', 'theme' => 'dark', 'theme_primary' => 'green', 'theme_radius' => '0.5'], $settings);
 
         // GET /me las devuelve para aplicarlas al iniciar sesión.
         $this->getJson('/api/me')

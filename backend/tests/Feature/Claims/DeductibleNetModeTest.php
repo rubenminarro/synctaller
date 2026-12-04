@@ -6,6 +6,7 @@ use App\Models\Claim;
 use App\Models\Insurer;
 use App\Models\InvoiceItem;
 use App\Models\Reception;
+use App\Support\Decimal;
 
 /**
  * Modalidad neta del deducible (M10): la aseguradora recibe lo cubierto menos el deducible sin IVA y el dueño, el
@@ -209,7 +210,7 @@ class DeductibleNetModeTest extends ClaimTestCase
 
         // Dueño: 970.000 de lo suyo más 1.800.000 del deducible (dos líneas, una por concepto), con IVA = 3.047.000.
         $owner = $this->invoice($workOrder, $draft, $ownerClientId)->assertCreated()->assertJsonPath('data.totals.total', '3047000.00')->json('data');
-        $this->assertSame('1800000.00', (string) InvoiceItem::where('invoice_id', $owner['id'])->where('description', 'Deducible de siniestro N.º S-123')->sum('base_total').'.00');
+        $this->assertSame('1800000.00', Decimal::of(InvoiceItem::where('invoice_id', $owner['id'])->where('description', 'Deducible de siniestro N.º S-123')->sum('base_total'), 2));
 
         $this->postJson("/api/invoices/{$owner['id']}/issue")->assertOk();
         $this->postJson("/api/invoices/{$owner['id']}/payments", ['amount' => 3047000, 'method' => 'cash'])->assertCreated();
