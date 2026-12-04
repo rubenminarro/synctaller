@@ -1520,6 +1520,15 @@ Despliegue en el servidor de lo decidido en 2.127, después del merge del PR #80
 | Primera corrida | Sobre MySQL 8.4.3 local (bases temporales, borradas al terminar): 564 de 567. Las 3 fallas eran de los tests, no del código: `sum()` de una columna decimal devuelve `1800000.00` en MySQL y `1800000` en SQLite (`DeductibleNetModeTest`, que le pegaba `.00`; ahora `Decimal::of`); MySQL reordena las claves de una columna JSON (`UserPreferenceTest`; la API arma la respuesta sobre `DEFAULTS` y no depende del orden); con `utf8mb4_unicode_ci` `name = 'Toyota'` también encuentra `TOYOTA` (`CatalogSeederTest`) |
 | Límite | Los `lockForUpdate` ahora se ejecutan sobre el motor que los respeta, pero la suite corre en un solo proceso: no prueba concurrencia real ni bloqueos mutuos |
 
+### 2.130 El disco `local` sin `serve` (deuda #14, 2026-12-04)
+
+| Tema | Decisión |
+|---|---|
+| Cambio | Decisión del usuario: `'serve' => false` en el disco `local` de `config/filesystems.php`. Revierte el "sin desactivarlo en esta etapa" de la decisión E (2026-10-28): con un taller comercial en producción (2.126) no queda motivo para mantener una ruta que nadie usa |
+| Motivo | Con `serve` activo, Laravel registra `GET` y `PUT storage/{path}` (`storage.local` y `storage.local.upload`) con URL firmada por la `APP_KEY`, sin permisos, taller ni auditoría. Ningún archivo de la aplicación va a ese disco (los del taller van a `public` o `tenant_private`), así que nada lo necesita |
+| Alcance | Se mantiene el disco y sigue siendo el de por defecto (`FILESYSTEM_DISK=local`); se descartó borrarlo o cambiar el disco por defecto, más invasivo y sin necesidad. En producción las rutas ya no llegaban a PHP: el `location /storage/` de Nginx responde solo archivos estáticos o 404. El cambio cierra el acceso en el resto de los entornos y ante cualquier `URL::temporarySignedRoute` futuro |
+| Test | `tests/Feature/Http/LocalDiskNotServedTest.php` (2): sin las dos rutas, y `GET` y `PUT /storage/…` responden 404 (con `serve` activo respondían 403 por la firma; comprobado volviéndolo a activar) |
+
 ---
 
 ## 3. Frontend
