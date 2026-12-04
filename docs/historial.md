@@ -1488,6 +1488,16 @@ monitoreo del mismo día. Sin cambios de código. Con el primer login en el pilo
 | Alerta del 2026-12-04, 06:18 | `SQLSTATE[HY000] [2002] Connection refused` en la central, desde `queue:work`. El journal muestra una parada ordenada de MySQL (`Deactivated successfully`, `Stopped` a las 06:18:43, `Started` a las 06:18:48; pico de 593 MB, sin swap), no una caída. El log tiene solo tres errores, a las :41, :44 y :47 (el worker reintenta cada 3 segundos), y el worker siguió solo. Sin acción |
 | Causa del reinicio | Confirmada: `unattended-upgrades` (`apt-daily-upgrade.service`, 06:18:33) actualizó `libssl3t64` y `openssl` (3.0.13-0ubuntu3.16 → 3.18) a las 06:18:36, y enseguida systemd reinició los servicios que usan OpenSSL: MySQL, Nginx, PHP-FPM, Supervisor (el worker), ClamAV, fail2ban y SSH (el patrón de `needrestart`). MySQL no se actualizó. Es lo esperado con las actualizaciones de seguridad activas: no se cambia. Se agrega al runbook qué mirar ante esta alerta y cuándo no hace falta actuar |
 
+### 2.127 Avisos de seguridad en Laravel y Symfony (deuda #30, 2026-12-04)
+
+| Tema | Decisión |
+|---|---|
+| Alcance | `composer audit` sobre `main` (`4fd0fa9`) el 2026-12-04: 19 avisos en 4 paquetes. Los 5 de Symfony de la deuda #30 y 14 nuevos de `laravel/framework`, publicados el 2026-12-03 y el 2026-12-04: uno alto (CVE-2026-142610, agotamiento de recursos en la validación `numeric`, corregido en 13.44.1), doce medios y uno bajo (corregidos en 13.43.0) |
+| Exposición | Alcanzan a la aplicación los de validación: `numeric` y `decimal` (28 Requests), `exists` con enteros o booleanos en MySQL (producción), archivos subidos, `email` y comodines con claves vacías. No la alcanzan `TrustProxies` (sin proxies de confianza, 2.109), `JsonSchema` ni los componentes dinámicos de Blade. Los de Symfony, como dice la deuda: sin proxies y el correo por la API de Resend |
+| Excepción a las dos semanas | Decisión del usuario: subir hoy, aunque 13.44.1 y 7.4.24 (2026-11-24) recién cumplen dos semanas el 2026-12-08. Motivo: el taller piloto está en producción desde el 2026-12-04 y el aviso alto no se corrige en 13.43.0. Se descartaron 13.43.0 hoy y el resto el 2026-12-08 (dos pasos) y esperar al 2026-12-08 |
+| Actualización mínima | `laravel/framework` 13.44.1 y `symfony/http-foundation`, `http-kernel`, `mailer` y `routing` 7.4.24, con la versión de cada uno y sin `--with-dependencies`, como en 2.92. `http-foundation` entra porque `http-kernel` 7.4.24 la exige. No se sube ningún otro paquete y el `composer.json` no cambia. `composer audit` queda sin avisos |
+| Revisión | Notas de 13.43.0 a 13.44.1: además de las correcciones de los avisos, cambian `email` (RFC 5321), `not_regex` (la aplicación no lo usa), `exists` y `unique` (comparan enteros y booleanos como texto y conservan todos los `where` de una columna) y los comodines con claves vacías. Lo demás son agregados (colas, Redis, Blade) que la aplicación no usa |
+
 ---
 
 ## 3. Frontend
