@@ -5,8 +5,17 @@
          colors="true"
 >
     <testsuites>
+        <!-- Corre sobre SQLite (local) y sobre MySQL (job backend-tests-mysql de la CI, deuda #29). -->
         <testsuite name="Feature">
             <directory>tests/Feature</directory>
+            <exclude>tests/Feature/Tenancy</exclude>
+            <exclude>tests/Feature/Seeders/SeedingTenantTest.php</exclude>
+        </testsuite>
+        <!-- Solo SQLite: crean y borran bases de taller como archivos .sqlite y transaccionan en la conexión `sqlite`.
+             El alta de un taller sobre MySQL la cubre el job backend-mysql de la CI. -->
+        <testsuite name="SQLite">
+            <directory>tests/Feature/Tenancy</directory>
+            <file>tests/Feature/Seeders/SeedingTenantTest.php</file>
         </testsuite>
     </testsuites>
     <source>

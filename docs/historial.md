@@ -1509,6 +1509,17 @@ Despliegue en el servidor de lo decidido en 2.127, después del merge del PR #80
 | Servicio | `/up` responde 200 en `https://synctaller.com` y en `https://autopora.synctaller.com` |
 | Versiones en el servidor | Las del `composer.lock` de `1b498a6` (`composer install --no-dev` del despliegue). En `current/backend`: `php8.5 artisan --version` da `Laravel Framework 13.44.1` y `composer audit --no-dev --locked`, `No security vulnerability advisories found.` |
 
+### 2.129 La suite del backend también sobre MySQL (deuda #29, 2026-12-04)
+
+| Tema | Decisión |
+|---|---|
+| Alcance | Decisión del usuario: la suite corre también sobre MySQL, salvo los tests de varios talleres. Se descartaron la suite completa sobre MySQL (crear y borrar bases reales en unos 15 archivos de test) y cerrar la deuda como riesgo aceptado. Solo en la CI: en local sigue SQLite |
+| Arnés | `tests/bootstrap.php` prepara los archivos SQLite solo con `DB_CONNECTION=sqlite`; con MySQL, las bases las da el entorno (`DB_DATABASE`, `DB_CENTRAL_DATABASE`), que manda sobre los `<env>` de `phpunit.xml` porque no se fuerzan. `config/database.php` ya armaba `central` y `tenant` con el motor de `DB_CONNECTION` |
+| Suites de `phpunit.xml` | `Feature` (567 tests) corre sobre los dos motores. `SQLite` (139 tests: `tests/Feature/Tenancy` y `SeedingTenantTest`) solo sobre SQLite: crea y borra bases de taller como archivos `.sqlite` y transacciona en la conexión `sqlite`. Sin `--testsuite` corren las dos, así que en local y en el job `backend` nada cambia (706 tests). Un test nuevo de `Tenancy` queda en la suite `SQLite` sin marcarlo |
+| CI | Job nuevo `backend-tests-mysql`: `mysql:9.7`, bases `synctaller_testing` y `synctaller_testing_central`, `php artisan test --testsuite=Feature`. El alta de un taller sobre MySQL la sigue cubriendo el job de humo `backend-mysql` |
+| Primera corrida | Sobre MySQL 8.4.3 local (bases temporales, borradas al terminar): 564 de 567. Las 3 fallas eran de los tests, no del código: `sum()` de una columna decimal devuelve `1800000.00` en MySQL y `1800000` en SQLite (`DeductibleNetModeTest`, que le pegaba `.00`; ahora `Decimal::of`); MySQL reordena las claves de una columna JSON (`UserPreferenceTest`; la API arma la respuesta sobre `DEFAULTS` y no depende del orden); con `utf8mb4_unicode_ci` `name = 'Toyota'` también encuentra `TOYOTA` (`CatalogSeederTest`) |
+| Límite | Los `lockForUpdate` ahora se ejecutan sobre el motor que los respeta, pero la suite corre en un solo proceso: no prueba concurrencia real ni bloqueos mutuos |
+
 ---
 
 ## 3. Frontend

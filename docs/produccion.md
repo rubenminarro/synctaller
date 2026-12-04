@@ -115,13 +115,14 @@ Drivers de Laravel en producción: `DB_CONNECTION=mysql`; `SESSION_DRIVER`, `QUE
 
 | Dónde | Qué fija |
 |---|---|
-| `.github/workflows/ci.yml` | PHP 8.5 en los jobs del backend; MySQL 9.7 (`mysql:9.7`) en el job de humo `backend-mysql`; Node desde `frontend/.nvmrc` |
+| `.github/workflows/ci.yml` | PHP 8.5 en los jobs del backend; MySQL 9.7 (`mysql:9.7`) en los jobs `backend-tests-mysql` y `backend-mysql` (humo); Node desde `frontend/.nvmrc` |
 | `frontend/.nvmrc` y `frontend/package.json` (`engines`) | Node 26 (`>=26`) |
 | `backend/composer.json` | `"php": "^8.5"` y `config.platform.php` en `8.5.13`, la del servidor: el entorno de desarrollo ya está en 8.5 (historial 2.116) |
 
-La suite del backend corre sobre SQLite. El job `backend-mysql` de la CI migra la base central y da de alta un taller con
-`tenants:create` sobre MySQL 9.7, para validar el esquema en el motor de producción. Correr la suite completa sobre MySQL
-es la deuda técnica #29.
+La suite del backend corre sobre SQLite en local y en el job `backend`. El job `backend-tests-mysql` corre sobre MySQL 9.7
+la suite `Feature` de `phpunit.xml`, que es todo menos los tests de varios talleres (suite `SQLite`; deuda técnica #29,
+historial 2.129), y el job `backend-mysql` migra la base central y da de alta un taller con `tenants:create` sobre
+MySQL 9.7, para validar el esquema y el alta en el motor de producción.
 
 ### Servidor
 

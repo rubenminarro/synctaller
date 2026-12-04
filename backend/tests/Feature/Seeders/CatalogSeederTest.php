@@ -70,7 +70,8 @@ class CatalogSeederTest extends TestCase
 
         $this->seed(CatalogSeeder::class);
 
-        $this->assertFalse(Brand::where('name', 'Toyota')->exists(), 'Renombrada: no se vuelve a crear.');
+        // Con lower(): en MySQL (utf8mb4_unicode_ci) `name = 'Toyota'` también encuentra `TOYOTA`.
+        $this->assertSame(['TOYOTA'], Brand::whereRaw('lower(name) = ?', ['toyota'])->pluck('name')->all(), 'Renombrada: no se vuelve a crear.');
         $this->assertSame('65000.00', (string) Service::where('name', 'Cambio de batería')->value('standard_price'));
         $this->assertFalse(Service::where('name', 'Pulido y encerado')->exists());
         $this->assertFalse(PartCategory::where('name', 'Neumáticos')->exists(), 'Borrada de verdad: tampoco vuelve.');
