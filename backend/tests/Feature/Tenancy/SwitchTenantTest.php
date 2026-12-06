@@ -3,11 +3,13 @@
 namespace Tests\Feature\Tenancy;
 
 use App\Models\Tenant;
+use Illuminate\Cache\RateLimiter;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Spatie\Multitenancy\Tasks\TasksCollection;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Concerns\UsesTenantDatabases;
@@ -94,6 +96,36 @@ class SwitchTenantTest extends TestCase
 
         $tenant1->makeCurrent();
         $this->assertSame('dato del taller 1', Cache::get('0abc'));
+    }
+
+    public function test_a_rate_limiter_resolved_before_switching_keeps_each_tenant_count_apart(): void
+    {
+        $tenant1 = $this->tenant(1, 'synctaller_1');
+        $tenant10 = $this->tenant(10, 'synctaller_10');
+        Tenant::forgetCurrent();
+
+        // La tarea del prefijo toma su store de `cache.default` al construirse, y las tareas ya se construyeron con
+        // `array` al activar el taller de prueba. Se vuelven a construir sin taller activo (las de conexión guardan la
+        // de arranque) para que apunte a `database`, como en producción.
+        app()->forgetInstance(TasksCollection::class);
+
+        // El limitador se resuelve una vez, con su store, como en un worker o en un request que activa el taller después
+        // (deuda #21, historial 2.131). La misma clave en los dos talleres: solo el prefijo de la cache los separa.
+        app()->forgetInstance(RateLimiter::class);
+        $tenant1->makeCurrent();
+        $limiter = app(RateLimiter::class);
+        $limiter->hit('sign-in');
+
+        $tenant10->makeCurrent();
+        $this->assertSame(0, $limiter->attempts('sign-in'), 'El taller 10 no ve los intentos del taller 1.');
+        $limiter->hit('sign-in');
+        $limiter->hit('sign-in');
+
+        $tenant1->makeCurrent();
+        $this->assertSame(1, $limiter->attempts('sign-in'));
+
+        Tenant::forgetCurrent();
+        $this->assertSame(0, $limiter->attempts('sign-in'), 'Sin taller, el limitador vuelve al prefijo original.');
     }
 
     public function test_forgetting_the_tenant_restores_the_original_cache_prefix(): void

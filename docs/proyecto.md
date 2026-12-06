@@ -209,4 +209,5 @@ restrictiva (entrega C4 de la [Fase C](roadmap.md#fase-c-requisitos-antes-del-pr
 
 `spatie/laravel-multitenancy` **4.2.3**, fija (TD2), instalada el 2026-11-25 en el paso 1 de T2 (historial 2.90). Desde
 el paso 2 (historial 2.93) cada request a `api/*` activa el taller de su host, y desde T3, paso 4 (2.96), cada job lleva
-su taller con las colas del paquete encendidas. La 4.3.2 se revisa desde el 2026-12-10 (deuda técnica #21).
+su taller con las colas del paquete encendidas. La corrección de la 4.3.2 para el prefijo de cache está adelantada en
+`PrefixTenantCacheTask` (deuda técnica #21, historial 2.131); la actualización del paquete se revisa desde el 2026-12-10.

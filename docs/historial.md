@@ -1529,6 +1529,15 @@ Despliegue en el servidor de lo decidido en 2.127, después del merge del PR #80
 | Alcance | Se mantiene el disco y sigue siendo el de por defecto (`FILESYSTEM_DISK=local`); se descartó borrarlo o cambiar el disco por defecto, más invasivo y sin necesidad. En producción las rutas ya no llegaban a PHP: el `location /storage/` de Nginx responde solo archivos estáticos o 404. El cambio cierra el acceso en el resto de los entornos y ante cualquier `URL::temporarySignedRoute` futuro |
 | Test | `tests/Feature/Http/LocalDiskNotServedTest.php` (2): sin las dos rutas, y `GET` y `PUT /storage/…` responden 404 (con `serve` activo respondían 403 por la firma; comprobado volviéndolo a activar) |
 
+### 2.131 El prefijo de cache también en los stores ya resueltos (deuda #21, 2026-12-05)
+
+| Tema | Decisión |
+|---|---|
+| Cambio | Decisión del usuario: corregirlo ya, sin esperar a que la 4.3.2 de `spatie/laravel-multitenancy` cumpla dos semanas (2026-12-10). `PrefixTenantCacheTask` sobrescribe `setCachePrefix()` con la corrección de la 4.3.2 (PR #657 del paquete): si el store tiene `setPrefix()` (`database`, `redis`, `memcached` y otros), le cambia el prefijo ahí mismo; si no (`array`), sigue el reinicio del paquete. El paquete sigue en 4.2.3 y no se agrega ninguna dependencia |
+| Motivo | El paquete cambiaba el prefijo y volvía a resolver la cache, pero un objeto que ya tenía su store, como el `RateLimiter`, seguía con el prefijo del primer taller: en un worker o en un request, sus conteos se mezclaban entre talleres. Hoy solo lo usa el login, que ya lo evitaba con el id del taller en la clave (2.117); la corrección cubre cualquier uso futuro |
+| Al actualizar el paquete | Con la 4.3.2 o posterior, la sobrescritura sobra y se borra; el test queda |
+| Test | `SwitchTenantTest::test_a_rate_limiter_resolved_before_switching_keeps_each_tenant_count_apart`: un `RateLimiter` resuelto en el taller 1 no ve sus intentos en el 10, los vuelve a ver en el 1 y sin taller usa el prefijo original. Falla sin la corrección (comprobado). Reconstruye `TasksCollection` sin taller activo, porque la tarea toma su store de `cache.default` al construirse y los tests arrancan con `array` |
+
 ---
 
 ## 3. Frontend
