@@ -13,7 +13,7 @@ Ninguna entrega empieza sin autorización del usuario, y cada una con su plan ap
 
 | Orden | Tarea | Bloqueo |
 |---|---|---|
-| — | Sin tareas definidas: la próxima la decide el usuario | — |
+| 1 | Subir `spatie/laravel-multitenancy` de 4.2.3 a 4.3.2 y borrar la sobrescritura de `setCachePrefix()` en `PrefixTenantCacheTask`, que adelantó la corrección (deuda #21, historial 2.131). Evaluar también la 4.3.1 (colas, historial 2.96). El test de `SwitchTenantTest` queda | Hasta el **2026-12-10**, cuando la 4.3.2 (publicada el 2026-11-26) cumple las dos semanas que pide la regla de dependencias |
 
 ## Fases
 
