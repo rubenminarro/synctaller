@@ -1552,6 +1552,18 @@ chapería, mezclados con todo el resto en el selector.
 | Tests | `CatalogSeederTest` (conteos y un vínculo nuevo que llega a un ítem que el taller ya tiene), `DiagnosticItemTemplateTest` (filtro por varias categorías y categorías de la recepción en el diagnóstico) y la cifra del catálogo en `CreateTenantCommandTest` y `SeedTenantsCommandTest` |
 | Documentación | Incluye la corrección de las cifras de `desarrollo.md` (aviso de `validar-docs`): 709 tests, `Tenancy` 133 y sin la carpeta `Unit`, que ya no existe |
 
+### 2.133 Despliegue del catálogo de chapería en el servidor (2026-12-06)
+
+Despliegue de 2.132 después del merge del PR #88, con la CI en verde sobre `main` (`ede98db`).
+
+| Tema | Resultado |
+|---|---|
+| Despliegue | `deploy.sh` como `deploy`: `Publicado 20261206012609-ede98db.`, código 0. Sin migraciones pendientes en la central ni en los talleres #1 y #2 |
+| Hallazgo | Las primeras tres corridas de `tenants:seed --catalog --tenant=2` informaron `0 ítems nuevos`: la terminal había entrado a `current/backend` el 2026-12-04 y seguía en esa release (`20261204114142-1b498a6`, con el catálogo anterior), aunque el prompt dijera `current`. `pwd -P` mostraba la release nueva porque resuelve el texto de la ruta; `readlink /proc/$$/cwd` mostró la real. Las corridas no cambiaron nada: el seeder solo agrega |
+| Siembra | Desde la release nueva (`cd` de nuevo; en `diagnostic_item_templates.php`, 15 ítems de chapería): `Taller #2 (Auto Pora): catálogo con 29 ítems nuevos y 0 adoptados.` (8 ítems de checklist, 12 de diagnóstico y 9 vínculos con categorías). Comprobado por el usuario en la pantalla |
+| Runbook | Filas "Desplegar" y "Llevar a los talleres lo nuevo del catálogo" de [producción](produccion.md#runbook-procedimientos-operativos): volver a entrar a `current` después de cada despliegue y comprobar la release con `readlink /proc/$$/cwd` |
+| Taller #1 | No se sembró: es el taller de prueba. Recibe el catálogo nuevo con `tenants:seed --catalog --tenant=1` cuando haga falta |
+
 ---
 
 ## 3. Frontend
