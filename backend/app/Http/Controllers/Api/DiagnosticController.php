@@ -264,6 +264,7 @@ class DiagnosticController extends Controller implements HasMiddleware
             'reception.vehicle.brand',
             'reception.vehicle.vehicleModel',
             'reception.photos',
+            'reception.serviceCategories',
             'mechanic.user',
             'items.photos',
             'items.template',

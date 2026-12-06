@@ -50,6 +50,13 @@ class DiagnosticItemTemplateController extends Controller implements HasMiddlewa
             $q->where('service_category_id', $request->category_id);
         });
 
+        // Varias categorías a la vez, separadas por coma (`category_ids=1,3`): el selector del diagnóstico ofrece las de la
+        // recepción más General (historial 2.132).
+        $categoryIds = $request->input('category_ids');
+        $categoryIds = array_values(array_filter(array_map('intval', is_array($categoryIds) ? $categoryIds : explode(',', (string) $categoryIds))));
+
+        $query->when($categoryIds !== [], fn ($q) => $q->whereIn('service_category_id', $categoryIds));
+
         $query->when($request->filled('status'), function ($q) use ($request) {
             $q->where('status', $request->status);
         });

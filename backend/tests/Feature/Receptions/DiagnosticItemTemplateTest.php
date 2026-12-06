@@ -75,6 +75,29 @@ class DiagnosticItemTemplateTest extends ReceptionTestCase
         $this->createTemplate();
     }
 
+    public function test_the_catalog_filters_by_several_categories_and_the_diagnostic_shows_those_of_its_reception(): void
+    {
+        $this->actingAsAdmin();
+
+        $bodywork = ServiceCategory::create(['code' => 'bodywork-test', 'name' => 'Chapería de prueba']);
+        $this->createTemplate(['title' => 'Bujías', 'service_category_id' => $this->mechanical->id]);
+        $this->createTemplate(['title' => 'Alternador', 'service_category_id' => $this->electrical->id]);
+        $this->createTemplate(['title' => 'Capó deformado', 'service_category_id' => $bodywork->id]);
+
+        // El selector del diagnóstico pide las categorías de la recepción separadas por coma (historial 2.132).
+        $titles = fn (string $query) => collect($this->getJson("/api/diagnostic-item-templates?{$query}")->assertOk()->json('data'))
+            ->pluck('title')->sort()->values()->all();
+
+        $this->assertSame(['Alternador', 'Bujías'], $titles("category_ids={$this->mechanical->id},{$this->electrical->id}"));
+        $this->assertSame(['Capó deformado'], $titles("category_ids[]={$bodywork->id}"));
+        $this->assertCount(3, $titles('category_ids='), 'Sin categorías no filtra.');
+
+        $diagnostic = $this->createDiagnostic();
+
+        $categories = $this->getJson("/api/diagnostics/{$diagnostic['id']}")->assertOk()->json('data.reception.service_categories');
+        $this->assertEqualsCanonicalizing([$this->mechanical->id, $this->electrical->id], array_column($categories, 'id'));
+    }
+
     public function test_catalog_validation(): void
     {
         $this->actingAsAdmin();

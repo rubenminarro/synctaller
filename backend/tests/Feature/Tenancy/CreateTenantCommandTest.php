@@ -106,7 +106,7 @@ class CreateTenantCommandTest extends TestCase
 
         // El catálogo inicial completo, sin datos de ejemplo (historial 2.116): ni timbrado, ni clientes, ni repuestos.
         $this->assertFalse($tenant->is_demo);
-        $this->assertSame(369, DB::table('catalog_seeds')->count());
+        $this->assertSame(398, DB::table('catalog_seeds')->count());
         $this->assertSame(25, DB::table('brands')->count());
         $this->assertSame(17, DB::table('services')->count());
         foreach (['invoice_stamps', 'clients', 'parts', 'suppliers', 'receptions'] as $table) {

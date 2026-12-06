@@ -28,6 +28,7 @@ import {
 } from '@/features/diagnostics/api'
 import { DiagnosticFormModal } from '@/features/diagnostics/DiagnosticFormModal'
 import { isReceptionOpen, RECEPTION_STATUS, receptionVehicleLabel } from '@/features/receptions/api'
+import { useServiceCategories } from '@/features/services/api'
 import { formatDateTime, formatMoney } from '@/lib/format'
 import { nullIfEmpty, toInput, toNumber } from '@/lib/forms'
 import { useApiMutation } from '@/lib/useApiMutation'
@@ -195,6 +196,12 @@ function DiagnosticDetail({ diagnostic }: { diagnostic: Diagnostic }) {
 function DiagnosticItemsTable({ diagnostic, editable }: { diagnostic: Diagnostic; editable: boolean }) {
   const { can } = useAuth()
   const [editing, setEditing] = useState<DiagnosticItem | 'new' | null>(null)
+  // El selector de ítems ofrece por defecto las categorías de la recepción más General (historial 2.132).
+  const categories = useServiceCategories()
+  const generalId = categories.data?.find((category) => category.code === 'general')?.id
+  const templateCategoryIds = diagnostic.reception?.service_categories?.length
+    ? [...new Set([...diagnostic.reception.service_categories.map((category) => category.id), ...(generalId ? [generalId] : [])])]
+    : null
   const [deleting, setDeleting] = useState<DiagnosticItem | null>(null)
   // Por id: al subir fotos el detalle se refresca y el modal muestra el ítem actualizado.
   const [photosItemId, setPhotosItemId] = useState<number | null>(null)
@@ -266,7 +273,12 @@ function DiagnosticItemsTable({ diagnostic, editable }: { diagnostic: Diagnostic
         }
       />
       {editing && (
-        <DiagnosticItemFormModal diagnosticId={diagnostic.id} item={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />
+        <DiagnosticItemFormModal
+          diagnosticId={diagnostic.id}
+          categoryIds={templateCategoryIds}
+          item={editing === 'new' ? null : editing}
+          onClose={() => setEditing(null)}
+        />
       )}
       {deleting && (
         <DeleteDialog
@@ -312,9 +324,24 @@ function DiagnosticItemsTable({ diagnostic, editable }: { diagnostic: Diagnostic
  * El ítem se elige siempre del catálogo, como el repuesto de una línea de compra: el título es el del catálogo y no se
  * edita; severidad, banderas, tiempo, descripción y recomendación llegan como sugerencia y se ajustan para este
  * vehículo. Al editar, el ítem del catálogo queda fijo (para cambiarlo se elimina y se agrega otro).
+ *
+ * Por defecto solo se ofrecen los ítems de `categoryIds` (las categorías de la recepción más General); el interruptor
+ * muestra todo el catálogo, para un hallazgo fuera de lo pedido. Es solo ayuda: la API acepta cualquier ítem vigente.
  */
-function DiagnosticItemFormModal({ diagnosticId, item, onClose }: { diagnosticId: number; item: DiagnosticItem | null; onClose: () => void }) {
+function DiagnosticItemFormModal({
+  diagnosticId,
+  categoryIds,
+  item,
+  onClose,
+}: {
+  diagnosticId: number
+  categoryIds: number[] | null
+  item: DiagnosticItem | null
+  onClose: () => void
+}) {
   const [template, setTemplate] = useState<DiagnosticItemTemplate | null>(null)
+  const [showAll, setShowAll] = useState(false)
+  const filter = !showAll && categoryIds ? categoryIds.join(',') : undefined
   const [description, setDescription] = useState(item?.description ?? '')
   const [severity, setSeverity] = useState<string>(item?.severity ?? 'medium')
   const [status, setStatus] = useState<string>(item?.status ?? 'pending')
@@ -376,8 +403,10 @@ function DiagnosticItemFormModal({ diagnosticId, item, onClose }: { diagnosticId
         <SearchPicker<DiagnosticItemTemplate>
           label="Ítem"
           required
-          queryKey={['diagnostic-item-templates', 'picker']}
-          search={async (text) => (await diagnosticItemTemplatesApi.list({ search: text, status: 'active', per_page: 8 })).items}
+          queryKey={['diagnostic-item-templates', 'picker', filter ?? 'all']}
+          search={async (text) =>
+            (await diagnosticItemTemplatesApi.list({ search: text, status: 'active', per_page: 8, category_ids: filter })).items
+          }
           value={template}
           onChange={pick}
           getKey={(option) => option.id}
@@ -391,6 +420,15 @@ function DiagnosticItemFormModal({ diagnosticId, item, onClose }: { diagnosticId
           placeholder="Código o nombre del ítem…"
           emptyMessage="No hay ítems activos en el catálogo con ese texto. Se agregan en Configuración › Ítems de diagnóstico."
           error={template ? undefined : errors.diagnostic_item_template_id}
+        />
+      )}
+      {!item && categoryIds && (
+        <SwitchField
+          label="Ver todo el catálogo"
+          name="show_all_templates"
+          hint="Por defecto se muestran los ítems de las categorías de la recepción y de General."
+          checked={showAll}
+          onChange={setShowAll}
         />
       )}
       {template && <p className="small text-secondary mt-n2">Valores sugeridos por el catálogo: ajústelos según lo revisado.</p>}
