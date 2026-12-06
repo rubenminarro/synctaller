@@ -11,9 +11,8 @@ Fases A a D están completas.
 
 Ninguna entrega empieza sin autorización del usuario, y cada una con su plan aprobado antes de implementar.
 
-| Orden | Tarea | Bloqueo |
-|---|---|---|
-| 1 | Subir `spatie/laravel-multitenancy` de 4.2.3 a 4.3.2 y borrar la sobrescritura de `setCachePrefix()` en `PrefixTenantCacheTask`, que adelantó la corrección (deuda #21, historial 2.131). Evaluar también la 4.3.1 (colas, historial 2.96). El test de `SwitchTenantTest` queda | Hasta el **2026-12-10**, cuando la 4.3.2 (publicada el 2026-11-26) cumple las dos semanas que pide la regla de dependencias |
+Sin tareas programadas: la subida de `spatie/laravel-multitenancy` a 4.3.2 se hizo el 2026-12-06 (historial 2.134). Lo
+pendiente sin fase está en "Pendiente sin fase".
 
 ## Fases
 
@@ -122,6 +121,7 @@ Resultado de cada corrida de los tests: la local de cada entrega y la de la CI s
 
 | Fecha | Backend | Frontend | Notas |
 |---|---|---|---|
+| 2026-12-06 | Tests puntuales en verde (185 tests, 1350 aserciones): `tests/Feature/Tenancy` (135), `Auth` (14), `Access` (19) y `Notifications` (17), sobre PHP 8.5.13 y antes sobre 8.3.30; Pint sin pendientes; `composer audit` sin avisos | Sin corrida: el cambio no tocó el frontend | `spatie/laravel-multitenancy` 4.3.2, deuda #21 (historial 2.134). Corrida local en la rama `fix/multitenancy-4.3.2`, sin la suite completa. Sin revisión en navegador: las pantallas no cambian |
 | 2026-12-06 | 711 tests en verde, 10381 aserciones (antes de la próxima tarea); sobre MySQL 9.7.4, la suite `Feature`: 571 en verde, 9584 aserciones; Pint sin pendientes | Vitest en verde (71), ESLint y build | Catálogo de chapería y selector del diagnóstico por categoría (historial 2.132). Corrida de la CI sobre `main` (`ede98db`), no local |
 | 2026-12-06 | Tests puntuales en verde: `DiagnosticItemTemplateTest`, `CatalogSeederTest`, `DiagnosticTest` y `DatabaseSeederTest`, más `SeedTenantsCommandTest` y `CreateTenantCommandTest` (25, 188 aserciones) después de actualizar la cifra del catálogo a 398; Pint sin pendientes | ESLint y build (sin tests de Vitest para esta pantalla) | Catálogo de chapería y selector del diagnóstico por categoría (historial 2.132). Corrida local en la rama `feature/catalogo-chaperia`, sin la suite completa. Revisión en navegador (SQLite) con administrador, mecánico y jefe de taller: checklist de chapería con 10 ítems, selector filtrado y «Ver todo el catálogo» |
 | 2026-12-06 | 709 tests en verde, 10366 aserciones (antes de la próxima tarea); sobre MySQL 9.7.4, la suite `Feature`: 569 en verde, 9569 aserciones; Pint sin pendientes | Sin corrida: el cambio no tocó el frontend (la CI lo omite por rutas) | Prefijo de cache en stores ya resueltos, deuda #21 (historial 2.131). Corrida de la CI sobre `main` (`f49b978`), no local |

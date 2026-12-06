@@ -170,7 +170,7 @@ Versiones leídas de `composer.lock` y de la instalación del frontend el 2026-1
 | `laravel/sanctum` | 4.3.3 | Tokens Bearer |
 | `spatie/laravel-permission` | 8.3.2 | Roles y permisos |
 | `barryvdh/laravel-dompdf` | 3.1.2 | PDF, con `dompdf/dompdf` 3.1.6 |
-| `spatie/laravel-multitenancy` | 4.2.3 | Base central y una base por taller (línea T; ver "Multitenancy") |
+| `spatie/laravel-multitenancy` | 4.3.2 | Base central y una base por taller (línea T; ver "Multitenancy") |
 | `phpunit/phpunit` | 12.5.42 | Tests |
 | MySQL | 8.4 en desarrollo, 9.7 LTS en producción | Los tests usan SQLite en archivo; la CI corre también la suite `Feature` sobre MySQL 9.7 (job `backend-tests-mysql`) y migra y da de alta un taller (job `backend-mysql`) |
 | `resend/resend-php` | 1.18.0 | Transporte de correo `resend` (producción) |
@@ -207,7 +207,7 @@ restrictiva (entrega C4 de la [Fase C](roadmap.md#fase-c-requisitos-antes-del-pr
 
 ### Multitenancy
 
-`spatie/laravel-multitenancy` **4.2.3**, fija (TD2), instalada el 2026-11-25 en el paso 1 de T2 (historial 2.90). Desde
-el paso 2 (historial 2.93) cada request a `api/*` activa el taller de su host, y desde T3, paso 4 (2.96), cada job lleva
-su taller con las colas del paquete encendidas. La corrección de la 4.3.2 para el prefijo de cache está adelantada en
-`PrefixTenantCacheTask` (deuda técnica #21, historial 2.131); la actualización del paquete se revisa desde el 2026-12-10.
+`spatie/laravel-multitenancy` **4.3.2**, fija (TD2): instalada el 2026-11-25 con la 4.2.3 en el paso 1 de T2 (historial
+2.90) y actualizada el 2026-12-06 (2.134). Desde el paso 2 (historial 2.93) cada request a `api/*` activa el taller de su
+host, y desde T3, paso 4 (2.96), cada job lleva su taller con las colas del paquete encendidas. El paquete cambia el
+prefijo de cache también en los stores ya resueltos (deuda técnica #21, historial 2.131 y 2.134).

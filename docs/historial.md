@@ -1564,6 +1564,18 @@ Despliegue de 2.132 después del merge del PR #88, con la CI en verde sobre `mai
 | Runbook | Filas "Desplegar" y "Llevar a los talleres lo nuevo del catálogo" de [producción](produccion.md#runbook-procedimientos-operativos): volver a entrar a `current` después de cada despliegue y comprobar la release con `readlink /proc/$$/cwd` |
 | Taller #1 | No se sembró: es el taller de prueba. Recibe el catálogo nuevo con `tenants:seed --catalog --tenant=1` cuando haga falta |
 
+### 2.134 `spatie/laravel-multitenancy` 4.3.2 (deuda #21, 2026-12-06)
+
+| Tema | Decisión |
+|---|---|
+| Cambio | Decisión del usuario: subir el paquete de 4.2.3 a **4.3.2**, fija, sin esperar al 2026-12-10, cuando la 4.3.2 (publicada el 2026-11-26) cumplía las dos semanas de la regla de dependencias. Se borra la sobrescritura de `setCachePrefix()` en `PrefixTenantCacheTask` (2.131); queda `makeCurrent()` con el prefijo `tenant:{id}:` |
+| Motivo | La corrección de la 4.3.2 (PR #657 del paquete) es la misma que adelantó 2.131: si el store tiene `setPrefix()`, le cambia el prefijo ahí mismo, y si no (`array`), sigue el reinicio. Con el paquete actualizado, la sobrescritura sobraba |
+| 4.3.0 | Agrega `--continue-on-error` a `tenants:artisan` y a los comandos con el trait `TenantAware` del paquete. Sin efecto: no usamos ninguno de los dos y, sin la opción, el comportamiento es el de antes |
+| 4.3.1 | Con la acción por defecto (`MakeQueueTenantAwareAction`, la nuestra), decide si un job es del taller por el nombre de su clase en el payload, sin deserializarlo. Las clases de `queueable_to_job` (mails, notificaciones, listeners, closures y broadcasts) siguen el camino anterior. No cambia la configuración ni los contratos públicos. Revisa lo que 2.96 dejó para después |
+| Test | `SwitchTenantTest::test_a_rate_limiter_resolved_before_switching_keeps_each_tenant_count_apart` (2.131) queda: ahora cubre la corrección del paquete. Comprobado quitando el bloque de `setPrefix()` del `PrefixCacheTask` del paquete en `vendor/`: falla («1 is identical to 0») y vuelve a pasar al restaurarlo |
+| Lock | `composer update spatie/laravel-multitenancy` solo cambió ese paquete (y el hash). `composer audit` sin avisos |
+| Entorno local | La documentación daba el entorno local en PHP 8.5.13 (2.116), pero solo estaba instalado el 8.3.30: funcionaba porque `vendor/composer/platform_check.php` era del 2026-11-24, anterior a `^8.5`, y al regenerarlo `artisan` dejó de arrancar con 8.3. A pedido del usuario se instaló PHP 8.5.13 en Laragon (`C:\laragon\bin\php\php-8.5.13-Win32-vs17-x64`, zip oficial thread safe con su SHA-256 verificado, `php.ini` con las extensiones y límites del 8.3); activarlo en el menú de Laragon queda del lado del usuario. El 8.3.30 sigue instalado |
+
 ---
 
 ## 3. Frontend
