@@ -1538,6 +1538,20 @@ Despliegue en el servidor de lo decidido en 2.127, después del merge del PR #80
 | Al actualizar el paquete | Con la 4.3.2 o posterior, la sobrescritura sobra y se borra; el test queda |
 | Test | `SwitchTenantTest::test_a_rate_limiter_resolved_before_switching_keeps_each_tenant_count_apart`: un `RateLimiter` resuelto en el taller 1 no ve sus intentos en el 10, los vuelve a ver en el 1 y sin taller usa el prefijo original. Falla sin la corrección (comprobado). Reconstruye `TasksCollection` sin taller activo, porque la tarea toma su store de `cache.default` al construirse y los tests arrancan con `array` |
 
+### 2.132 Catálogo de chapería y selector del diagnóstico por categoría (2026-12-06)
+
+Hallazgo del taller piloto: una recepción de chapería traía 2 ítems de checklist y el catálogo de diagnóstico tenía 3 de
+chapería, mezclados con todo el resto en el selector.
+
+| Tema | Decisión |
+|---|---|
+| Catálogo inicial | Decisión del usuario, sobre una lista propuesta: 8 ítems de checklist de chapería (paragolpes, ópticas, vidrios, espejos, abolladuras, óxido, cierre de puertas, molduras) y 12 ítems de diagnóstico de chapería (puerta, paragolpes, guardabarros, capó, zócalos, parabrisas, óptica, espejo, puerta desalineada, daño estructural, tono, barniz). «Luces principales funcionan» no tenía categoría y nunca entraba en un checklist: se vincula a Electricidad. El catálogo pasa de 369 a 398 ítems y llega a los talleres en uso con `tenants:seed --catalog`, que solo agrega (reglas 6.35) |
+| Checklist | Sin cambios en la regla 6.2: los ítems de General solo entran si la recepción tiene esa categoría (decisión del usuario) |
+| Selector del diagnóstico | Decisión del usuario: por defecto ofrece los ítems de las categorías de la recepción y de General, con el interruptor «Ver todo el catálogo» para un hallazgo fuera de lo pedido. Es ayuda de la pantalla: la API acepta cualquier ítem vigente. Se descartó validarlo en la API (un hallazgo de otra categoría es legítimo) |
+| API | `GET diagnostic-item-templates` acepta `category_ids` (separadas por coma o como lista), además de `category_id`. `GET diagnostics/{id}` incluye `reception.service_categories` (campo nuevo; nada se quita). Sin rutas, permisos ni `error_code` nuevos |
+| Tests | `CatalogSeederTest` (conteos y un vínculo nuevo que llega a un ítem que el taller ya tiene), `DiagnosticItemTemplateTest` (filtro por varias categorías y categorías de la recepción en el diagnóstico) y la cifra del catálogo en `CreateTenantCommandTest` y `SeedTenantsCommandTest` |
+| Documentación | Incluye la corrección de las cifras de `desarrollo.md` (aviso de `validar-docs`): 709 tests, `Tenancy` 133 y sin la carpeta `Unit`, que ya no existe |
+
 ---
 
 ## 3. Frontend

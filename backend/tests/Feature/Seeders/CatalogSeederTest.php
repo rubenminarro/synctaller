@@ -29,10 +29,10 @@ class CatalogSeederTest extends TestCase
         'brands' => 25,
         'vehicle_models' => 250,
         'services' => 17,
-        'diagnostic_item_templates' => 31,
+        'diagnostic_item_templates' => 43,
         'maintenance_plans' => 3,
-        'check_list_items' => 15,
-        'check_list_item_service_category' => 14,
+        'check_list_items' => 23,
+        'check_list_item_service_category' => 23,
         'part_categories' => 9,
     ];
 
@@ -107,6 +107,21 @@ class CatalogSeederTest extends TestCase
 
         $this->assertTrue(PartCategory::where('name', 'Filtros')->exists());
         $this->assertSame(array_sum(self::COUNTS), DB::table('catalog_seeds')->count());
+    }
+
+    public function test_a_new_category_link_reaches_an_item_the_workshop_already_has(): void
+    {
+        $this->seed(CatalogSeeder::class);
+
+        // Como las luces principales, que no tenían categoría y se vincularon a Electricidad (historial 2.132).
+        $lights = CheckListItem::where('name', 'Luces principales funcionan')->sole();
+        $lights->serviceCategories()->detach();
+        DB::table('catalog_seeds')->where('key', 'checklist_link:luces-principales/electrical')->delete();
+
+        $this->seed(CatalogSeeder::class);
+
+        $this->assertSame(['electrical'], $lights->fresh()->serviceCategories->pluck('code')->all());
+        $this->assertSame(1, CheckListItem::where('name', 'Luces principales funcionan')->count(), 'El ítem no se duplica.');
     }
 
     public function test_items_whose_parent_the_workshop_deleted_are_skipped_without_being_recorded(): void

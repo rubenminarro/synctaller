@@ -97,7 +97,10 @@ Cada cambio de regla actualiza este documento en la misma rama.
   estimado y recomendación (sin costo: el precio va en el presupuesto). Estado `active|inactive`
   (`POST …/activate|deactivate`; repetir → `DIAGNOSTIC_ITEM_TEMPLATE_INVALID_STATUS_TRANSITION`, 422). Mismas reglas de
   texto que el ítem del diagnóstico. Permisos `diagnostic-item-templates.index|show` (mecánico) y además
-  `store|update|destroy|change-status` (administrador y jefe de taller).
+  `store|update|destroy|change-status` (administrador y jefe de taller). El listado filtra por una categoría
+  (`category_id`) o por varias (`category_ids=1,3`). Al agregar un ítem al diagnóstico, la pantalla ofrece por defecto
+  los de las categorías de la recepción y de General, con la opción de ver todo el catálogo; es solo ayuda: la API
+  acepta cualquier ítem vigente, sea de la categoría que sea (decisión del 2026-12-06, historial 2.132).
 * **El ítem del diagnóstico se elige siempre del catálogo**, como el repuesto de una línea de compra (decisión del
   2026-10-24): `POST diagnostic-items` exige `diagnostic_item_template_id` (vigente; inactivo →
   `DIAGNOSTIC_ITEM_TEMPLATE_INACTIVE`, 422) y no acepta `title` (`prohibited`): el título es el del catálogo. Los demás

@@ -57,7 +57,7 @@ class SeedTenantsCommandTest extends TestCase
         $other = $this->tenant('otro');
 
         $this->artisan('tenants:seed', ['--catalog' => true, '--tenant' => [$a->id]])
-            ->expectsOutputToContain("Taller #{$a->id} (Taller a): catálogo con 369 ítems nuevos y 0 adoptados.")
+            ->expectsOutputToContain("Taller #{$a->id} (Taller a): catálogo con 398 ítems nuevos y 0 adoptados.")
             ->assertSuccessful();
 
         $this->assertNull(Tenant::current(), 'Deja el taller que estaba activo: ninguno.');

@@ -111,7 +111,7 @@ Flujo central, desde el cliente hasta la orden de trabajo. Las reglas vigentes e
 | Pendiente | — (las fotos son privadas desde P8, paso 2; historial 2.106) |
 | Reglas | `reglas-de-negocio.md` 6.3 |
 | Depende de | Recepción, mecánicos |
-| Tests | `Diagnostic` 14, `DiagnosticItemTemplate` 6 |
+| Tests | `Diagnostic` 14, `DiagnosticItemTemplate` 7 |
 | Observaciones | Fotos con permisos `diagnostic-item-photos.*` |
 
 ### Presupuestos
@@ -387,7 +387,7 @@ Todos **COMPLETADOS** según el [criterio](#criterio).
 |---|---|
 | Respuesta siempre en JSON y CORS | `JsonResponse` 3, `Cors` 3 |
 | Datos de ejemplo | `DatabaseSeeder` 1 |
-| Catálogo inicial y demo por taller (reglas 6.35) | `CatalogSeeder` 5, `SeedTenantsCommand` 6 |
+| Catálogo inicial y demo por taller (reglas 6.35) | `CatalogSeeder` 6, `SeedTenantsCommand` 6 |
 | Zona horaria | `Timezone` 3 |
 
 ## Aseguradoras y siniestros

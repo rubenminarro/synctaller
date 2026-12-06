@@ -13,6 +13,14 @@ return [
     // Estado general exterior.
     'danos-carroceria' => ['Rayones o daños visibles en carrocería', 'boolean', true, ['bodywork']],
     'estado-pintura' => ['Estado general de pintura', 'text', false, ['bodywork']],
+    'paragolpes' => ['Estado de paragolpes delantero y trasero', 'text', true, ['bodywork']],
+    'opticas-faros' => ['Estado de ópticas y faros', 'text', true, ['bodywork']],
+    'parabrisas-vidrios' => ['Estado de parabrisas y vidrios', 'text', true, ['bodywork']],
+    'espejos-retrovisores' => ['Estado de espejos retrovisores', 'text', false, ['bodywork']],
+    'abolladuras-visibles' => ['Abolladuras visibles', 'boolean', false, ['bodywork']],
+    'oxido-visible' => ['Óxido o corrosión visible', 'boolean', false, ['bodywork']],
+    'cierre-puertas-capo' => ['Puertas, capó y baúl cierran correctamente', 'boolean', false, ['bodywork']],
+    'molduras-emblemas' => ['Estado de molduras y emblemas', 'text', false, ['bodywork']],
     // Mecánica básica.
     'nivel-combustible' => ['Nivel de combustible', 'number', true, ['general']],
     'motor-enciende' => ['Motor enciende correctamente', 'boolean', true, ['mechanical']],
@@ -21,7 +29,7 @@ return [
     'estado-neumaticos' => ['Estado de neumáticos', 'text', true, ['tires']],
     'rueda-auxilio' => ['Rueda de auxilio disponible', 'boolean', false, ['tires']],
     // Sistema eléctrico.
-    'luces-principales' => ['Luces principales funcionan', 'boolean', true, []],
+    'luces-principales' => ['Luces principales funcionan', 'boolean', true, ['electrical']],
     'estado-bateria' => ['Estado de batería', 'boolean', false, ['mechanical']],
     // Interior.
     'estado-interior' => ['Estado interior general', 'text', false, ['general']],

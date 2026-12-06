@@ -161,8 +161,8 @@ su carpeta.
 
 ### Cobertura por carpeta
 
-Contado el 2026-12-04: 706 tests (sin el `ExampleTest` de la plantilla, que se quitó al crear el monorepo). Las cifras
-son métodos de test: PHPUnit informa 708 corridas, porque un test con data provider corre una vez por caso
+Contado el 2026-12-06: 709 tests (sin el `ExampleTest` de la plantilla, que se quitó al crear el monorepo). Las cifras
+son métodos de test: PHPUnit informa 711 corridas, porque un test con data provider corre una vez por caso
 (`TenantStorageTest`, desde T4). La relación con cada módulo está en [Módulos](modulos.md).
 
 | Carpeta | Tests | Carpeta | Tests |
@@ -174,14 +174,14 @@ son métodos de test: PHPUnit informa 708 corridas, porque un test con data prov
 | `Claims` | 59 | `Payments` | 11 |
 | `Clients` | 16 | `Preferences` | 7 |
 | `Deliveries` | 14 | `Purchases` | 16 |
-| `Documents` | 11 | `Receptions` | 47 |
+| `Documents` | 11 | `Receptions` | 48 |
 | `Http` | 15 | `Reports` | 11 |
 | `Insurers` | 7 | `Roles` | 2 |
-| `Inventory` | 25 | `Seeders` | 11 |
+| `Inventory` | 25 | `Seeders` | 12 |
 | `Invoices` | 27 | `Services` | 23 |
 | `Settings` | 35 | `Vehicles` | 6 |
 | `WorkOrderParts` | 33 | `WorkOrders` | 19 |
-| `Tenancy` | 132 | `Unit` | 1 |
+| `Tenancy` | 133 | | |
 | `Uploads` | 16 | `Monitoring` | 16 |
 
 ### Criterios para tests nuevos
