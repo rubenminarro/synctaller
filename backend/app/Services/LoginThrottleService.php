@@ -11,8 +11,8 @@ use Illuminate\Support\Str;
  * Límite de intentos fallidos del login (C5, historial 2.117; reglas 6.34). Dos contadores por taller: correo + IP y
  * IP sola. Un login correcto borra el de su correo e IP; el de la IP vence solo.
  *
- * Las claves llevan el id del taller: así el conteo de un taller nunca se mezcla con el de otro, aunque el `RateLimiter`
- * conserve el prefijo de cache con el que se resolvió (deuda #21). La cache es la `database` de la central.
+ * Las claves llevan el id del taller: así el conteo de un taller nunca se mezcla con el de otro, sin depender del prefijo
+ * de cache (deuda #21, resuelta en el historial 2.131). La cache es la `database` de la central.
  */
 class LoginThrottleService
 {

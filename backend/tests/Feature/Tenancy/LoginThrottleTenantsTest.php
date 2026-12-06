@@ -11,9 +11,9 @@ use Tests\TestCase;
 
 /**
  * El límite de intentos del login es de cada taller (C5, historial 2.117; reglas 6.34): bloquear un correo en un
- * taller no bloquea el mismo correo, desde la misma IP, en otro. El test falla si la clave del límite no lleva el id
- * del taller: con la cache `database` de la central (la de producción), el `RateLimiter` resuelto en el primer request
- * conserva el prefijo de ese taller en los siguientes (deuda #21) y los dos talleres compartirían el contador.
+ * taller no bloquea el mismo correo, desde la misma IP, en otro, con la cache `database` de la central (la de
+ * producción). Hasta el historial 2.131 también fallaba si la clave del límite no llevaba el id del taller: el
+ * `RateLimiter` resuelto en el primer request conservaba el prefijo de ese taller en los siguientes (deuda #21).
  *
  * Como en IdentifyTenantTest, cambiar de taller vuelve a conectar `tenant`: la transacción va en la conexión fija
  * `sqlite` y los datos de los talleres A y B quedan en sus archivos, así que el correo es distinto en cada ejecución.
