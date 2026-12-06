@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "125835835f4d6ff8250bcc039dffe954",
+    "content-hash": "5418c911a59b99ba31033ee7044cca39",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -4042,16 +4042,16 @@
         },
         {
             "name": "spatie/laravel-multitenancy",
-            "version": "4.2.3",
+            "version": "4.3.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/spatie/laravel-multitenancy.git",
-                "reference": "76095f8016636f86bbf81935e3b72383e95a6117"
+                "reference": "4e8c91a0788f5c86145ee36b94b911047de1ce90"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/spatie/laravel-multitenancy/zipball/76095f8016636f86bbf81935e3b72383e95a6117",
-                "reference": "76095f8016636f86bbf81935e3b72383e95a6117",
+                "url": "https://api.github.com/repos/spatie/laravel-multitenancy/zipball/4e8c91a0788f5c86145ee36b94b911047de1ce90",
+                "reference": "4e8c91a0788f5c86145ee36b94b911047de1ce90",
                 "shasum": ""
             },
             "require": {
@@ -4108,7 +4108,7 @@
             ],
             "support": {
                 "issues": "https://github.com/spatie/laravel-multitenancy/issues",
-                "source": "https://github.com/spatie/laravel-multitenancy/tree/4.2.3"
+                "source": "https://github.com/spatie/laravel-multitenancy/tree/4.3.2"
             },
             "funding": [
                 {
@@ -4120,7 +4120,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-10-26T11:48:57+00:00"
+            "time": "2026-11-26T09:59:23+00:00"
         },
         {
             "name": "spatie/laravel-package-tools",
