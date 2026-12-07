@@ -1624,6 +1624,23 @@ servidor.
 | Motivo | Lo que la originó (sin aseguradora, siniestro, póliza ni deducible; sin factura dividida ni cuentas por cobrar por aseguradora) ya está en el código: M1 a M12 y P10, con los avisos de cobro desde 2.136 y su despliegue en 2.137. Sus preguntas abiertas se respondieron con decisiones del usuario y de la especificación |
 | Lo que queda | Solo validaciones externas, que no dependen del código: la confirmación escrita del contador sobre la parte fiscal (V21), V3, V5 y V13 sin respuesta (no bloquean) y la parte legal. Siguen en el [roadmap](roadmap.md), "Pendiente sin fase", con su detalle en el §10 de la [especificación](especificacion-aseguradoras.html). Si una respuesta cambia una regla, se abre una tarea nueva |
 
+### 2.139 Cierre de V3, V5 y V13 (validaciones externas, 2026-12-07)
+
+Decisiones del usuario sobre las preguntas del §10.1 de la [especificación](especificacion-aseguradoras.html) que seguían
+sin respuesta. Solo documentación: ninguna cambia una regla de negocio ni el código.
+
+| Tema | Decisión |
+|---|---|
+| V3 (talleres) | Se cierra sin efecto. Medía si el MVP servía sin facturar ni entregar los siniestros con deducible (decisión A); M10 está encendida desde el 2026-11-25 (2.89) |
+| V5 (asesor legal) | Se cierra sin consulta: el sistema se respalda en la regla vigente de B (R5 de las reglas 6.27, aceptación del dueño sin tolerancia). Si una norma exigiera otra forma de consentimiento, se abre una tarea nueva |
+| V13 (talleres y asesor legal) | Se cierra: según el usuario no hay traba legal y se sigue como está. Fotos y firmas son privadas desde P8 (2.106) |
+| V14 | Queda abierta solo su parte legal (datos personales durante la suspensión); la fiscal se respondió el 2026-11-24 (2.83) y la comercial se decidió en 2.94 |
+| Corrección | 2.138 daba como pendiente la confirmación escrita del contador (V21): se cumplió el 2026-11-24 con las respuestas de la contadora (§10.1) |
+| Especificación | Tabla nueva "Cierres del usuario (2026-12-07)" en §10.1; el estado de la cabecera y el pie dejan de decir que el módulo no es apto para producción, y el riesgo de la utilidad comercial del MVP (A) queda cerrado |
+| Cuestionario | El [cuestionario pendiente](https://claude.ai/artifact/2APciv4PaFoKoPsDfAtJv1) queda con la parte legal de V14 y las confirmaciones opcionales C1–C4 de la contadora |
+| Módulos | `/validar-docs` encontró que `modulos.md` seguía dando el módulo por «EN DESARROLLO», sin la regla 6.39 ni las secciones del historial posteriores a 2.84: pasa a COMPLETADO, como en el roadmap |
+| RUC (V10) | El dígito verificador no depende de nadie externo (algoritmo público de la SET): pasa al [roadmap](roadmap.md), "Pendiente sin fase", como tarea propia con el alcance por decidir |
+
 ---
 
 ## 3. Frontend

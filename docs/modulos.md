@@ -47,7 +47,7 @@ la pantalla del módulo y que su suite pasa, no cada flujo.
 | Auditoría | FASE 25 | COMPLETADO | 6.19 | [Administración](#administración-del-sistema) |
 | Preferencias y logo | Extra | COMPLETADO | 6.21 | [Administración](#administración-del-sistema) |
 | Configuración del taller | T1 | COMPLETADO | 6.32 | [Infraestructura SaaS](#infraestructura-saas) |
-| **Aseguradoras y siniestros** | M1–M12, P10 | **EN DESARROLLO** | 6.22–6.31, 6.33 | [Aseguradoras](#aseguradoras-y-siniestros) |
+| **Aseguradoras y siniestros** | M1–M12, P10 | **COMPLETADO** | 6.22–6.31, 6.33, 6.39 | [Aseguradoras](#aseguradoras-y-siniestros) |
 | **Infraestructura SaaS** | T0–T5, P8 y Fase D | **COMPLETADO** | Especificación §3 | [Infraestructura SaaS](#infraestructura-saas) |
 | Notificaciones por WhatsApp | Sin fase | PENDIENTE | — | [Postventa y reportes](#postventa-reportes-y-avisos) |
 | Fotos y firmas privadas | Tarea P8 | COMPLETADO | 6.2, 6.3, 6.12, deuda #15 | [Infraestructura SaaS](#infraestructura-saas) |
@@ -392,14 +392,14 @@ Todos **COMPLETADOS** según el [criterio](#criterio).
 
 ## Aseguradoras y siniestros
 
-**Estado: EN DESARROLLO.** Reparaciones pagadas por una aseguradora: siniestros, autorizaciones, reparto del costo y facturación por
+**Estado: COMPLETADO**, en el servidor desde el 2026-12-07 (historial 2.137). Reparaciones pagadas por una aseguradora: siniestros, autorizaciones, reparto del costo y facturación por
 responsable.
 
 | Dato | Referencia |
 |---|---|
 | Diseño y validaciones | [`especificacion-aseguradoras.html`](especificacion-aseguradoras.html), versión 4 |
-| Reglas vigentes | `reglas-de-negocio.md` 6.22 a 6.31 y 6.33 |
-| Decisiones | [historial](historial.md), secciones 2.59 a 2.75, 2.83 y 2.84 |
+| Reglas vigentes | `reglas-de-negocio.md` 6.22 a 6.31, 6.33 y 6.39 |
+| Decisiones | [historial](historial.md), secciones 2.59 a 2.75, 2.83 a 2.89, 2.136 a 2.139 |
 | Depende de | Clientes, recepción, presupuestos, OT, facturación, pagos y entrega |
 
 ### Estado por entrega
@@ -434,7 +434,7 @@ Orden y decisiones en el [historial](historial.md), sección 2.83 (respuestas de
 ### Observaciones para continuar
 
 * Las retenciones (M12) las carga el cajero con el importe del comprobante; la renta no tiene sugerencia hasta conocer su porcentaje (pregunta C4 del cuestionario pendiente).
-* La parte fiscal la respondió una contadora el 2026-11-24. Siguen sin respuesta V3, V5 y V13, que no bloquean.
+* La parte fiscal la respondió una contadora el 2026-11-24. V3, V5 y V13 las cerró el usuario el 2026-12-07 (historial 2.139); de las validaciones externas queda solo la parte legal de V14 sobre datos personales, que no bloquea.
 * Un siniestro con deducible mayor a 0 se factura con la modalidad neta (encendida por defecto) y elegida en el siniestro; sin modalidad, o con el interruptor apagado, no se factura ni se entrega (decisión A).
 * El deducible se factura como máximo lo cubierto por la aseguradora en la OT; lo que sobra no se cobra (V16).
 * Hay que probar los permisos con cada rol: están repartidos entre recepcionista, jefe de taller y cajero (`backend/CLAUDE.md`, roles).
