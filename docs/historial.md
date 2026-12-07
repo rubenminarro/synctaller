@@ -1605,6 +1605,17 @@ vigentes en [reglas de negocio](reglas-de-negocio.md), 6.39.
 | Frontend | Tarjeta "Avisos de cobro" en la ficha de la aseguradora (un interruptor por tipo, el destinatario y un aviso si está inactiva); en la ficha del cliente, "Avisos: de la aseguradora" con el enlace; el detalle de un aviso de cobro no advierte por la casilla del cliente |
 | Tests | `InsurerNotificationTest` (4): destinatario, omisiones, deduplicación, reenvío, reemplazo de los avisos de cliente y permisos. El reemplazo, comprobado quitando la regla. También sobre MySQL 8.4.3 local, en bases temporales |
 
+### 2.137 Despliegue de los avisos de cobro a la aseguradora en el servidor (2026-12-07)
+
+Despliegue de 2.136 después del merge del PR #95, con la CI en verde sobre `main` (`304e09a`). El usuario lo corrió en el
+servidor.
+
+| Tema | Resultado |
+|---|---|
+| Despliegue | `deploy.sh` como `deploy`: `Publicado 20261207162203-304e09a.`, código 0. Central sin migraciones; en los talleres #1 (de prueba) y #2 (Auto Pora), `1 migración aplicada.` (`000076`) |
+| Comprobación | Después de volver a entrar a `current/backend`, `readlink /proc/$$/cwd` da `/var/www/synctaller/releases/20261207162203-304e09a/backend`; `migrate:status` muestra `000076` como `Ran` (lote 2) en los dos talleres |
+| Estado inicial | Los avisos de cobro quedan apagados en todas las aseguradoras (valor por defecto de la migración): no sale ningún aviso hasta que el taller los active en la ficha de cada una. Desde este despliegue, el cliente de una aseguradora vigente ya no recibe los avisos de cliente (6.39) |
+
 ---
 
 ## 3. Frontend
