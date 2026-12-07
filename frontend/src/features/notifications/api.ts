@@ -51,6 +51,9 @@ export type ClientNotificationType =
   | 'invoice_overdue'
   | 'maintenance_due_soon'
   | 'maintenance_overdue'
+  // Avisos de cobro a la aseguradora (M11): van a su email de facturación.
+  | 'insurer_invoice_due_soon'
+  | 'insurer_invoice_overdue'
 
 export type ClientNotificationStatus = 'pending' | 'sent' | 'failed' | 'skipped'
 
@@ -96,6 +99,13 @@ export const CLIENT_NOTIFICATION_TYPES: Record<ClientNotificationType, string> =
   invoice_overdue: 'Factura vencida',
   maintenance_due_soon: 'Mantenimiento próximo',
   maintenance_overdue: 'Mantenimiento vencido',
+  insurer_invoice_due_soon: 'Factura por vencer (aseguradora)',
+  insurer_invoice_overdue: 'Factura vencida (aseguradora)',
+}
+
+/** Los avisos de cobro a la aseguradora no dependen de la casilla de avisos del cliente (M11). */
+export function isInsurerNotification(type: ClientNotificationType): boolean {
+  return type === 'insurer_invoice_due_soon' || type === 'insurer_invoice_overdue'
 }
 
 export const CLIENT_NOTIFICATION_STATUS: StatusMap = {

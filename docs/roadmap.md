@@ -54,7 +54,7 @@ Plan de §9 de la [especificación](especificacion-aseguradoras.html). Detalle p
 | M | M1 a M9 y P10 | COMPLETADO |
 | M | M10: deducible facturado | COMPLETADO, encendido desde el 2026-11-25 con V16 (2.89) |
 | M | M11: reportes | COMPLETADO |
-| M | M11: avisos a la aseguradora | PENDIENTE: V7 cerrada como "sin recordatorios" (decisión D); se hace si se reabre |
+| M | M11: avisos de cobro a la aseguradora | COMPLETADO el 2026-12-07, al reabrir V7 (2.136) |
 | M | M12: retenciones de IVA y renta | COMPLETADO |
 | FA | FA0 a FA4, M10 y M12 en el frontend | COMPLETADO |
 
@@ -111,7 +111,6 @@ alta (deuda #28, 2.110).
 | Tema | Estado |
 |---|---|
 | Notificaciones por WhatsApp | PENDIENTE, sin diseño |
-| Avisos a la aseguradora (M11) | PENDIENTE: V7 cerrada como "sin recordatorios" (decisión D); se hace si se reabre |
 | Validaciones externas (contador, legal, talleres) | §10 de la [especificación](especificacion-aseguradoras.html) |
 | Deuda técnica | [`deuda-tecnica.md`](deuda-tecnica.md) |
 
@@ -121,6 +120,7 @@ Resultado de cada corrida de los tests: la local de cada entrega y la de la CI s
 
 | Fecha | Backend | Frontend | Notas |
 |---|---|---|---|
+| 2026-12-07 | Tests puntuales en verde (123 corridas, 2706 aserciones): `tests/Feature/Claims` (con `InsurerNotificationTest`, 4 nuevos), `Insurers`, `Notifications`, `Clients`, `Seeders` y `ReminderCommandTest`; los de aseguradoras y recordatorios también sobre MySQL 8.4.3 (18, 345 aserciones); Pint sin pendientes | Vitest (`BillingNotificationsCard.test.tsx`, 3 nuevos, y `src/features/insurers`, `clients` y `notifications`: 13 en verde), ESLint y build | M11, avisos de cobro a la aseguradora (historial 2.136). Corrida local en la rama `feature/m11-avisos-aseguradora`, sin la suite completa. Revisión en navegador (SQLite) con administrador, recepcionista y cajero |
 | 2026-12-06 | 711 tests en verde, 10381 aserciones (antes de la próxima tarea); sobre MySQL 9.7.4, la suite `Feature`: 571 en verde, 9584 aserciones; Pint sin pendientes | Sin corrida: el cambio no tocó el frontend (la CI lo omite por rutas) | `spatie/laravel-multitenancy` 4.3.2, deuda #21 (historial 2.134). Corrida de la CI sobre `main` (`8fc33b0`), no local |
 | 2026-12-06 | Tests puntuales en verde (185 tests, 1350 aserciones): `tests/Feature/Tenancy` (135), `Auth` (14), `Access` (19) y `Notifications` (17), sobre PHP 8.5.13 y antes sobre 8.3.30; Pint sin pendientes; `composer audit` sin avisos | Sin corrida: el cambio no tocó el frontend | `spatie/laravel-multitenancy` 4.3.2, deuda #21 (historial 2.134). Corrida local en la rama `fix/multitenancy-4.3.2`, sin la suite completa. Sin revisión en navegador: las pantallas no cambian |
 | 2026-12-06 | 711 tests en verde, 10381 aserciones (antes de la próxima tarea); sobre MySQL 9.7.4, la suite `Feature`: 571 en verde, 9584 aserciones; Pint sin pendientes | Vitest en verde (71), ESLint y build | Catálogo de chapería y selector del diagnóstico por categoría (historial 2.132). Corrida de la CI sobre `main` (`ede98db`), no local |

@@ -8,6 +8,7 @@ import { useAuth } from '@/features/auth/useAuth'
 import {
   CLIENT_NOTIFICATION_STATUS,
   clientNotificationLink,
+  isInsurerNotification,
   notificationsApi,
   SUBJECT_LABELS,
   type ClientNotificationDetail,
@@ -95,7 +96,7 @@ function NotificationDetail({ notification }: { notification: ClientNotification
           {notification.error}
         </div>
       )}
-      {client && !client.notifications_enabled && (
+      {client && !client.notifications_enabled && !isInsurerNotification(notification.type.value) && (
         <div className="alert alert-warning">El cliente tiene los avisos desactivados: un reenvío quedaría rechazado.</div>
       )}
       <dl className="row mb-0">

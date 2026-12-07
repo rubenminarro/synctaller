@@ -9,7 +9,7 @@ use Illuminate\Validation\Rules\Enum;
 
 /**
  * Edición de la aseguradora: plazo de pago, modalidad del deducible por defecto
- * (M10) y notas. Razón social, RUC, email y teléfono se editan en su cliente.
+ * (M10), notas y avisos de cobro (M11). Razón social, RUC, email y teléfono se editan en su cliente.
  */
 class UpdateInsurerRequest extends FormRequest
 {
@@ -36,6 +36,9 @@ class UpdateInsurerRequest extends FormRequest
                 'max:1000',
                 'regex:/^[\pL\pN\s.,;:()\-#@!?%]*$/u',
             ],
+            // M11: avisos de cobro a la aseguradora, por tipo (reglas 6.39).
+            'notify_invoice_due_soon' => ['sometimes', 'boolean'],
+            'notify_invoice_overdue' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -56,6 +59,8 @@ class UpdateInsurerRequest extends FormRequest
                 'max' => 'Las notas no deben superar los 1000 caracteres.',
                 'regex' => 'Las notas contienen caracteres no permitidos.',
             ],
+            'notify_invoice_due_soon.boolean' => 'El aviso de factura por vencer debe ser verdadero o falso.',
+            'notify_invoice_overdue.boolean' => 'El aviso de factura vencida debe ser verdadero o falso.',
         ];
     }
 }

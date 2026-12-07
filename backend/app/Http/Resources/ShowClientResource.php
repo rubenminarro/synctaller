@@ -24,6 +24,12 @@ class ShowClientResource extends JsonResource
             'email' => $this->email,
             'address' => $this->address,
             'notifications_enabled' => $this->notifications_enabled,
+            // M11: la aseguradora vigente del cliente (null si no es una). Con ella la casilla de avisos no aplica: recibe
+            // solo los avisos de cobro de la aseguradora (reglas 6.39).
+            'insurer' => $this->whenLoaded('insurer', fn () => $this->insurer === null ? null : [
+                'id' => $this->insurer->id,
+                'code' => $this->insurer->code,
+            ]),
             'notes' => $this->notes,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,

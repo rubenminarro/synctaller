@@ -52,16 +52,19 @@ class InsurerTest extends PartsTestCase
         $this->assertTrue(AuditLog::where('auditable_type', 'insurer')->where('event', 'created')->exists());
     }
 
-    public function test_an_existing_company_keeps_its_notifications_with_a_warning(): void
+    public function test_an_existing_company_keeps_its_setting_without_a_warning(): void
     {
         $this->actingAsAdmin();
         $client = $this->companyClient();
 
+        // Desde M11 la casilla no aplica al cliente de una aseguradora (reglas 6.39): no hay nada que advertir.
         $this->postJson('/api/insurers', ['client_id' => $client->id])
             ->assertCreated()
             ->assertJsonPath('data.client.id', $client->id)
             ->assertJsonPath('data.client.notifications_enabled', true)
-            ->assertJsonCount(1, 'meta.warnings');
+            ->assertJsonPath('data.notify_invoice_due_soon', false)
+            ->assertJsonPath('data.notify_invoice_overdue', false)
+            ->assertJsonPath('meta', null);
 
         $this->assertTrue($client->refresh()->notifications_enabled);
     }

@@ -24,6 +24,13 @@ class ShowInsurerResource extends JsonResource
             ],
             // M10: si se puede elegir la modalidad neta (insurer.deductible_net_mode).
             'deductible_net_mode_available' => (bool) config('insurer.deductible_net_mode'),
+            // M11: avisos de cobro activados y a quién irían (reglas 6.39); null si no hay email de facturación.
+            'notify_invoice_due_soon' => $this->notify_invoice_due_soon,
+            'notify_invoice_overdue' => $this->notify_invoice_overdue,
+            'billing_recipient' => $this->when(
+                $this->relationLoaded('contacts') && $this->relationLoaded('client'),
+                fn () => $this->billingRecipient()
+            ),
             'notes' => $this->notes,
             'contacts' => InsurerContactResource::collection($this->whenLoaded('contacts')),
             'created_by' => $this->created_by,

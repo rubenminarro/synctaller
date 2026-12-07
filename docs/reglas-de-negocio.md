@@ -368,6 +368,9 @@ Cada cambio de regla actualiza este documento en la misma rama.
 * **Registro y envío:** el aviso se registra dentro de la transacción del evento y se envía por cola con `afterCommit`.
   * Con `clients.notifications_enabled = false` queda `skipped` con el motivo. El control de "sin email" sigue como
     defensa (email vacío), pero desde D8 la base no admite un cliente sin email.
+  * El cliente de una aseguradora vigente no recibe estos avisos, aunque tenga la casilla activa: quedan `skipped`
+    ("Cliente de una aseguradora: recibe los avisos de cobro de la aseguradora."). Sus facturas llevan los avisos de
+    cobro a la aseguradora (6.39).
   * El recordatorio de una factura cuyo RUC/CI (`customer_tax_id`) no es el documento del cliente queda `skipped`
     ("La factura está a nombre de otro destinatario."): no se avisa al dueño de una factura a nombre de otro. Se compara
     sin espacios, en mayúsculas y sin el dígito verificador (CI y RUC de la misma persona coinciden); sin documento del
@@ -384,7 +387,9 @@ Cada cambio de regla actualiza este documento en la misma rama.
   * en cola → `CLIENT_NOTIFICATION_PENDING` (409);
   * documento o cliente eliminado → `CLIENT_NOTIFICATION_SUBJECT_UNAVAILABLE`;
   * baja → `CLIENT_NOTIFICATIONS_DISABLED`;
-  * sin email → `CLIENT_WITHOUT_EMAIL` (estos tres, 422; el último, defensivo desde D8).
+  * sin email → `CLIENT_WITHOUT_EMAIL` (estos tres, 422; el último, defensivo desde D8);
+  * aviso de cliente al cliente de una aseguradora vigente → `INSURER_NOTIFICATIONS_DISABLED` (422; los avisos de cobro
+    a la aseguradora tienen sus propias reglas de reenvío, 6.39).
 * **Avisos internos** (tabla `notifications`, `WorkshopNotification`, tipo `InternalNotificationType`), destinatarios por
   rol en `config/notifications.php`:
   * presupuesto aprobado/rechazado → recepcionista y jefe-taller;
@@ -502,8 +507,8 @@ Entrega M2 de `docs/especificacion-aseguradoras.html` (decisión del 2026-10-29;
   * Cliente con otra aseguradora vigente → `INSURER_CLIENT_ALREADY_LINKED` (409). Una dada de baja no retiene a su cliente:
     la unicidad se controla en el Service, no en la base.
 * **Avisos por email (decisión D):** el cliente creado junto con la aseguradora nace con `notifications_enabled = false`.
-  Uno existente conserva su configuración, y la respuesta lo advierte en `meta.warnings` (si tiene vehículos propios,
-  seguiría recibiendo sus avisos).
+  Uno existente conserva su configuración, sin advertencia: desde M11 la casilla no aplica al cliente de una
+  aseguradora vigente, que recibe solo los avisos de cobro de la aseguradora (6.39).
 * **Estado:** `POST insurers/{id}/activate|deactivate`; repetir → `INSURER_INVALID_STATUS_TRANSITION` (422). Inactiva: sin
   siniestros nuevos (desde M3).
 * **Contactos** (`insurers/{insurer}/contacts`, anidado; `InsurerContactRole`: `claims|billing|adjuster_coordination|other`):
@@ -787,8 +792,8 @@ Entrega M9 de `docs/especificacion-aseguradoras.html` (§4.6, §7.1; decisiones 
 ## 6.30 Reportes del módulo de aseguradoras
 
 Entrega M11 de `docs/especificacion-aseguradoras.html` (decisiones del 2026-10-30; `ReportService::receivables`,
-`ClaimSummaryService`). Solo lectura, sin tablas nuevas. **Los avisos a la aseguradora quedaron fuera** (decisión del
-usuario: V7 quedó cerrada como "sin recordatorios" y rige D; se hacen solo si se reabre).
+`ClaimSummaryService`). Solo lectura, sin tablas nuevas. Los avisos a la aseguradora quedaron fuera de esta entrega y
+se hicieron el 2026-12-07, al reabrirse V7 (6.39).
 
 * **Tipo de destinatario** (`InvoiceRecipientType`: `insurer|customer`): `insurer` si el cliente de la factura es el de
   una aseguradora, también dada de baja; si no, `customer`. Las filas traen `recipient_type` y `recipient_label`.
@@ -1144,3 +1149,35 @@ C3 de la Fase C (historial 2.120; `App\Support\Monitoring` y `config/monitoring.
 * **Latidos** para el servicio externo (Better Stack): el scheduler cada minuto (`HEARTBEAT_SCHEDULER_URL`) y el
   respaldo diario al terminar (`HEARTBEAT_BACKUP_URL`; si falla, la misma URL más `/fail`). Sin URL no se manda nada.
   Si el latido falla, se informa y la tarea sigue.
+
+## 6.39 Avisos de cobro a la aseguradora
+
+Entrega M11 de `docs/especificacion-aseguradoras.html`, al reabrir V7 (decisiones del usuario del 2026-12-07, historial
+2.136; `ClientNotificationService`, `NotificationReminderService`, `Insurer::billingRecipient()`).
+
+* **Avisos** (`ClientNotificationType`, solo email): `insurer_invoice_due_soon` (factura por vencer) e
+  `insurer_invoice_overdue` (factura vencida). Para las facturas `issued` a crédito con saldo cuyo cliente es el de una
+  aseguradora vigente (no eliminada), con los mismos plazos que los de cliente (6.17): uno hasta 3 días antes del
+  vencimiento y, vencida, uno cada 7 días. Los registra la tarea diaria en lugar de los de cliente; no se repiten
+  (`dedupe_key` propia del tipo). Se registran en `client_notifications`, a nombre del cliente de la aseguradora, y se
+  consultan y reenvían como los demás.
+* **Activación** (`insurers.notify_invoice_due_soon`, `insurers.notify_invoice_overdue`): una casilla por tipo, apagadas
+  al crear la aseguradora (también las existentes antes de M11). Se cambian con `PATCH insurers/{id}` (permiso
+  `insurers.update`) y las devuelve `ShowInsurerResource`. La casilla `clients.notifications_enabled` de su cliente no
+  interviene.
+* **Destinatario** (`billing_recipient` en `ShowInsurerResource`: `name`, `email`, `source` `contact|client`): el
+  contacto de rol Facturación con email, el principal primero y después por nombre; si no hay, el email del cliente
+  empresa. Se toma al registrar el aviso y queda en `recipient`.
+* **Omitidos** (`skipped`, con el motivo; sin envío): aseguradora eliminada ("La aseguradora fue eliminada."), inactiva
+  ("La aseguradora está inactiva."), aviso apagado ("La aseguradora no tiene activado este aviso.") o sin email de
+  facturación ("La aseguradora no tiene email de facturación."; defensivo: el cliente empresa siempre tiene email, D8).
+  Un aviso omitido no se vuelve a registrar en el mismo período aunque después se active la casilla: lo cubre el
+  siguiente período o un reenvío.
+* **Contenido:** saludo "Estimados, {razón social}", número de factura, vencimiento y saldo. Si la factura sale del
+  reparto de un siniestro (M9), también el número del siniestro (o su código `SIN-` si no lo tiene), la póliza, el
+  vehículo y el asegurado; el asunto agrega el siniestro. Sin el PDF de la factura.
+* **Reenvío:** con la aseguradora eliminada o inactiva, o el aviso apagado → `INSURER_NOTIFICATIONS_DISABLED` (422, con
+  el motivo); sin email de facturación → `CLIENT_WITHOUT_EMAIL` (422). Va al destinatario actual.
+* **Avisos de cliente:** el cliente de una aseguradora vigente no los recibe (6.17). Eliminada la aseguradora, vuelve a
+  recibirlos según su casilla. Una factura a nombre de la aseguradora nunca genera un aviso al dueño del vehículo.
+* **Ficha del cliente:** `ShowClientResource` trae `insurer` (`id`, `code`) de su aseguradora vigente, o `null`.

@@ -41,6 +41,10 @@ export interface Insurer {
   /** M10: modalidad del deducible por defecto de sus siniestros; y si el backend permite elegirla. */
   deductible_billing_mode?: { value: DeductibleBillingMode; label: string } | null
   deductible_net_mode_available?: boolean
+  /** M11: avisos de cobro activados y a quién irían (contacto de Facturación o email del cliente); null sin email. */
+  notify_invoice_due_soon: boolean
+  notify_invoice_overdue: boolean
+  billing_recipient: { name: string; email: string; source: 'contact' | 'client' } | null
   notes: string | null
   contacts: InsurerContact[]
   created_by: number | null
@@ -112,9 +116,12 @@ export interface InsurerContactInput {
 export const insurersApi = {
   list: (params: ListParams) => getPage<InsurerSummary>('/insurers', params),
   show: (id: number) => getData<Insurer>(`/insurers/${id}`),
-  /** `meta.warnings`: avisos sobre el cliente existente (p. ej. sigue recibiendo los avisos de sus vehículos). */
+  /** `meta.warnings`: advertencias del alta, si el backend las manda. */
   create: (body: InsurerInput) => postWithMeta<Insurer, { warnings?: string[] }>('/insurers', body),
   update: (id: number, body: { payment_term_days: number | null; notes: string | null; deductible_billing_mode?: DeductibleBillingMode | null }) =>
+    patchData<Insurer>(`/insurers/${id}`, body),
+  /** M11: activa o apaga cada aviso de cobro (permiso `insurers.update`). */
+  setNotifications: (id: number, body: { notify_invoice_due_soon?: boolean; notify_invoice_overdue?: boolean }) =>
     patchData<Insurer>(`/insurers/${id}`, body),
   remove: (id: number) => deleteData(`/insurers/${id}`),
   setStatus: (id: number, active: boolean) => postData<Insurer>(`/insurers/${id}/${active ? 'activate' : 'deactivate'}`),

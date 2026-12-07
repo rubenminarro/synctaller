@@ -7,6 +7,7 @@ use App\Enums\InvoiceCondition;
 use App\Enums\InvoiceStatus;
 use App\Enums\MaintenanceStatus;
 use App\Models\Client;
+use App\Models\Insurer;
 use App\Models\Invoice;
 use App\Models\VehicleMaintenance;
 
@@ -44,6 +45,8 @@ class NotificationReminderService
         $today = today();
         $repeat = max(1, (int) config('notifications.invoice_overdue_repeat_days', 7));
         $limit = $today->copy()->addDays((int) config('notifications.invoice_due_soon_days', 3));
+        // La factura de una aseguradora vigente lleva sus avisos de cobro, no los del cliente (M11, reglas 6.39).
+        $insurerClients = Insurer::pluck('client_id')->flip();
 
         return Invoice::query()
             ->where('status', InvoiceStatus::ISSUED)
@@ -58,12 +61,15 @@ class NotificationReminderService
             ->orderBy('id')
             ->get()
             ->filter(fn (Invoice $invoice) => bccomp($invoice->balance(), '0', 2) > 0)
-            ->filter(function (Invoice $invoice) use ($today, $repeat) {
+            ->filter(function (Invoice $invoice) use ($today, $repeat, $insurerClients) {
                 $days = (int) $today->diffInDays($invoice->due_date, false);
+                $insurer = $insurerClients->has($invoice->client_id);
 
-                [$type, $key] = $days >= 0
-                    ? [ClientNotificationType::INVOICE_DUE_SOON, "invoice_due_soon:{$invoice->id}"]
-                    : [ClientNotificationType::INVOICE_OVERDUE, "invoice_overdue:{$invoice->id}:".intdiv(-$days - 1, $repeat)];
+                $type = match (true) {
+                    $days >= 0 => $insurer ? ClientNotificationType::INSURER_INVOICE_DUE_SOON : ClientNotificationType::INVOICE_DUE_SOON,
+                    default => $insurer ? ClientNotificationType::INSURER_INVOICE_OVERDUE : ClientNotificationType::INVOICE_OVERDUE,
+                };
+                $key = $days >= 0 ? "{$type->value}:{$invoice->id}" : "{$type->value}:{$invoice->id}:".intdiv(-$days - 1, $repeat);
 
                 $skipReason = $this->isAddressedToClient($invoice) ? null : 'La factura está a nombre de otro destinatario.';
 
