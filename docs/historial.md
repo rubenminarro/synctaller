@@ -1655,6 +1655,18 @@ Lo que quedaba de V10 después de 2.86. Regla vigente en [reglas de negocio](reg
 | Fuera de alcance | Recomendación aceptada: el RUC del proveedor (`tax_id`), el RUC/CI editable de la factura (`customer_tax_id`) y el del taller (`company.tax_id`, `tenants:create`) no se validan por ahora |
 | Tests | `ClientRucTest` (5): algoritmo, alta de empresa y de persona, alta de aseguradora y edición. Cada protección comprobada quitándola. Los RUC aleatorios de `ClientKindTest`, `ClaimTestCase` e `InsurerTest` se arman con `Ruc::withCheckDigit` |
 
+### 2.141 Despliegue del dígito verificador del RUC en el servidor (2026-12-07)
+
+Despliegue de 2.140 después del merge de los PR #100 y #101, con la CI en verde sobre `main` (`7e2cbae`). El usuario lo
+corrió en el servidor: Claude no tiene acceso por SSH (la clave pide frase).
+
+| Tema | Resultado |
+|---|---|
+| Despliegue | `deploy.sh` como `deploy`: `Publicado 20261207182921-7a2448f.` Sin migraciones ni ítems de catálogo: no hace falta `tenants:seed`. El código de salida no quedó en la salida copiada; `Publicado` descarta el 1 y, sin migraciones, el 2 |
+| Comprobación | Después de volver a entrar a `current/backend`, `readlink /proc/$$/cwd` da `/var/www/synctaller/releases/20261207182921-7a2448f/backend` |
+| Segunda publicación | Con el PR de este registro sin mergear, `/retomar` no vio la 2.141 y se volvió a correr `deploy.sh` sobre el mismo `7a2448f`. La release publicada es `20261207183607-7a2448f` (el `readlink` da `/var/www/synctaller/releases/20261207183607-7a2448f/backend`); la de las 18:29 quedó como la anterior para un rollback. Mismo código y sin migraciones: nada cambió en las bases |
+| Datos de ejemplo | Los clientes del taller de prueba (#1) conservan los RUC anteriores, que se siguen editando (2.140). No se volvió a sembrar |
+
 ---
 
 ## 3. Frontend
