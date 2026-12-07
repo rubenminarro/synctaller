@@ -32,6 +32,8 @@ export interface ClientSummary {
 
 /** `ShowClientResource`: con vehículos (marca y modelo cargados). */
 export interface Client extends ClientSummary {
+  /** M11: su aseguradora vigente. Con ella la casilla de avisos no aplica: recibe solo los avisos de cobro de la aseguradora. */
+  insurer?: { id: number; code: string } | null
   created_at: string
   updated_at: string
   vehicles: Vehicle[]

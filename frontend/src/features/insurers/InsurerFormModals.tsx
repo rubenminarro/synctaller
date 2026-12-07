@@ -35,7 +35,6 @@ export function NewInsurerModal({ onClose, onSaved }: { onClose: () => void; onS
     invalidate: INVALIDATE,
     successMessage: 'Aseguradora creada.',
     onSuccess: ({ data, meta }) => {
-      // El cliente existente conserva sus avisos (decisión D): el backend lo advierte.
       meta?.warnings?.forEach((warning) => toast.warning(warning))
       onClose()
       onSaved(data)

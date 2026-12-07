@@ -308,10 +308,10 @@ Todos **COMPLETADOS** según el [criterio](#criterio). Historia en
 |---|---|
 | Objetivo | Avisar a clientes y al personal |
 | Implementado | Avisos por email con registro y reenvío, bandeja interna, recordatorios diarios |
-| Pendiente | Avisos a la aseguradora (V7); ver [Aseguradoras](#aseguradoras-y-siniestros) |
-| Reglas | `reglas-de-negocio.md` 6.17 |
+| Pendiente | Nada conocido. Los avisos de cobro a la aseguradora son de M11 (reglas 6.39) |
+| Reglas | `reglas-de-negocio.md` 6.17 y 6.39 |
 | Depende de | Presupuestos, recepción, facturación, mantenimiento |
-| Tests | `ClientNotification` 6, `InternalNotification` 4, `NotificationReminder` 7 |
+| Tests | `ClientNotification` 6, `InternalNotification` 4, `NotificationReminder` 7, `InsurerNotification` 4 |
 | Observaciones | Requiere `queue:work` y `schedule:run`. Envío real sin verificar |
 
 ### Exportación y comprobantes (FASE 24)
@@ -418,7 +418,7 @@ responsable.
 | M9 | Facturas por responsable | COMPLETADO | 6.29 | `AllocationInvoice` 6 |
 | M10 | Deducible facturado, modalidad neta | COMPLETADO, **encendido** desde V16 (2026-11-25) | 6.31 | `DeductibleNetMode` 5 |
 | M11 | Reportes | COMPLETADO | 6.30 | `InsurerReports` 4 |
-| M11 | Avisos a la aseguradora | PENDIENTE | D, V7 | Sin tests |
+| M11 | Avisos de cobro a la aseguradora | COMPLETADO (2026-12-07, V7 reabierta) | 6.39 | `InsurerNotification` 4 |
 | M12 | Retenciones de IVA y renta | COMPLETADO | 6.33 | `InvoiceWithholding` 5 |
 
 El frontend cubre estas entregas (FA0–FA4, M10 y M12): ver la parte 3 del [historial](historial.md#3-frontend).
@@ -429,7 +429,7 @@ Orden y decisiones en el [historial](historial.md), sección 2.83 (respuestas de
 
 | Pendiente | Qué lo destraba |
 |---|---|
-| Avisos a la aseguradora | Decisión comercial (V7, cerrada por ahora como "sin recordatorios") |
+| Otros avisos a la aseguradora (presupuesto para autorizar, reparación terminada, estado de cuenta) | Decisión del usuario: descartados por ahora (historial 2.136) |
 
 ### Observaciones para continuar
 

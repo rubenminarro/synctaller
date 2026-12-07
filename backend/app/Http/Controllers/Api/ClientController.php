@@ -116,6 +116,7 @@ class ClientController extends Controller implements HasMiddleware
         $client->loadMissing([
             'vehicles.brand',
             'vehicles.vehicleModel',
+            'insurer',
         ]);
 
         return $this->successResponse(
@@ -134,6 +135,7 @@ class ClientController extends Controller implements HasMiddleware
         $client->loadMissing([
             'vehicles.brand',
             'vehicles.vehicleModel',
+            'insurer',
         ]);
 
         return $this->successResponse(

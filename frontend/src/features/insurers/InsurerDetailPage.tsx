@@ -135,6 +135,7 @@ function InsurerDetail({ insurer }: { insurer: Insurer }) {
                 <div className="small text-secondary mt-3">Razón social, RUC, teléfono y email se editan en la ficha del cliente.</div>
               </div>
             </div>
+            <BillingNotificationsCard insurer={insurer} />
           </div>
           <div className="col-12 col-lg-8">
             <ContactsCard insurer={insurer} />
@@ -159,6 +160,57 @@ function InsurerDetail({ insurer }: { insurer: Insurer }) {
         />
       )}
     </>
+  )
+}
+
+type NotificationSetting = 'notify_invoice_due_soon' | 'notify_invoice_overdue'
+
+const BILLING_NOTIFICATIONS: { key: NotificationSetting; label: string; hint: string }[] = [
+  { key: 'notify_invoice_due_soon', label: 'Factura por vencer', hint: 'Unos días antes del vencimiento de cada factura a crédito con saldo.' },
+  { key: 'notify_invoice_overdue', label: 'Factura vencida', hint: 'Desde el día siguiente al vencimiento, y se repite cada semana mientras tenga saldo.' },
+]
+
+/** M11: avisos de cobro por email a la aseguradora, uno por tipo; el destinatario lo elige el backend. */
+export function BillingNotificationsCard({ insurer }: { insurer: Insurer }) {
+  const { can } = useAuth()
+  const canEdit = can('insurers.update')
+  const recipient = insurer.billing_recipient
+
+  const mutation = useApiMutation(
+    (body: Partial<Record<NotificationSetting, boolean>>) => insurersApi.setNotifications(insurer.id, body),
+    { invalidate: [['insurers']], successMessage: 'Avisos de cobro actualizados.' },
+  )
+
+  return (
+    <div className="card mt-3">
+      <div className="card-header">
+        <h3 className="card-title">Avisos de cobro</h3>
+      </div>
+      <div className="card-body">
+        {insurer.status.value === 'inactive' && (
+          <div className="alert alert-secondary">La aseguradora está inactiva: sus avisos de cobro quedan omitidos hasta activarla.</div>
+        )}
+        {BILLING_NOTIFICATIONS.map(({ key, label, hint }) => (
+          <SwitchField
+            key={key}
+            name={key}
+            label={label}
+            hint={hint}
+            checked={insurer[key]}
+            disabled={!canEdit || mutation.isPending}
+            onChange={(checked) => mutation.mutate({ [key]: checked })}
+          />
+        ))}
+        {recipient ? (
+          <div className="small text-secondary">
+            Se envían a <strong>{recipient.email}</strong>
+            {recipient.source === 'contact' ? ` (${recipient.name}, contacto de Facturación).` : ' (email de la aseguradora: no hay un contacto de Facturación con email).'}
+          </div>
+        ) : (
+          <div className="alert alert-warning mb-0">La aseguradora no tiene email de facturación: los avisos quedarían omitidos.</div>
+        )}
+      </div>
+    </div>
   )
 }
 

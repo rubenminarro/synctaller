@@ -117,7 +117,16 @@ function ClientDetail({ client }: { client: Client }) {
                   <dd className="col-7">{client.address ?? '—'}</dd>
                   <dt className="col-5">Avisos</dt>
                   <dd className="col-7">
-                    {client.notifications_enabled ? (
+                    {client.insurer ? (
+                      <>
+                        <span className="badge bg-blue-lt">De la aseguradora</span>
+                        <div className="small text-secondary mt-1">
+                          Es el cliente de la aseguradora{' '}
+                          {can('insurers.show') ? <Link to={`/insurers/${client.insurer.id}`}>{client.insurer.code}</Link> : client.insurer.code}:
+                          recibe solo sus avisos de cobro, que se activan en la ficha de la aseguradora.
+                        </div>
+                      </>
+                    ) : client.notifications_enabled ? (
                       <span className="badge bg-green-lt">Activos</span>
                     ) : (
                       <span className="badge bg-secondary-lt">Desactivados</span>
@@ -157,7 +166,7 @@ function ClientDetail({ client }: { client: Client }) {
           </div>
           {can('client-notifications.index') && (
             <div className="col-12">
-              <ClientNotificationsCard clientId={client.id} enabled={client.notifications_enabled} />
+              <ClientNotificationsCard clientId={client.id} enabled={client.notifications_enabled || Boolean(client.insurer)} />
             </div>
           )}
         </div>

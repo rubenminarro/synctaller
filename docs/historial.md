@@ -1586,6 +1586,25 @@ corrió en el servidor: Claude no tiene acceso por SSH (la clave pide frase).
 | Despliegue | `deploy.sh` como `deploy`: release `20261207141554-c8f3b14`. Sin migraciones nuevas ni ítems de catálogo: no hace falta `tenants:seed` |
 | Versiones en el servidor | Después de volver a entrar a `current/backend`, `readlink /proc/$$/cwd` da `/var/www/synctaller/releases/20261207141554-c8f3b14/backend`; en su `composer.lock`, `spatie/laravel-multitenancy` `4.3.2`; `php8.5 artisan --version`, `Laravel Framework 13.44.1` |
 
+### 2.136 Avisos de cobro a la aseguradora (M11, V7 reabierta, 2026-12-07)
+
+Última parte de M11 ([especificación](especificacion-aseguradoras.html), §9). V7 estaba cerrada como "sin recordatorios"
+(decisión D, 2026-10-29) y M11 se había limitado a los reportes (2.71). El usuario la reabrió el 2026-12-07. Reglas
+vigentes en [reglas de negocio](reglas-de-negocio.md), 6.39.
+
+| Tema | Decisión |
+|---|---|
+| Qué avisos | Decisión del usuario: solo el cobro de facturas, por vencer y vencida. Se descartaron por ahora el presupuesto para autorizar, la reparación terminada y el estado de cuenta periódico (G8) |
+| Destinatario | Decisión del usuario: el contacto de rol Facturación con email (el principal primero), con el email del cliente empresa como respaldo. No a todos los contactos del rol |
+| Activación | Decisión del usuario: por aseguradora y por tipo, apagadas por defecto (también en las existentes): el despliegue no manda nada hasta que el taller las active |
+| Avisos de cliente | Decisión del usuario: se reemplazan. El cliente de una aseguradora vigente no recibe los avisos de cliente aunque tenga la casilla activa, para no duplicar recordatorios por la misma factura. Se quita la advertencia del alta con un cliente existente (6.22), que ya no aplica. Eliminada la aseguradora, el cliente vuelve a recibirlos |
+| Detalles propuestos y aceptados | Los mismos plazos que los recordatorios de cliente (3 y 7 días, `config/notifications.php`), sin configuración por aseguradora; sin el PDF de la factura (los recordatorios de cliente tampoco lo adjuntan); sin copia al taller |
+| Datos | Dos columnas booleanas en `insurers` (migración `000076`) y dos tipos en `ClientNotificationType`. Sin tabla nueva: el aviso queda en `client_notifications`, a nombre del cliente de la aseguradora, y se consulta y reenvía en las mismas pantallas |
+| Contrato | `PATCH insurers/{id}` acepta las dos casillas; `ShowInsurerResource` las devuelve con `billing_recipient`; `ShowClientResource` agrega `insurer`. `error_code` nuevo: `INSURER_NOTIFICATIONS_DISABLED` (422). Ningún `error_code` ni código HTTP existente cambia. `meta.warnings` del alta queda sin uso, con el mismo formato |
+| Omitido y luego activado | El aviso omitido de un período no se vuelve a registrar al activar la casilla (`dedupe_key`), como pasa hoy con la casilla del cliente: lo cubre el período siguiente o un reenvío |
+| Frontend | Tarjeta "Avisos de cobro" en la ficha de la aseguradora (un interruptor por tipo, el destinatario y un aviso si está inactiva); en la ficha del cliente, "Avisos: de la aseguradora" con el enlace; el detalle de un aviso de cobro no advierte por la casilla del cliente |
+| Tests | `InsurerNotificationTest` (4): destinatario, omisiones, deduplicación, reenvío, reemplazo de los avisos de cliente y permisos. El reemplazo, comprobado quitando la regla. También sobre MySQL 8.4.3 local, en bases temporales |
+
 ---
 
 ## 3. Frontend

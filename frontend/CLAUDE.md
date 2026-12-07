@@ -227,7 +227,8 @@ Detalle de reglas y `error_code`: [`docs/reglas-de-negocio.md`](../docs/reglas-d
 * **Comprobantes PDF:** presupuesto, factura (representación, no fiscal), recibo (solo facturas a crédito) y entrega;
   con marca de agua según estado. Usan el permiso `show` del documento.
 * **Notificaciones:** avisos por email al cliente (registro, filtros y reenvío en `client-notifications`; por cliente
-  en `clients/{client}/notifications`; baja con `clients.notifications_enabled`). Bandeja interna del usuario
+  en `clients/{client}/notifications`; baja con `clients.notifications_enabled`). Los avisos de cobro a la
+  aseguradora (M11, reglas 6.39) se activan por tipo en su ficha (`PATCH insurers/{id}`) y reemplazan a los de cliente. Bandeja interna del usuario
   (`me/notifications`, `meta.unread_count`, marcar leído / todo leído).
 * **Auditoría:** registro inmutable de cambios (`audit-logs`, filtros por entidad, usuario, evento y fechas), solo
   administrador.

@@ -51,10 +51,8 @@ class InsurerService
                     );
                 }
 
-                if ($client->notifications_enabled) {
-                    $warnings[] = 'El cliente vinculado conserva sus avisos por email activos (presupuestos, vehículo '
-                        .'listo, facturas y mantenimiento). Si no deben enviarse, desactívelos en la ficha del cliente.';
-                }
+                // Sin advertencia por sus avisos: desde M11 el cliente de una aseguradora no recibe los avisos de
+                // cliente aunque los tenga activos (reglas 6.39).
             }
 
             if ($client->insurer()->exists()) {
