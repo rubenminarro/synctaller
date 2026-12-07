@@ -509,7 +509,7 @@ erDiagram
       <tr><td><code>business_name</code> (nuevo, nulo)</td><td>Obligatorio si es <code>company</code>; prohibido si es <code>person</code>.</td><td>Aditivo</td></tr>
       <tr><td><code>first_name</code>, <code>last_name</code> → <code>nullable</code></td><td>Obligatorios si es <code>person</code> (con la regex actual); prohibidos si es <code>company</code>.</td><td>Cambio de columna no destructivo. Las personas siguen igual. <b>El frontend debe aceptar <code>null</code> solo para empresas.</b></td></tr>
       <tr><td><code>display_name</code> (calculado, no columna)</td><td>Persona: <code>trim(first_name + ' ' + last_name)</code> (igual que hoy). Empresa: <code>business_name</code>.</td><td>Para personas el texto es idéntico al actual</td></tr>
-      <tr><td><code>document_number</code></td><td>Se mantiene único: CI para personas, RUC para empresas. <span class="tag u">Incógnita</span> No se valida el dígito verificador del RUC hasta confirmar el algoritmo.</td><td>Sin cambios</td></tr>
+      <tr><td><code>document_number</code></td><td>Se mantiene único: CI para personas, RUC para empresas. Desde el 2026-12-07 se valida el dígito verificador de todo documento con forma de RUC (V10, reglas 6.1, historial 2.140).</td><td>Sin cambios</td></tr>
       <tr><td><code>address</code> (nuevo, nulo)</td><td>Hoy el cliente no tiene dirección; la factura la toma como texto editable. <span class="tag u">Incógnita</span> ¿Es obligatoria en la factura a una empresa? Se propone como opcional.</td><td>Aditivo</td></tr>
     </tbody>
   </table></div>
@@ -1384,7 +1384,7 @@ flowchart LR
       <tr><td>V7</td><td>¿Conviene enviar recordatorios a las aseguradoras, con qué texto y a qué contacto?</td><td>Decisión comercial, con talleres y aseguradoras (relacionado con G8)</td><td>D, M11</td></tr>
       <tr><td>V8</td><td>Tamaño real de los documentos (para confirmar o ajustar el límite provisorio de 10 MB). ¿Las aseguradoras exigen algún formato o canal?</td><td>Talleres y aseguradoras</td><td>E</td></tr>
       <tr><td>V9</td><td>Infraestructura de producción (hosting, servidor de base, red) y volumen esperado de talleres y usuarios</td><td>Decisión comercial y técnica, no definida</td><td>G, P2</td></tr>
-      <tr><td>V10</td><td>Algoritmo del dígito verificador del RUC; ¿la factura a una empresa exige dirección?</td><td>Contador o documentación oficial de la SET</td><td>P3, M1</td></tr>
+      <tr><td>V10</td><td>Algoritmo del dígito verificador del RUC; ¿la factura a una empresa exige dirección? <b>Cerrada:</b> la dirección, el 2026-11-24 (abajo); el dígito verificador, módulo 11 de la SET, se valida desde el 2026-12-07 (historial 2.140)</td><td>Contador o documentación oficial de la SET</td><td>P3, M1</td></tr>
       <tr><td>V11</td><td>¿Algún código interno (por ejemplo <code>COM-</code> o <code>REC-</code>) tiene exigencia legal de numeración continua? No se da por confirmado que no</td><td>Contador</td><td>P4</td></tr>
       <tr><td>V12</td><td>¿Exigen complementario para daños ocultos? ¿Es operativo cuando se trata de un solo repuesto?</td><td>Talleres y aseguradoras</td><td>P5</td></tr>
       <tr><td>V13</td><td>¿Se comparten hoy las URLs de fotos y firmas con clientes o peritos? Requisitos de protección de imágenes y firmas de clientes en Paraguay. <b>Cerrada el 2026-12-07</b> (abajo)</td><td>Talleres; asesor legal</td><td>P8</td></tr>

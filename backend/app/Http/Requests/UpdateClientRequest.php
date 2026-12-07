@@ -4,6 +4,8 @@ namespace App\Http\Requests;
 
 use App\Enums\ClientKind;
 use App\Models\Client;
+use App\Support\Ruc;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Enum;
@@ -54,6 +56,15 @@ class UpdateClientRequest extends FormRequest
                 'max:20',
                 Rule::unique('clients', 'document_number')->ignore($clientId),
                 'regex:/^[a-zA-Z0-9-]+$/',
+                // V10: el dígito verificador del RUC se exige solo si el documento cambia, para que los
+                // clientes cargados antes de la regla se sigan editando.
+                function (string $attribute, mixed $value, Closure $fail) use ($clientId) {
+                    $unchanged = $clientId instanceof Client && $value === $clientId->document_number;
+
+                    if (is_string($value) && ! $unchanged && ! Ruc::isValid($value)) {
+                        $fail('El dígito verificador del RUC no es correcto.');
+                    }
+                },
             ],
             'first_name' => [
                 ! $isCompany && $kindChanges ? 'required' : 'sometimes',

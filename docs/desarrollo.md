@@ -161,8 +161,8 @@ su carpeta.
 
 ### Cobertura por carpeta
 
-Contado el 2026-12-07: 713 tests (sin el `ExampleTest` de la plantilla, que se quitó al crear el monorepo). Las cifras
-son métodos de test: PHPUnit informa 715 corridas, porque un test con data provider corre una vez por caso
+Contado el 2026-12-07: 718 tests (sin el `ExampleTest` de la plantilla, que se quitó al crear el monorepo). Las cifras
+son métodos de test: PHPUnit informa 720 corridas, porque un test con data provider corre una vez por caso
 (`TenantStorageTest`, desde T4). La relación con cada módulo está en [Módulos](modulos.md).
 
 | Carpeta | Tests | Carpeta | Tests |
@@ -172,7 +172,7 @@ son métodos de test: PHPUnit informa 715 corridas, porque un test con data prov
 | `Auth` | 14 | `Notifications` | 17 |
 | `Budgets` | 23 | `Parts` | 30 |
 | `Claims` | 63 | `Payments` | 11 |
-| `Clients` | 16 | `Preferences` | 7 |
+| `Clients` | 21 | `Preferences` | 7 |
 | `Deliveries` | 14 | `Purchases` | 16 |
 | `Documents` | 11 | `Receptions` | 48 |
 | `Http` | 15 | `Reports` | 11 |

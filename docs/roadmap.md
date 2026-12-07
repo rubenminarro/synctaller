@@ -112,7 +112,6 @@ alta (deuda #28, 2.110).
 |---|---|
 | Notificaciones por WhatsApp | PENDIENTE, sin diseño |
 | Validaciones externas | Queda solo la parte legal de V14 (datos personales durante la suspensión), en el [cuestionario pendiente](https://claude.ai/artifact/2APciv4PaFoKoPsDfAtJv1) con las confirmaciones opcionales C1–C4 de la contadora. V3, V5 y V13, cerradas el 2026-12-07 (historial 2.139). Detalle en el §10 de la [especificación](especificacion-aseguradoras.html) |
-| Dígito verificador del RUC (V10) | PENDIENTE: el algoritmo es público (SET); falta decidir el alcance antes de implementarlo |
 | Deuda técnica | [`deuda-tecnica.md`](deuda-tecnica.md) |
 
 ## Última verificación
@@ -121,6 +120,7 @@ Resultado de cada corrida de los tests: la local de cada entrega y la de la CI s
 
 | Fecha | Backend | Frontend | Notas |
 |---|---|---|---|
+| 2026-12-07 | Tests puntuales en verde (108 corridas, 2441 aserciones): `tests/Feature/Clients` (con `ClientRucTest`, 5 nuevos), `Insurers`, `Claims`, `MasterData/ClientTest` y `Seeders`; cada protección comprobada quitándola; Pint sin pendientes | ESLint (sin cambios en el frontend) | Dígito verificador del RUC, V10 (historial 2.140). Corrida local en la rama `feature/ruc-digito-verificador`, sin la suite completa. Revisión en navegador (SQLite) con el recepcionista: alta de cliente con RUC inválido y válido, edición de un cliente legado sin cambiar el documento y con un RUC inválido, y alta de aseguradora con RUC inválido; el error se ve debajo del campo |
 | 2026-12-07 | 715 tests en verde, 10511 aserciones (antes de la próxima tarea); sobre MySQL 9.7.4, la suite `Feature`: 575 en verde, 9714 aserciones; Pint sin pendientes | Vitest en verde (74), ESLint y build | M11, avisos de cobro a la aseguradora (historial 2.136). Corrida de la CI sobre `main` (`304e09a`), no local. Módulo de aseguradoras completo |
 | 2026-12-07 | Tests puntuales en verde (123 corridas, 2706 aserciones): `tests/Feature/Claims` (con `InsurerNotificationTest`, 4 nuevos), `Insurers`, `Notifications`, `Clients`, `Seeders` y `ReminderCommandTest`; los de aseguradoras y recordatorios también sobre MySQL 8.4.3 (18, 345 aserciones); Pint sin pendientes | Vitest (`BillingNotificationsCard.test.tsx`, 3 nuevos, y `src/features/insurers`, `clients` y `notifications`: 13 en verde), ESLint y build | M11, avisos de cobro a la aseguradora (historial 2.136). Corrida local en la rama `feature/m11-avisos-aseguradora`, sin la suite completa. Revisión en navegador (SQLite) con administrador, recepcionista y cajero |
 | 2026-12-06 | 711 tests en verde, 10381 aserciones (antes de la próxima tarea); sobre MySQL 9.7.4, la suite `Feature`: 571 en verde, 9584 aserciones; Pint sin pendientes | Sin corrida: el cambio no tocó el frontend (la CI lo omite por rutas) | `spatie/laravel-multitenancy` 4.3.2, deuda #21 (historial 2.134). Corrida de la CI sobre `main` (`8fc33b0`), no local |

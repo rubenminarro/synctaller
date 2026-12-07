@@ -21,7 +21,7 @@ class ClientsSeeder extends Seeder
     public const NOTIFICATIONS_DISABLED = '30222333';
 
     /** RUC del cliente empresa. */
-    public const COMPANY = '80045678-1';
+    public const COMPANY = '80045678-5';
 
     public function run(): void
     {
@@ -53,8 +53,8 @@ class ClientsSeeder extends Seeder
             ['8012345', 'Marta', 'Valdez', '595994012319', 'marta.valdez@mail.com.py'],
             ['8234567', 'Iván', 'Zárate', '595995123420', 'ivan.zarate@mail.com.py'],
             // Empresas (RUC): el nombre y el apellido solo admiten letras y espacios.
-            ['80012345-6', 'Transportes', 'del Sur', '59521600100', 'flota.transportesdelsur@mail.com.py'],
-            ['80023456-7', 'Logística', 'Guaraní', '59521600200', 'taller.logisticaguarani@mail.com.py'],
+            ['80012345-0', 'Transportes', 'del Sur', '59521600100', 'flota.transportesdelsur@mail.com.py'],
+            ['80023456-1', 'Logística', 'Guaraní', '59521600200', 'taller.logisticaguarani@mail.com.py'],
             ['8456789', 'Celeste', 'Amarilla', '595996234521', 'celeste.amarilla@mail.com.py'],
             [self::C15_OWNER, 'Bernardo', 'Galeano', '595997345622', 'bernardo.galeano@mail.com.py'],
             [self::NOTIFICATIONS_DISABLED, 'Estela', 'Florentín', '595998456723', 'estela.florentin@mail.com.py'],

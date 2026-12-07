@@ -33,8 +33,14 @@ Cada cambio de regla actualiza este documento en la misma rama.
   claves no cambiaron). El saludo de los avisos usa `greeting_name`: el nombre de pila de una persona (como antes) o la
   razón social. Las búsquedas de cliente (`search` y los filtros `first_name` y `client_first_name`) también buscan por
   razón social. `GET clients?kind=person|company` filtra por tipo (valor inválido → 422; lo usa el alta de una
-  aseguradora para buscar solo empresas). El frontend ya admite empresas (FA0, 2026-10-30). El dígito verificador del
-  RUC no se valida (pendiente V10).
+  aseguradora para buscar solo empresas). El frontend ya admite empresas (FA0, 2026-10-30).
+* **Dígito verificador del RUC (V10, 2026-12-07):** un `document_number` con forma de RUC (dígitos, guion y un dígito,
+  `80012345-0`) exige el dígito verificador de la SET (módulo 11, pesos de 2 a 11; `App\Support\Ruc`), en una persona o
+  en una empresa; si no coincide, `422 VALIDATION_ERROR` en `document_number` ("El dígito verificador del RUC no es
+  correcto."). Se valida en el alta, también la del cliente nuevo de una aseguradora (`client.document_number`), y en la
+  edición solo si el documento cambia: un cliente cargado antes de la regla se sigue editando. Los documentos sin esa
+  forma (la CI sin guion, códigos con letras) no cambian. El RUC del proveedor, el RUC/CI de la factura y el del taller
+  no se validan.
 * Vehículo: `plate` obligatoria salvo `no_plate = true` (entonces `chassis` obligatorio); placa y chasis únicos;
   `year` ≤ año actual; color, combustible y transmisión por enum. Rutas anidadas `clients/{client}/vehicles` (index,
   store, show; el `client_id` sale de la URL); editar y eliminar solo en `vehicles/{vehicle}`. La tabla es `vehicles`

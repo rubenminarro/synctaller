@@ -15,10 +15,10 @@ use Illuminate\Database\Seeder;
 class InsurerSeeder extends Seeder
 {
     /** RUC del cliente de la aseguradora activa. */
-    public const ACTIVE = '80098765-4';
+    public const ACTIVE = '80098765-9';
 
     /** RUC del cliente de la aseguradora inactiva. */
-    public const INACTIVE = '80076543-2';
+    public const INACTIVE = '80076543-5';
 
     public function run(InsurerService $insurerService): void
     {
