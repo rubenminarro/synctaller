@@ -1641,6 +1641,20 @@ sin respuesta. Solo documentación: ninguna cambia una regla de negocio ni el c�
 | Módulos | `/validar-docs` encontró que `modulos.md` seguía dando el módulo por «EN DESARROLLO», sin la regla 6.39 ni las secciones del historial posteriores a 2.84: pasa a COMPLETADO, como en el roadmap |
 | RUC (V10) | El dígito verificador no depende de nadie externo (algoritmo público de la SET): pasa al [roadmap](roadmap.md), "Pendiente sin fase", como tarea propia con el alcance por decidir |
 
+### 2.140 Dígito verificador del RUC (V10, 2026-12-07)
+
+Lo que quedaba de V10 después de 2.86. Regla vigente en [reglas de negocio](reglas-de-negocio.md), 6.1.
+
+| Tema | Decisión |
+|---|---|
+| Alcance | Decisión del usuario: todo `document_number` de cliente con forma de RUC (dígitos, guion y un dígito), de una persona o de una empresa. La CI sin guion y los códigos con letras no se validan |
+| Algoritmo | Módulo 11 de la SET con pesos de 2 a 11 de derecha a izquierda; resto mayor que 1 → 11 − resto, si no 0 (`App\Support\Ruc`) |
+| Respuesta | `422 VALIDATION_ERROR` en `document_number` (o `client.document_number` en el alta de una aseguradora, que reutiliza las reglas de `StoreClientRequest`). Sin `error_code`, rutas ni permisos nuevos. El frontend ya muestra el error debajo del campo |
+| Edición | Recomendación aceptada: se valida solo si el documento cambia. El formulario manda siempre el documento, y sin esto no se podría editar un cliente cargado antes con un dígito incorrecto |
+| Datos de ejemplo | Recomendación aceptada: los RUC de `ClientsSeeder` (`80012345-0`, `80023456-1`, `80045678-5`), `VehiclesSeeder` e `InsurerSeeder` (`80098765-9`, `80076543-5`) pasan a tener el dígito correcto. Las bases ya sembradas conservan los anteriores, que se siguen editando; volver a sembrar una de ellas no encontraría esos clientes por documento y chocaría con su email único: los datos de ejemplo se siembran en bases nuevas |
+| Fuera de alcance | Recomendación aceptada: el RUC del proveedor (`tax_id`), el RUC/CI editable de la factura (`customer_tax_id`) y el del taller (`company.tax_id`, `tenants:create`) no se validan por ahora |
+| Tests | `ClientRucTest` (5): algoritmo, alta de empresa y de persona, alta de aseguradora y edición. Cada protección comprobada quitándola. Los RUC aleatorios de `ClientKindTest`, `ClaimTestCase` e `InsurerTest` se arman con `Ruc::withCheckDigit` |
+
 ---
 
 ## 3. Frontend

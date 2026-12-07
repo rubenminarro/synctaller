@@ -3,6 +3,8 @@
 namespace App\Http\Requests;
 
 use App\Enums\ClientKind;
+use App\Support\Ruc;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Enum;
@@ -47,6 +49,12 @@ class StoreClientRequest extends FormRequest
                 'max:20',
                 Rule::unique('clients', 'document_number'),
                 'regex:/^[a-zA-Z0-9-]+$/',
+                // V10: un documento con forma de RUC (dígitos, guion y un dígito) exige el dígito verificador correcto.
+                function (string $attribute, mixed $value, Closure $fail) {
+                    if (is_string($value) && ! Ruc::isValid($value)) {
+                        $fail('El dígito verificador del RUC no es correcto.');
+                    }
+                },
             ],
             'first_name' => [
                 Rule::requiredIf(! $isCompany),

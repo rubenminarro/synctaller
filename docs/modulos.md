@@ -63,11 +63,11 @@ Flujo central, desde el cliente hasta la orden de trabajo. Las reglas vigentes e
 | Campo | Detalle |
 |---|---|
 | Objetivo | Registrar personas y empresas |
-| Implementado | ABM, tipo `person`/`company`, `display_name`, búsquedas por razón social, baja bloqueada si está en uso |
-| Pendiente | Validar el dígito verificador del RUC (V10) |
+| Implementado | ABM, tipo `person`/`company`, `display_name`, búsquedas por razón social, baja bloqueada si está en uso, dígito verificador del RUC (V10) |
+| Pendiente | — |
 | Reglas | `reglas-de-negocio.md` 6.1 |
 | Depende de | Nada. De él dependen vehículos, recepciones, facturas y aseguradoras |
-| Tests | `ClientKind` 9, `ClientVehicle` 7, `Client` 5, `InUseDeletion` 5 |
+| Tests | `ClientKind` 9, `ClientRuc` 5, `ClientVehicle` 7, `Client` 5, `InUseDeletion` 5 |
 
 ### Vehículos y su catálogo
 

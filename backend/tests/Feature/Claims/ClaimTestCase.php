@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\VehicleModel;
 use App\Services\BudgetService;
+use App\Support\Ruc;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\Feature\Invoices\InvoiceTestCase;
@@ -32,7 +33,7 @@ abstract class ClaimTestCase extends InvoiceTestCase
     protected function insurer(): int
     {
         return $this->postJson('/api/insurers', ['client' => [
-            'document_number' => '8009'.random_int(1000, 9999).'-'.random_int(1, 9),
+            'document_number' => Ruc::withCheckDigit('8009'.random_int(1000, 9999)),
             'business_name' => 'Seguros del Sur S.A.',
             'email' => Str::lower(Str::random(8)).'@example.com',
             'phone' => '+595211'.random_int(100000, 999999),
