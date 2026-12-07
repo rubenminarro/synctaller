@@ -1616,6 +1616,14 @@ servidor.
 | Comprobación | Después de volver a entrar a `current/backend`, `readlink /proc/$$/cwd` da `/var/www/synctaller/releases/20261207162203-304e09a/backend`; `migrate:status` muestra `000076` como `Ran` (lote 2) en los dos talleres |
 | Estado inicial | Los avisos de cobro quedan apagados en todas las aseguradoras (valor por defecto de la migración): no sale ningún aviso hasta que el taller los active en la ficha de cada una. Desde este despliegue, el cliente de una aseguradora vigente ya no recibe los avisos de cliente (6.39) |
 
+### 2.138 Deuda #13 resuelta: clientes aseguradoras (2026-12-07)
+
+| Tema | Decisión |
+|---|---|
+| Decisión | Del usuario: la [deuda #13](deuda-tecnica.md) pasa a resuelta |
+| Motivo | Lo que la originó (sin aseguradora, siniestro, póliza ni deducible; sin factura dividida ni cuentas por cobrar por aseguradora) ya está en el código: M1 a M12 y P10, con los avisos de cobro desde 2.136 y su despliegue en 2.137. Sus preguntas abiertas se respondieron con decisiones del usuario y de la especificación |
+| Lo que queda | Solo validaciones externas, que no dependen del código: la confirmación escrita del contador sobre la parte fiscal (V21), V3, V5 y V13 sin respuesta (no bloquean) y la parte legal. Siguen en el [roadmap](roadmap.md), "Pendiente sin fase", con su detalle en el §10 de la [especificación](especificacion-aseguradoras.html). Si una respuesta cambia una regla, se abre una tarea nueva |
+
 ---
 
 ## 3. Frontend
