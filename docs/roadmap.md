@@ -54,7 +54,7 @@ Plan de §9 de la [especificación](especificacion-aseguradoras.html). Detalle p
 | M | M1 a M9 y P10 | COMPLETADO |
 | M | M10: deducible facturado | COMPLETADO, encendido desde el 2026-11-25 con V16 (2.89) |
 | M | M11: reportes | COMPLETADO |
-| M | M11: avisos de cobro a la aseguradora | COMPLETADO el 2026-12-07, al reabrir V7 (2.136) |
+| M | M11: avisos de cobro a la aseguradora | COMPLETADO el 2026-12-07, al reabrir V7 (2.136); en el servidor desde el 2026-12-07 (2.137) |
 | M | M12: retenciones de IVA y renta | COMPLETADO |
 | FA | FA0 a FA4, M10 y M12 en el frontend | COMPLETADO |
 
