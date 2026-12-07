@@ -788,7 +788,7 @@ Entrega M9 de `docs/especificacion-aseguradoras.html` (§4.6, §7.1; decisiones 
 
 Entrega M11 de `docs/especificacion-aseguradoras.html` (decisiones del 2026-10-30; `ReportService::receivables`,
 `ClaimSummaryService`). Solo lectura, sin tablas nuevas. **Los avisos a la aseguradora quedaron fuera** (decisión del
-usuario: esperan V7; mientras tanto rige D).
+usuario: V7 quedó cerrada como "sin recordatorios" y rige D; se hacen solo si se reabre).
 
 * **Tipo de destinatario** (`InvoiceRecipientType`: `insurer|customer`): `insurer` si el cliente de la factura es el de
   una aseguradora, también dada de baja; si no, `customer`. Las filas traen `recipient_type` y `recipient_label`.

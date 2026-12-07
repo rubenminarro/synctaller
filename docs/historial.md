@@ -1576,6 +1576,16 @@ Despliegue de 2.132 después del merge del PR #88, con la CI en verde sobre `mai
 | Lock | `composer update spatie/laravel-multitenancy` solo cambió ese paquete (y el hash). `composer audit` sin avisos |
 | Entorno local | La documentación daba el entorno local en PHP 8.5.13 (2.116), pero solo estaba instalado el 8.3.30: funcionaba porque `vendor/composer/platform_check.php` era del 2026-11-24, anterior a `^8.5`, y al regenerarlo `artisan` dejó de arrancar con 8.3. A pedido del usuario se instaló PHP 8.5.13 en Laragon (`C:\laragon\bin\php\php-8.5.13-Win32-vs17-x64`, zip oficial thread safe con su SHA-256 verificado, `php.ini` con las extensiones y límites del 8.3); activarlo en el menú de Laragon queda del lado del usuario. El 8.3.30 sigue instalado |
 
+### 2.135 Despliegue de `spatie/laravel-multitenancy` 4.3.2 en el servidor (2026-12-07)
+
+Despliegue de 2.134 después del merge de los PR #92 y #93, con la CI en verde sobre `main` (`8fc33b0`). El usuario lo
+corrió en el servidor: Claude no tiene acceso por SSH (la clave pide frase).
+
+| Tema | Resultado |
+|---|---|
+| Despliegue | `deploy.sh` como `deploy`: release `20261207141554-c8f3b14`. Sin migraciones nuevas ni ítems de catálogo: no hace falta `tenants:seed` |
+| Versiones en el servidor | Después de volver a entrar a `current/backend`, `readlink /proc/$$/cwd` da `/var/www/synctaller/releases/20261207141554-c8f3b14/backend`; en su `composer.lock`, `spatie/laravel-multitenancy` `4.3.2`; `php8.5 artisan --version`, `Laravel Framework 13.44.1` |
+
 ---
 
 ## 3. Frontend

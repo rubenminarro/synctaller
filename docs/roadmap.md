@@ -11,8 +11,8 @@ Fases A a D están completas.
 
 Ninguna entrega empieza sin autorización del usuario, y cada una con su plan aprobado antes de implementar.
 
-Sin tareas programadas: la subida de `spatie/laravel-multitenancy` a 4.3.2 se hizo el 2026-12-06 (historial 2.134). Lo
-pendiente sin fase está en "Pendiente sin fase".
+Sin tareas programadas: la subida de `spatie/laravel-multitenancy` a 4.3.2 se hizo el 2026-12-06 (historial 2.134) y está
+en el servidor desde el 2026-12-07 (2.135). Lo pendiente sin fase está en "Pendiente sin fase".
 
 ## Fases
 
@@ -54,7 +54,7 @@ Plan de §9 de la [especificación](especificacion-aseguradoras.html). Detalle p
 | M | M1 a M9 y P10 | COMPLETADO |
 | M | M10: deducible facturado | COMPLETADO, encendido desde el 2026-11-25 con V16 (2.89) |
 | M | M11: reportes | COMPLETADO |
-| M | M11: avisos a la aseguradora | PENDIENTE (V7) |
+| M | M11: avisos a la aseguradora | PENDIENTE: V7 cerrada como "sin recordatorios" (decisión D); se hace si se reabre |
 | M | M12: retenciones de IVA y renta | COMPLETADO |
 | FA | FA0 a FA4, M10 y M12 en el frontend | COMPLETADO |
 
@@ -111,7 +111,7 @@ alta (deuda #28, 2.110).
 | Tema | Estado |
 |---|---|
 | Notificaciones por WhatsApp | PENDIENTE, sin diseño |
-| Avisos a la aseguradora (M11) | PENDIENTE, a la espera de V7 |
+| Avisos a la aseguradora (M11) | PENDIENTE: V7 cerrada como "sin recordatorios" (decisión D); se hace si se reabre |
 | Validaciones externas (contador, legal, talleres) | §10 de la [especificación](especificacion-aseguradoras.html) |
 | Deuda técnica | [`deuda-tecnica.md`](deuda-tecnica.md) |
 
