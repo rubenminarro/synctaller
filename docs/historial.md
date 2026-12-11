@@ -1684,6 +1684,20 @@ regla de negocio ni el código.
 | Quién respondió | Decisión del usuario: no se registra el nombre de quien respondió, solo su rol |
 | Cuestionario | El [cuestionario pendiente](https://claude.ai/artifact/2APciv4PaFoKoPsDfAtJv1) queda con la respuesta de V14 y solo las confirmaciones opcionales C1–C4 de la contadora. Se quitan los nombres de personas |
 
+### 2.143 Confirmaciones de la contadora C1–C4 (2026-12-11)
+
+Respuestas de la contadora a las confirmaciones opcionales del cuestionario sobre las decisiones tomadas con sus
+respuestas del 2026-11-24 (2.83 a 2.87). El detalle está en el §10.1 de la [especificación](especificacion-aseguradoras.html).
+Solo documentación: las cuatro decisiones se mantienen y no cambian ninguna regla ni el código.
+
+| Tema | Decisión |
+|---|---|
+| C1 (V16) | Confirmada: si el deducible absorbe todo lo cubierto, la aseguradora no recibe factura; la recibe solo cuando le queda un remanente |
+| C2 (V19) | Confirmado el límite del mes de emisión para anular; después, nota de crédito. La ventana de cancelación de SIFEN (48 o 120 horas) se considera solo si algún día se integra, porque hoy está fuera de alcance |
+| C3 (V10) | Confirmado: el RUC/CI bloquea la emisión y dirección, teléfono y correo solo avisan. La contadora sugiere exigir la dirección en la ficha de una empresa. Decisión del usuario: sigue opcional |
+| C4 (V17) | Confirmado: la renta no tiene una tasa única, así que no tiene sugerencia. La contadora sugiere registrar también el tipo de constancia (física o electrónica) y el monto base. Decisión del usuario: no se agregan, porque el tratamiento contable está fuera de SyncTaller (6.33). El RUC del agente y la fecha ya están (`customer_tax_id` de la factura y `withholding_date`), y el desglose es una retención por factura |
+| Cuestionario | Respondido entero: no queda ninguna pregunta pendiente |
+
 ---
 
 ## 3. Frontend
