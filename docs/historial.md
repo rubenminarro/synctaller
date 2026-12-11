@@ -1667,6 +1667,23 @@ corrió en el servidor: Claude no tiene acceso por SSH (la clave pide frase).
 | Segunda publicación | Con el PR de este registro sin mergear, `/retomar` no vio la 2.141 y se volvió a correr `deploy.sh` sobre el mismo `7a2448f`. La release publicada es `20261207183607-7a2448f` (el `readlink` da `/var/www/synctaller/releases/20261207183607-7a2448f/backend`); la de las 18:29 quedó como la anterior para un rollback. Mismo código y sin migraciones: nada cambió en las bases |
 | Datos de ejemplo | Los clientes del taller de prueba (#1) conservan los RUC anteriores, que se siguen editando (2.140). No se volvió a sembrar |
 
+### 2.142 Datos personales durante la suspensión y después de la baja (V14, 2026-12-11)
+
+Respuesta de un asesor legal a la parte legal de V14, la última validación externa abierta (2.139). Marco citado: Ley
+N.º 7593/2025 de Protección de Datos Personales (exigible desde noviembre de 2027), Ley N.º 125/91 y Código Civil. El
+detalle está en el §10.1 de la [especificación](especificacion-aseguradoras.html). Solo documentación: no cambia ninguna
+regla de negocio ni el código.
+
+| Tema | Decisión |
+|---|---|
+| P9 y la baja (2.94) | Se mantienen. El bloqueo total cumple el resguardo pasivo, y los 5 años de conservación coinciden con la prescripción tributaria. No hace falta pedir consentimiento ni avisar a los clientes por la suspensión |
+| Pedidos de los titulares | Procedimiento nuevo en el runbook de [producción](produccion.md#runbook-procedimientos-operativos): un taller suspendido o dado de baja no entra a la app, así que lo pide por escrito y la plataforma lo ejecuta como encargada, en 30 días corridos. En la supresión se conserva lo fiscal, contractual o probatorio y se borra o neutraliza el resto de la ficha del cliente |
+| Brechas de seguridad | Procedimiento nuevo en el mismo runbook: contener, medir el alcance, registrar y avisar sin demora a cada taller afectado, para su notificación de 72 horas (exigible desde noviembre de 2027). Decisión del usuario: escribirlo ahora |
+| Fotos con personas | Decisión del usuario: son responsabilidad del taller que las carga. La app no las controla ni las recorta |
+| Borrado a los 5 años | Se aclara el motivo para no borrar (un litigio o reclamo pendiente) y que los backups se borran a los 30 días |
+| Quién respondió | Decisión del usuario: no se registra el nombre de quien respondió, solo su rol |
+| Cuestionario | El [cuestionario pendiente](https://claude.ai/artifact/2APciv4PaFoKoPsDfAtJv1) queda con la respuesta de V14 y solo las confirmaciones opcionales C1–C4 de la contadora. Se quitan los nombres de personas |
+
 ---
 
 ## 3. Frontend
