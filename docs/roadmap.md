@@ -111,7 +111,7 @@ alta (deuda #28, 2.110).
 | Tema | Estado |
 |---|---|
 | Notificaciones por WhatsApp | PENDIENTE, sin diseño |
-| Validaciones externas | Queda solo la parte legal de V14 (datos personales durante la suspensión), en el [cuestionario pendiente](https://claude.ai/artifact/2APciv4PaFoKoPsDfAtJv1) con las confirmaciones opcionales C1–C4 de la contadora. V3, V5 y V13, cerradas el 2026-12-07 (historial 2.139). V10 (dígito verificador del RUC), completada el 2026-12-07 (2.140) y en el servidor desde el 2026-12-07 (2.141). Detalle en el §10 de la [especificación](especificacion-aseguradoras.html) |
+| Validaciones externas | Ninguna abierta. La parte legal de V14 (datos personales durante la suspensión) la respondió un asesor legal el 2026-12-11 (historial 2.142): solo documentación, con dos procedimientos nuevos en el runbook de [producción](produccion.md#runbook-procedimientos-operativos). En el [cuestionario pendiente](https://claude.ai/artifact/2APciv4PaFoKoPsDfAtJv1) quedan solo las confirmaciones opcionales C1–C4 de la contadora. V3, V5 y V13, cerradas el 2026-12-07 (historial 2.139). V10 (dígito verificador del RUC), completada el 2026-12-07 (2.140) y en el servidor desde el 2026-12-07 (2.141). Detalle en el §10 de la [especificación](especificacion-aseguradoras.html) |
 | Deuda técnica | [`deuda-tecnica.md`](deuda-tecnica.md) |
 
 ## Última verificación

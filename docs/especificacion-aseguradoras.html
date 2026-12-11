@@ -146,7 +146,7 @@ footer { margin-top: 32px; font-size: 14px; color: var(--muted); }
     <span><b>Fecha:</b> 2026-11-24 (versión 3: 2026-10-28; versión 2: 2026-10-27)</span>
     <span><b>Backend:</b> main (716010f), Laravel 13.38.0</span>
     <span><b>Frontend revisado:</b> main (cbbb559)</span>
-    <span><b>Estado:</b> decisiones A–G, P1–P9 y P10 (2026-10-29) aprobadas; M10 implementada y encendida el 2026-11-25, con el ajuste de V16 (V21 cumplida el 2026-11-24); M12 (versión 4) implementada el 2026-11-24 (reglas 6.33); la parte fiscal respondida por una contadora; V3, V5 y V13 cerradas por el usuario el 2026-12-07 (§10.1). Módulo completo y en el servidor desde el 2026-12-07 (historial 2.137); de las validaciones externas queda abierta solo la parte legal de V14 sobre datos personales</span>
+    <span><b>Estado:</b> decisiones A–G, P1–P9 y P10 (2026-10-29) aprobadas; M10 implementada y encendida el 2026-11-25, con el ajuste de V16 (V21 cumplida el 2026-11-24); M12 (versión 4) implementada el 2026-11-24 (reglas 6.33); la parte fiscal respondida por una contadora; V3, V5 y V13 cerradas por el usuario el 2026-12-07 (§10.1). Módulo completo y en el servidor desde el 2026-12-07 (historial 2.137); la parte legal de V14, la última validación externa abierta, la respondió un asesor legal el 2026-12-11 (§10.1, historial 2.142)</span>
   </div>
   <div class="legend" aria-label="Leyenda">
     <span class="item"><span class="tag h">Hecho</span> comprobado en el código o el entorno</span>
@@ -356,7 +356,7 @@ flowchart LR
     <thead><tr><th>Operación</th><th>Pasos</th></tr></thead>
     <tbody>
       <tr><td>Alta</td><td><code>provisioning</code> → crear base → migraciones → <code>RolesAndPermissionsSeeder</code> → administrador inicial → <code>system_settings</code> → <code>active</code>. Cada paso es idempotente; si falla sigue en <code>provisioning</code>, con el error registrado, y se puede limpiar.</td></tr>
-      <tr><td>Suspensión (P9)</td><td><code>suspended</code>: <b>bloqueo total y reversible</b>. Todas las rutas del dominio del taller, incluidas las públicas (<code>POST login</code>, <code>GET branding</code>), responden <code>403 TENANT_SUSPENDED</code>. El scheduler lo salta y los jobs pendientes se descartan con registro (avisos en <code>failed</code>, §3.5). No se borran datos ni se revocan tokens: al reactivar, las sesiones existentes vuelven a funcionar. Mientras está suspendido, el taller puede <b>pedir una exportación</b> de sus datos y documentos, que hace la plataforma con un <b>procedimiento operativo</b> (no es una funcionalidad de la app). Decisión comercial del 2026-11-26 (historial 2.94, revisión de V14): se mantiene el bloqueo total, sin etapas de aviso, gracia ni solo lectura y sin modos según el motivo; el taller suspendido no ingresa. <span class="tag u">Pendiente</span> la parte legal sobre datos personales durante la suspensión (asesor legal).</td></tr>
+      <tr><td>Suspensión (P9)</td><td><code>suspended</code>: <b>bloqueo total y reversible</b>. Todas las rutas del dominio del taller, incluidas las públicas (<code>POST login</code>, <code>GET branding</code>), responden <code>403 TENANT_SUSPENDED</code>. El scheduler lo salta y los jobs pendientes se descartan con registro (avisos en <code>failed</code>, §3.5). No se borran datos ni se revocan tokens: al reactivar, las sesiones existentes vuelven a funcionar. Mientras está suspendido, el taller puede <b>pedir una exportación</b> de sus datos y documentos, que hace la plataforma con un <b>procedimiento operativo</b> (no es una funcionalidad de la app). Decisión comercial del 2026-11-26 (historial 2.94, revisión de V14): se mantiene el bloqueo total, sin etapas de aviso, gracia ni solo lectura y sin modos según el motivo; el taller suspendido no ingresa. La parte legal sobre datos personales la respondió un asesor legal el 2026-12-11 (§10.1, historial 2.142): el bloqueo y la conservación de 5 años se mantienen, y el runbook suma los pedidos de los titulares de datos y las brechas de seguridad.</td></tr>
       <tr><td>Baja</td><td><code>cancelled</code> (estado final, con la fecha en <code>tenants.cancelled_at</code>; T5, paso 4, historial 2.104): se entrega la exportación completa (JSON/CSV y archivos) y la plataforma <b>conserva la base 5 años</b> (G10); después se borra la base y la fila queda <code>cancelled</code>. El taller dado de baja no ingresa; durante esos 5 años puede pedir una exportación asistida (historial 2.94).</td></tr>
       <tr><td>Backup</td><td>Por taller (<code>mysqldump</code> de su base y su directorio en <code>storage</code>) más la central. Hay que fijar retención y probar la restauración periódicamente.</td></tr>
       <tr><td>Restauración</td><td>Se restaura en una base con otro nombre, se verifica y se cambia <code>tenants.database</code> (cambio atómico de puntero). No afecta a los demás talleres.</td></tr>
@@ -1290,7 +1290,7 @@ flowchart LR
   <span class="secnum">§10</span>
   <h2>Validaciones pendientes, decisiones aprobadas y riesgos</h2>
 
-  <p><b>Cierres internos del 2026-10-29</b> al final de esta sección: V21 (respondió un dueño de taller que también lleva la contabilidad), V9, G6–G9, V1, V2, V4, V6–V8 y V12. El 2026-10-28 llegaron las primeras respuestas a G1–G5 (tabla «Respuestas recibidas», abajo); G6–G10 y V1–V14 siguieron sin respuesta hasta el 2026-11-24. Ninguna validación se considera completada por la aprobación de las decisiones internas de §10.2. <b>Al 2026-12-07:</b> la contadora respondió el 2026-11-24 y cumplió V21 (abajo), el usuario cerró V3, V5 y V13 («Cierres del usuario», abajo) y queda abierta solo la parte legal de V14.</p>
+  <p><b>Cierres internos del 2026-10-29</b> al final de esta sección: V21 (respondió un dueño de taller que también lleva la contabilidad), V9, G6–G9, V1, V2, V4, V6–V8 y V12. El 2026-10-28 llegaron las primeras respuestas a G1–G5 (tabla «Respuestas recibidas», abajo); G6–G10 y V1–V14 siguieron sin respuesta hasta el 2026-11-24. Ninguna validación se considera completada por la aprobación de las decisiones internas de §10.2. <b>Al 2026-12-07:</b> la contadora respondió el 2026-11-24 y cumplió V21 (abajo), el usuario cerró V3, V5 y V13 («Cierres del usuario», abajo). <b>El 2026-12-11</b> un asesor legal respondió la parte legal de V14 («Respuesta del asesor legal», abajo): no queda ninguna validación externa abierta.</p>
   <h3>10.1 Validaciones externas <span class="tag u">Respondidas en parte</span></h3>
   <h4>Preguntas G1–G10</h4>
   <div class="tablewrap"><table>
@@ -1388,7 +1388,7 @@ flowchart LR
       <tr><td>V11</td><td>¿Algún código interno (por ejemplo <code>COM-</code> o <code>REC-</code>) tiene exigencia legal de numeración continua? No se da por confirmado que no</td><td>Contador</td><td>P4</td></tr>
       <tr><td>V12</td><td>¿Exigen complementario para daños ocultos? ¿Es operativo cuando se trata de un solo repuesto?</td><td>Talleres y aseguradoras</td><td>P5</td></tr>
       <tr><td>V13</td><td>¿Se comparten hoy las URLs de fotos y firmas con clientes o peritos? Requisitos de protección de imágenes y firmas de clientes en Paraguay. <b>Cerrada el 2026-12-07</b> (abajo)</td><td>Talleres; asesor legal</td><td>P8</td></tr>
-      <tr><td>V14</td><td>Obligaciones de conservación y acceso a documentos fiscales y datos personales durante una suspensión, y plazos. Términos comerciales de la suspensión (aviso, gracia, solo lectura). La parte fiscal se respondió el 2026-11-24 y la comercial se decidió el 2026-11-26 (bloqueo total, sin etapas; historial 2.94); falta la parte legal sobre datos personales, la única validación externa abierta al 2026-12-07</td><td>Contador o asesor legal; decisión comercial</td><td>P9</td></tr>
+      <tr><td>V14</td><td>Obligaciones de conservación y acceso a documentos fiscales y datos personales durante una suspensión, y plazos. Términos comerciales de la suspensión (aviso, gracia, solo lectura). La parte fiscal se respondió el 2026-11-24 y la comercial se decidió el 2026-11-26 (bloqueo total, sin etapas; historial 2.94); la legal, sobre datos personales, la respondió un asesor legal el 2026-12-11 (historial 2.142)</td><td>Contador o asesor legal; decisión comercial</td><td>P9</td></tr>
     </tbody>
   </table></div>
 
@@ -1439,13 +1439,28 @@ flowchart LR
   </table></div>
 
   <h4>Cierres del usuario (2026-12-07) <span class="tag h">Aprobado</span></h4>
-  <p>Decisiones del usuario sobre las preguntas que seguían sin respuesta (historial 2.139). Ninguna cambia una regla ni el código. De las validaciones externas queda abierta solo la parte legal de V14 sobre datos personales.</p>
+  <p>Decisiones del usuario sobre las preguntas que seguían sin respuesta (historial 2.139). Ninguna cambia una regla ni el código. La parte legal de V14, que quedó abierta ese día, se respondió el 2026-12-11 (abajo).</p>
   <div class="tablewrap"><table>
     <thead><tr><th>#</th><th>Cierre</th></tr></thead>
     <tbody>
       <tr><td>V3</td><td>Sin efecto: la pregunta medía si el MVP servía sin facturar ni entregar los siniestros con deducible (decisión A). M10 está encendida por defecto desde el 2026-11-25 (historial 2.89): se facturan y se entregan con o sin deducible</td></tr>
       <tr><td>V5</td><td>Sin consulta legal: el sistema se respalda en la regla vigente de B (aceptación del dueño sin tolerancia automática, R5 de las reglas 6.27). Si una norma exigiera otra forma de consentimiento, se abre una tarea nueva</td></tr>
       <tr><td>V13</td><td>Sin traba legal, según el usuario: se sigue como está. Las fotos y las firmas son privadas desde P8 (historial 2.106) y la pantalla las muestra por la API, sin URL pública</td></tr>
+    </tbody>
+  </table></div>
+
+  <h4>Respuesta del asesor legal: V14, datos personales (2026-12-11) <span class="tag h">Aprobado</span></h4>
+  <p>Marco citado: Ley N.º 7593/2025 de Protección de Datos Personales (exigible desde noviembre de 2027, tras 24 meses de adecuación), Ley N.º 125/91 y Código Civil. Confirma P9 y la conservación de 5 años; los ajustes son del procedimiento operativo, no del código (historial 2.142).</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Tema</th><th>Respuesta</th><th>Efecto en el sistema</th></tr></thead>
+    <tbody>
+      <tr><td>Consentimiento y aviso</td><td>No hace falta pedir consentimiento para conservar: hay bases legales propias (ejecución del contrato, obligación legal de conservar 5 años, defensa ante reclamos). Tampoco hace falta avisar a los clientes por la suspensión, si los datos no se usan para otros fines</td><td>Ninguno. La app no usa los datos para fines comerciales y la suspensión descarta los avisos</td></tr>
+      <tr><td>Datos por tipo</td><td>Nombre y documento: se conservan (facturación). Contacto: solo como archivo pasivo, sin marketing. Firmas: se conservan como prueba. Fotos de vehículos: se conservan si documentan daños o siniestros; si muestran personas identificables o datos irrelevantes, conviene borrarlas o recortarlas</td><td>Las fotos con personas quedan como responsabilidad del taller que las carga: no hay control en la app</td></tr>
+      <tr><td>Durante la suspensión</td><td>Resguardo pasivo: sin uso operativo, disponibles solo para auditorías, requerimientos o reclamos. Se mantienen la seguridad y la confidencialidad</td><td>Lo cumple el bloqueo total de P9. Fotos y firmas son privadas desde P8</td></tr>
+      <tr><td>Derechos del titular</td><td>Acceso, rectificación o supresión: respuesta en 30 días corridos como máximo. Se puede denegar la supresión de lo vinculado a obligaciones fiscales o contractuales, explicando el motivo, y suprimir el resto</td><td>Procedimiento nuevo en el runbook de producción, para el taller suspendido o dado de baja, que no puede entrar a la app</td></tr>
+      <tr><td>Brechas de seguridad</td><td>Desde noviembre de 2027, una brecha se notifica en 72 horas</td><td>Procedimiento nuevo en el runbook de producción</td></tr>
+      <tr><td>Plataforma</td><td>El proveedor SaaS actúa como encargado del tratamiento, bajo instrucciones del taller, y debe mantener el aislamiento de los datos</td><td>Una base y un storage por taller (línea T). Los pedidos sobre datos de un taller los hace el taller</td></tr>
+      <tr><td>Al cumplirse los 5 años</td><td>Si no hay litigios pendientes, los datos se borran de forma segura, también las copias de respaldo, o se anonimizan de forma irreversible</td><td>El borrado a los 5 años del runbook, más la retención de 30 días de los backups</td></tr>
     </tbody>
   </table></div>
 
