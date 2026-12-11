@@ -121,6 +121,7 @@ Resultado de cada corrida de los tests: la local de cada entrega y la de la CI s
 
 | Fecha | Backend | Frontend | Notas |
 |---|---|---|---|
+| 2026-12-11 | Sin corrida: el cambio no tocó el backend (la CI lo omite por rutas) | Vitest en verde (74), ESLint y build | `cross-spawn` 7.1.1 y `minimatch` 11.0.10 (historial 2.146). Corrida de la CI sobre `main` (`1c66eed`), no local |
 | 2026-12-11 | Sin corrida: el cambio no tocó el backend | Vitest completo en verde (74, 24 archivos), ESLint y build; `npm audit` sin vulnerabilidades | `cross-spawn` 7.1.1 y `minimatch` 11.0.10 (historial 2.146). Corrida local en la rama `fix/audit-cross-spawn-minimatch`. Sin revisión en navegador: solo herramientas de lint |
 | 2026-12-11 | Sin corrida: el cambio no tocó el backend (la CI lo omite por rutas) | Vitest en verde (74), ESLint y build | jsdom 31.0.1, ESLint 10.16.0 y `typescript-eslint` 8.74.0 (historial 2.145). Corrida de la CI sobre `main` (`6a6e0a5`), no local |
 | 2026-12-11 | Sin corrida: el cambio no tocó el backend (la CI lo omite por rutas) | Vitest en verde (74), ESLint y build | jsdom 30.1.3 (historial 2.144). Corrida de la CI sobre `main` (`d4ad21a`), no local |
