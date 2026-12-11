@@ -1737,6 +1737,24 @@ la excepción vale solo para estas dos versiones.
 | `npm audit` | 0 vulnerabilidades: se cierran el crítico de `cross-spawn` < 7.1.1 (por ESLint, solo Windows) y el bajo de `minimatch` 11.0.6 a 11.0.9 ([GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w)) |
 | Motivo | Cerrar el aviso crítico ese mismo día en lugar de esperar tres días más |
 
+### 2.147 Plan de evolución de Facturación, Cobros y Siniestros (línea FCS, 2026-12-11)
+
+El usuario pidió auditar los tres dominios y planificar su evolución sin programar. La auditoría sobre `main` (`6cb2f35`)
+y el plan, en dos versiones, quedaron en [`plan-facturacion-cobros-siniestros.md`](plan-facturacion-cobros-siniestros.md);
+el usuario **aprobó la versión 2** el mismo día. Aprobarlo no autoriza a implementar: cada entrega pide su autorización y
+su plan de detalle.
+
+| Tema | Decisión |
+|---|---|
+| Orden | Fase 0 (integridad y seguridad) → 1 (facturación) → 2A (caja, estado de cuenta, cobranza) → 2B (saldos del cliente) → 3 (conciliación) → 4 (siniestros) → 5 (aseguradoras) → 6 (validación integral). Cobros y conciliación antes que los indicadores de aseguradoras (D-14) |
+| Defectos encontrados | R-1 (anular una nota de crédito de un reparto sustituido vuelve a facturar la porción), R-2 (timbrado nuevo que repite números da 500), R-3 (recibo `REC-` con `max()`), R-4 (número de nota de crédito sin timbrado ni bloqueo): se corrigen en la Fase 0 |
+| Seguridad (R-6) | Los permisos de registro y anulación ya son distintos, pero el cajero tiene los dos. Matriz de permisos por rol aprobada antes de los módulos (D-13) y autorización adicional por operación como política configurable, `none` por defecto (D-10) |
+| Arquitectura | `Invoice::balance()` sigue siendo la única fórmula del saldo; `FinancialLedgerQuery` es solo de consulta; documentos y pagos inmutables; conciliación en tablas aparte; el estado del siniestro no depende de sus etapas; todo en la base del taller |
+| Caja | Por puesto o terminal, con usuarios autorizados; una sesión abierta por caja; cierre inmutable; pagos en efectivo a proveedores como egresos (D-07) |
+| Saldos del cliente | Saldo a favor, aplicación y devolución son operaciones distintas y sin automatismos. Su implementación espera la validación contable del anticipo y de la nota de crédito sobre lo cobrado (C-1, C-2) |
+| Otras decisiones aprobadas | D-01, D-03, D-04 (30 días y 80 %), D-05, D-06, D-11 y D-12, con su detalle en el plan, §6.1 |
+| Pendiente | Del usuario: D-01b, D-06b, D-07a a D-07d, D-13 (contenido), D-15, D-16. Contables: C-1 a C-4. Normativas: N-1 a N-4 |
+
 ---
 
 ## 3. Frontend

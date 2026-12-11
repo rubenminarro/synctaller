@@ -11,8 +11,9 @@ Fases A a D están completas.
 
 Ninguna entrega empieza sin autorización del usuario, y cada una con su plan aprobado antes de implementar.
 
-Sin tareas programadas: la subida de `spatie/laravel-multitenancy` a 4.3.2 se hizo el 2026-12-06 (historial 2.134) y está
-en el servidor desde el 2026-12-07 (2.135). Lo pendiente sin fase está en "Pendiente sin fase".
+Próxima línea: **FCS (Facturación, Cobros y Siniestros)**, con el plan aprobado el 2026-12-11 (historial 2.147). Su
+primera entrega es la Fase 0 (integridad y seguridad), que espera la autorización del usuario para empezar. Lo
+pendiente sin fase está en "Pendiente sin fase".
 
 ## Fases
 
@@ -60,6 +61,22 @@ Plan de §9 de la [especificación](especificacion-aseguradoras.html). Detalle p
 
 Las entregas de las respuestas de la contadora (historial 2.83) quedaron completas el 2026-11-25 con V16 y el encendido
 de M10 (2.89).
+
+### Línea FCS: Facturación, Cobros y Siniestros
+
+Plan aprobado el 2026-12-11 (historial 2.147). Tareas, dependencias, criterios de aceptación y decisiones pendientes en el
+[plan](plan-facturacion-cobros-siniestros.md); el estado de cada tarea, en su sección 7.
+
+| Fase | Contenido | Estado |
+|---|---|---|
+| 0 | Integridad y seguridad: INT-01 a INT-05, SEG-01 a SEG-04 | PENDIENTE: espera autorización. SEG-02 depende de la matriz (D-13) y SEG-04 de D-15 |
+| 1 | Consolidación de facturación: FAC-01 a FAC-07 | PENDIENTE. FAC-01 espera N-2 y D-06b |
+| 2A | Caja, estado de cuenta y cobranza: COB-01 a COB-06 | PENDIENTE |
+| 2B | Saldos del cliente y anticipos: COB-07 a COB-09 | PENDIENTE: espera la validación contable C-1 y C-2 |
+| 3 | Conciliación financiera: CON-01 a CON-05 | PENDIENTE |
+| 4 | Evolución operativa de siniestros: SIN-01 a SIN-05 | PENDIENTE |
+| 5 | Gestión financiera de aseguradoras: ASE-01 a ASE-03 | PENDIENTE |
+| 6 | Validación integral: VAL-01 a VAL-07 | PENDIENTE |
 
 ### Línea T: infraestructura SaaS
 
