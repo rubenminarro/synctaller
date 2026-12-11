@@ -1725,6 +1725,18 @@ fijándolas con `overrides`.
 | Pendiente | `cross-spawn` 7.1.1 (2026-11-28) y `minimatch` 11.0.10 (2026-11-30) cumplen las dos semanas el 2026-12-12 y el 2026-12-14: se suben juntas desde el 2026-12-14 (roadmap, "Pendiente sin fase") |
 | Test lento | `ClientFormModal.test.tsx` ("crea una empresa…") falló una vez, en la primera corrida después de `npm install`; después, cinco corridas completas en verde. Tarda 2 a 2,6 s con la suite en paralelo, contra 5 s de límite: probable timeout en frío. Sin cambios en el test |
 
+### 2.146 `cross-spawn` y `minimatch` sin avisos de `npm audit` (2026-12-11)
+
+Cierre de lo que la 2.145 dejó para el 2026-12-14. **Excepción a la regla de las dos semanas, decidida por el usuario:**
+se hace el 2026-12-11, con `cross-spawn` 7.1.1 publicada hace 13 días y `minimatch` 11.0.10 hace 11. La regla no cambia:
+la excepción vale solo para estas dos versiones.
+
+| Tema | Decisión |
+|---|---|
+| `overrides` | `cross-spawn` 7.1.1 (2026-11-28), nuevo, y `minimatch` de 11.0.9 a 11.0.10 (2026-11-30). `brace-expansion` sigue en 5.0.12. Las dos usan las mismas dependencias que ya estaban: en el lock cambian solo esos dos paquetes |
+| `npm audit` | 0 vulnerabilidades: se cierran el crítico de `cross-spawn` < 7.1.1 (por ESLint, solo Windows) y el bajo de `minimatch` 11.0.6 a 11.0.9 ([GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w)) |
+| Motivo | Cerrar el aviso crítico ese mismo día en lugar de esperar tres días más |
+
 ---
 
 ## 3. Frontend
