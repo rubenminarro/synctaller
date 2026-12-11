@@ -1698,6 +1698,18 @@ Solo documentación: las cuatro decisiones se mantienen y no cambian ninguna reg
 | C4 (V17) | Confirmado: la renta no tiene una tasa única, así que no tiene sugerencia. La contadora sugiere registrar también el tipo de constancia (física o electrónica) y el monto base. Decisión del usuario: no se agregan, porque el tratamiento contable está fuera de SyncTaller (6.33). El RUC del agente y la fecha ya están (`customer_tax_id` de la factura y `withholding_date`), y el desglose es una retención por factura |
 | Cuestionario | Respondido entero: no queda ninguna pregunta pendiente |
 
+### 2.144 jsdom 30 en los tests del frontend (2026-12-11)
+
+jsdom estaba retenido en 29.1.1 porque la 30 pedía Node 22.22 o más y el entorno era Node 22. Desde el 2026-11-30 el
+entorno es Node 26, así que ese motivo dejó de aplicar.
+
+| Tema | Decisión |
+|---|---|
+| Versión | `jsdom` 30.1.3, exacta: la última de la 30, publicada el 2026-10-15. Pide `node ^22.22.2 \|\| ^24.15.0 \|\| >=26.0.0` |
+| Alcance | Solo el entorno de tests (`devDependencies`). En el lock cambian solo las dependencias de jsdom (`undici` 8, `whatwg-url` 17, `data-urls` 8, `@asamuzakjp/css-color` 7 y `dom-selector` 10, entre otras). Sin cambios en los tests ni en el código |
+| jsdom 31 | Ya existe (31.0.1, del 2026-11-13), pero la tarea pedida fue la 30. Subir a la 31 queda para otra tarea |
+| `npm audit` | Informa 10 vulnerabilidades (9 moderadas y 1 crítica), las mismas que con el lock de `main` antes de este cambio: `minimatch` y `typescript-eslint` (por ESLint) y `cross-spawn`. Ninguna viene de jsdom |
+
 ---
 
 ## 3. Frontend

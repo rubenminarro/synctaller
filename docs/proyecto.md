@@ -188,6 +188,7 @@ Versiones leídas de `composer.lock` y de la instalación del frontend el 2026-1
 | Tabler | 1.7.3 |
 | Chart.js | 4.6.1 |
 | Vitest | 5.0.5 |
+| jsdom | 30.1.3 |
 
 El detalle del frontend está en `frontend/CLAUDE.md`.
 
@@ -197,8 +198,6 @@ El detalle del frontend está en `frontend/CLAUDE.md`.
 |---|---|---|
 | `typescript` | 6.0.x | `typescript-eslint` no admite TypeScript 7 todavía |
 | `@types/node` | 24 | Se retuvo porque el runtime era Node 22. Desde el 2026-11-30 es Node 26 (`frontend/.nvmrc`): subirlo queda para una tarea propia |
-| `jsdom` | 29.1.1 | La 30 pedía Node 22.22 o más. Con Node 26 (2026-11-30) ese motivo ya no aplica: subirla queda para una tarea propia |
-
 ### Licencia de los gráficos
 
 `apexcharts` 8 y `react-apexcharts` 2 dejaron de ser MIT: licencia dual, y la OEM paga puede aplicar a un SaaS con gráficos
