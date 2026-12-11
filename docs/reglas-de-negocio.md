@@ -287,7 +287,9 @@ Cada cambio de regla actualiza este documento en la misma rama.
   `INVOICE_ALREADY_PAID`). Monto entero; fecha no futura ni anterior a la emisión.
 * Medios `cash|card|transfer|check`; referencia obligatoria salvo efectivo; banco en cheque. Vuelto solo en efectivo
   (`amount_received` ≥ `amount`; se guarda `change_amount`).
-* Recibo `REC-000001` solo para facturas a crédito. El pago no se edita: se anula con motivo.
+* Recibo `REC-000001` solo para facturas a crédito, con la serie `receipt` de `DocumentSequenceService` (INT-03,
+  historial 2.149): admite huecos, no reutiliza números (tampoco los de pagos anulados) y un número repetido responde
+  `409 DOCUMENT_CODE_CONFLICT`, nunca 500. El pago no se edita: se anula con motivo.
 * Saldo (total − pagos − notas de crédito vigentes, 6.28 − retenciones vigentes, 6.33) y estado de cobro (`unpaid|partial|paid|credited`) se
   calculan; resumen de caja por medio de pago.
 * Contrato: el listado de pagos trae `invoice_number` y `customer_name` de la factura (no en los pagos del detalle de

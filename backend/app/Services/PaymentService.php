@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\DocumentSeries;
 use App\Enums\InvoiceCondition;
 use App\Enums\InvoiceStatus;
 use App\Enums\PaymentMethod;
@@ -17,10 +18,14 @@ use Illuminate\Support\Facades\DB;
 /**
  * Pagos contra facturas emitidas (FASE 16). Una factura admite varios pagos
  * (contado o crédito) hasta cubrir su total; los de crédito llevan recibo.
- * Orden de bloqueo: factura → pago.
+ * Orden de bloqueo: factura → pago → serie de recibos.
  */
 class PaymentService
 {
+    public function __construct(
+        protected DocumentSequenceService $documentSequences
+    ) {}
+
     public function register(Invoice $invoice, array $data, User $user): Payment
     {
         return DB::transaction(function () use ($invoice, $data, $user) {
@@ -67,8 +72,7 @@ class PaymentService
 
             $method = PaymentMethod::from($data['method']);
 
-            $payment = $invoice->payments()->create([
-                ...$this->receipt($invoice),
+            $attributes = [
                 ...$this->cashChange($method, $amount, $data['amount_received'] ?? null),
                 'payment_date' => $paymentDate->toDateString(),
                 'amount' => $amount,
@@ -78,7 +82,16 @@ class PaymentService
                 'notes' => $data['notes'] ?? null,
                 'status' => PaymentStatus::REGISTERED,
                 'created_by' => $user->id,
-            ]);
+            ];
+
+            // Recibo correlativo (REC-000001) solo para facturas a crédito, con la serie RECEIPT (INT-03): la serie se
+            // bloquea al final, admite huecos y no reutiliza números; un número repetido responde 409, nunca 500.
+            $payment = $invoice->condition === InvoiceCondition::CREDIT
+                ? $this->documentSequences->create(
+                    DocumentSeries::RECEIPT,
+                    fn (string $number) => $invoice->payments()->create([...$attributes, ...$this->receipt($number)])
+                )
+                : $invoice->payments()->create($attributes);
 
             return $payment->load('invoice');
         });
@@ -189,20 +202,13 @@ class PaymentService
     }
 
     /**
-     * Recibo correlativo (REC-000001) solo para facturas a crédito.
-     * El índice único protege la numeración ante concurrencia.
+     * Número y correlativo del recibo a partir del código de la serie (REC-000007 → 7).
      */
-    private function receipt(Invoice $invoice): array
+    private function receipt(string $number): array
     {
-        if ($invoice->condition !== InvoiceCondition::CREDIT) {
-            return [];
-        }
-
-        $next = (int) Payment::lockForUpdate()->max('receipt_sequence') + 1;
-
         return [
-            'receipt_sequence' => $next,
-            'receipt_number' => 'REC-'.str_pad((string) $next, 6, '0', STR_PAD_LEFT),
+            'receipt_sequence' => (int) substr($number, strlen(DocumentSeries::RECEIPT->prefix())),
+            'receipt_number' => $number,
         ];
     }
 }

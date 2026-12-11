@@ -16,6 +16,7 @@ enum DocumentSeries: string
     case DIAGNOSTIC_ITEM_TEMPLATE = 'diagnostic_item_template';
     case INSURER = 'insurer';
     case CLAIM = 'claim';
+    case RECEIPT = 'receipt';
 
     public function prefix(): string
     {
@@ -28,11 +29,12 @@ enum DocumentSeries: string
             self::DIAGNOSTIC_ITEM_TEMPLATE => 'DIA-',
             self::INSURER => 'ASE-',
             self::CLAIM => 'SIN-',
+            self::RECEIPT => 'REC-',
         };
     }
 
     /**
-     * Tabla de los documentos de la serie (columna única `code`).
+     * Tabla de los documentos de la serie.
      */
     public function table(): string
     {
@@ -45,6 +47,44 @@ enum DocumentSeries: string
             self::DIAGNOSTIC_ITEM_TEMPLATE => 'diagnostic_item_templates',
             self::INSURER => 'insurers',
             self::CLAIM => 'claims',
+            self::RECEIPT => 'payments',
+        };
+    }
+
+    /**
+     * Columna única con el código. El recibo va en el pago, que no tiene `code`.
+     */
+    public function column(): string
+    {
+        return match ($this) {
+            self::RECEIPT => 'receipt_number',
+            default => 'code',
+        };
+    }
+
+    /**
+     * Columnas únicas que choca un código repetido. En el pago, el número y el correlativo del recibo: el motor informa
+     * el primer índice que falla, que puede ser cualquiera de los dos.
+     *
+     * @return list<string>
+     */
+    public function uniqueColumns(): array
+    {
+        return match ($this) {
+            self::RECEIPT => ['receipt_number', 'receipt_sequence'],
+            default => ['code'],
+        };
+    }
+
+    /**
+     * Columna cuyo máximo + 1 inicia la serie en su primer uso (continuidad con los datos). Los recibos se numeraban
+     * con `receipt_sequence` (solo pagos a crédito), no con el id del pago.
+     */
+    public function startColumn(): string
+    {
+        return match ($this) {
+            self::RECEIPT => 'receipt_sequence',
+            default => 'id',
         };
     }
 }
