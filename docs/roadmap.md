@@ -111,6 +111,7 @@ alta (deuda #28, 2.110).
 | Tema | Estado |
 |---|---|
 | Notificaciones por WhatsApp | PENDIENTE, sin diseño |
+| Avisos de `npm audit` del frontend | PENDIENTE desde el 2026-12-14: subir `cross-spawn` a 7.1.1 (aviso crítico, solo Windows, por ESLint) y `minimatch` a 11.0.10 (aviso bajo), en `overrides`, cuando cumplen las dos semanas (historial 2.145) |
 | Validaciones externas | Ninguna abierta. La parte legal de V14 (datos personales durante la suspensión) la respondió un asesor legal el 2026-12-11 (historial 2.142): solo documentación, con dos procedimientos nuevos en el runbook de [producción](produccion.md#runbook-procedimientos-operativos). Las confirmaciones opcionales C1–C4 de la contadora llegaron el 2026-12-11 y mantienen las decisiones (historial 2.143): el [cuestionario](https://claude.ai/artifact/2APciv4PaFoKoPsDfAtJv1) quedó respondido entero. V3, V5 y V13, cerradas el 2026-12-07 (historial 2.139). V10 (dígito verificador del RUC), completada el 2026-12-07 (2.140) y en el servidor desde el 2026-12-07 (2.141). Detalle en el §10 de la [especificación](especificacion-aseguradoras.html) |
 | Deuda técnica | [`deuda-tecnica.md`](deuda-tecnica.md) |
 
@@ -120,6 +121,7 @@ Resultado de cada corrida de los tests: la local de cada entrega y la de la CI s
 
 | Fecha | Backend | Frontend | Notas |
 |---|---|---|---|
+| 2026-12-11 | Sin corrida: el cambio no tocó el backend | Vitest completo (74, 24 archivos): una falla en la primera corrida (`ClientFormModal.test.tsx`, probable timeout en frío) y cinco corridas en verde; ESLint y build | jsdom 31.0.1, ESLint 10.16.0 y `typescript-eslint` 8.74.0 (historial 2.145). Corrida local en la rama `fix/audit-jsdom-31`. Sin revisión en navegador: solo herramientas de tests y lint |
 | 2026-12-11 | Sin corrida: el cambio no tocó el backend | Vitest completo en verde (74, 24 archivos), ESLint y build; `npm ci` con el lock nuevo | jsdom 30.1.3 (historial 2.144). Corrida local en la rama `fix/jsdom-30`. Sin revisión en navegador: jsdom solo se usa en los tests |
 | 2026-12-07 | 720 tests en verde, 10542 aserciones (antes de la próxima tarea); Pint sin pendientes | Sin corrida: el cambio no tocó el frontend (la CI lo omite por rutas) | Dígito verificador del RUC, V10 (historial 2.140). Corrida de la CI sobre `main` (`7e2cbae`), no local |
 | 2026-12-07 | Tests puntuales en verde (108 corridas, 2441 aserciones): `tests/Feature/Clients` (con `ClientRucTest`, 5 nuevos), `Insurers`, `Claims`, `MasterData/ClientTest` y `Seeders`; cada protección comprobada quitándola; Pint sin pendientes | ESLint (sin cambios en el frontend) | Dígito verificador del RUC, V10 (historial 2.140). Corrida local en la rama `feature/ruc-digito-verificador`, sin la suite completa. Revisión en navegador (SQLite) con el recepcionista: alta de cliente con RUC inválido y válido, edición de un cliente legado sin cambiar el documento y con un RUC inválido, y alta de aseguradora con RUC inválido; el error se ve debajo del campo |

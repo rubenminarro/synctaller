@@ -1710,6 +1710,21 @@ entorno es Node 26, así que ese motivo dejó de aplicar.
 | jsdom 31 | Ya existe (31.0.1, del 2026-11-13), pero la tarea pedida fue la 30. Subir a la 31 queda para otra tarea |
 | `npm audit` | Informa 10 vulnerabilidades (9 moderadas y 1 crítica), las mismas que con el lock de `main` antes de este cambio: `minimatch` y `typescript-eslint` (por ESLint) y `cross-spawn`. Ninguna viene de jsdom |
 
+### 2.145 jsdom 31 y avisos de `npm audit` del frontend (2026-12-11)
+
+Cierre de lo que quedó fuera de la 2.144. Decisiones del usuario: hacerlo el mismo día sin `cross-spawn` (su versión
+corregida todavía no cumple las dos semanas) y aplicar la regla de las dos semanas también a las dependencias transitivas,
+fijándolas con `overrides`.
+
+| Tema | Decisión |
+|---|---|
+| jsdom | 31.0.1 (2026-11-13), exacta. La 31 dejó de usar las librerías de CSS (`@csstools/*`, `css-tree`, `@asamuzakjp/*`) y suma `bcp-47` y `parse5-parser-stream`. No se pudo leer su changelog: se juzgó por los tests, que no cambiaron |
+| ESLint | `eslint` 10.16.0 (2026-11-27) y `typescript-eslint` 8.74.0 (2026-11-23), las dos exactas: con `^`, npm tomaba `typescript-eslint` 8.75.0, del 2026-12-07. Sin hallazgos nuevos de lint |
+| `overrides` | `minimatch` 11.0.9 (2026-11-16) y `brace-expansion` 5.0.12 (la que ya estaba): sin el override, npm resolvía `minimatch` 11.0.12 (2026-12-08) y `brace-expansion` 5.1.4 (2026-12-07). Las demás transitivas que cambiaron tienen más de dos semanas |
+| `npm audit` | De 9 avisos moderados (`minimatch` < 11.0.8, por ESLint y `typescript-eslint`) a uno bajo: `minimatch` 11.0.6 a 11.0.9 ([GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w)), que npm cuenta 9 veces por la cadena de `typescript-eslint`. Sigue el crítico de `cross-spawn` < 7.1.1 (por ESLint, solo Windows, solo herramientas de desarrollo) |
+| Pendiente | `cross-spawn` 7.1.1 (2026-11-28) y `minimatch` 11.0.10 (2026-11-30) cumplen las dos semanas el 2026-12-12 y el 2026-12-14: se suben juntas desde el 2026-12-14 (roadmap, "Pendiente sin fase") |
+| Test lento | `ClientFormModal.test.tsx` ("crea una empresa…") falló una vez, en la primera corrida después de `npm install`; después, cinco corridas completas en verde. Tarda 2 a 2,6 s con la suite en paralelo, contra 5 s de límite: probable timeout en frío. Sin cambios en el test |
+
 ---
 
 ## 3. Frontend
