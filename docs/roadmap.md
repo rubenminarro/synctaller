@@ -139,6 +139,7 @@ Resultado de cada corrida de los tests: la local de cada entrega y la de la CI s
 
 | Fecha | Backend | Frontend | Notas |
 |---|---|---|---|
+| 2026-12-11 | 721 tests en verde, 10586 aserciones (antes de INT-03); Pint sin pendientes | Sin corrida: el cambio no tocó el frontend (la CI lo omite por rutas) | INT-01, nota de crédito de un reparto sustituido (historial 2.148). Corrida de la CI sobre `main` (`fbf6da1`), no local |
 | 2026-12-11 | Tests puntuales en verde (13 corridas, 570 aserciones): `AllocationInvoiceTest` (1 nuevo, comprobado quitando la corrección) y `CreditNoteTest`; Pint sin pendientes | Sin corrida: el cambio no tocó el frontend | INT-01, nota de crédito de un reparto sustituido (historial 2.148). Corrida local en la rama `fix/int-01-nota-credito-reparto-sustituido`, sin la suite completa. Revisión en navegador (SQLite) con cajero, administrador y recepcionista |
 | 2026-12-11 | Sin corrida: el cambio no tocó el backend (la CI lo omite por rutas) | Vitest en verde (74), ESLint y build | `cross-spawn` 7.1.1 y `minimatch` 11.0.10 (historial 2.146). Corrida de la CI sobre `main` (`1c66eed`), no local |
 | 2026-12-11 | Sin corrida: el cambio no tocó el backend | Vitest completo en verde (74, 24 archivos), ESLint y build; `npm audit` sin vulnerabilidades | `cross-spawn` 7.1.1 y `minimatch` 11.0.10 (historial 2.146). Corrida local en la rama `fix/audit-cross-spawn-minimatch`. Sin revisión en navegador: solo herramientas de lint |
