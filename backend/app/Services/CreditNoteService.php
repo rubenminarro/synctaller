@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\AllocationStatus;
 use App\Enums\CreditNoteStatus;
 use App\Enums\InvoiceStatus;
 use App\Enums\TaxRate;
@@ -11,6 +12,7 @@ use App\Models\InvoiceCreditNote;
 use App\Models\InvoiceCreditNoteItem;
 use App\Models\InvoiceItem;
 use App\Models\User;
+use App\Models\WorkOrderAllocation;
 use App\Support\Decimal;
 use App\Support\Format;
 use Illuminate\Support\Collection;
@@ -20,8 +22,9 @@ use Illuminate\Support\Facades\DB;
  * Notas de crédito emitidas fuera del sistema y registradas sobre una factura
  * emitida (P10). Por línea y parcial: ninguna línea se acredita por más de lo que
  * le queda y la nota no supera el saldo pendiente (lo cobrado se acredita después
- * de anular el pago). Bajan el saldo; un registro mal cargado se anula con motivo.
- * Orden de bloqueo: factura → nota de crédito.
+ * de anular el pago). Bajan el saldo; un registro mal cargado se anula con motivo,
+ * salvo si el reparto de la factura ya fue sustituido (INT-01).
+ * Orden de bloqueo: factura → nota de crédito → reparto.
  */
 class CreditNoteService
 {
@@ -77,11 +80,25 @@ class CreditNoteService
     public function cancel(InvoiceCreditNote $creditNote, string $reason, User $user): InvoiceCreditNote
     {
         return DB::transaction(function () use ($creditNote, $reason, $user) {
-            Invoice::whereKey($creditNote->invoice_id)->lockForUpdate()->first();
+            $invoice = Invoice::whereKey($creditNote->invoice_id)->lockForUpdate()->first();
             $creditNote = InvoiceCreditNote::whereKey($creditNote->id)->lockForUpdate()->firstOrFail();
 
             if ($creditNote->status !== CreditNoteStatus::REGISTERED) {
                 throw new InvoiceException('La nota de crédito ya está anulada.', 422, 'CREDIT_NOTE_NOT_CANCELLABLE');
+            }
+
+            // INT-01: anularla devolvería facturado neto a una versión sustituida del reparto, y la porción quedaría
+            // facturada dos veces. El reparto se bloquea como al confirmar otra versión (factura → reparto).
+            if ($invoice?->allocation_id !== null) {
+                $allocation = WorkOrderAllocation::whereKey($invoice->allocation_id)->lockForUpdate()->first();
+
+                if ($allocation?->status === AllocationStatus::SUPERSEDED) {
+                    throw new InvoiceException(
+                        'El reparto de esta factura fue sustituido por otra versión: la nota de crédito no se anula.',
+                        409,
+                        'CREDIT_NOTE_ALLOCATION_SUPERSEDED'
+                    );
+                }
             }
 
             $creditNote->update([

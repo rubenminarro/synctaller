@@ -747,7 +747,9 @@ talonario u otro sistema sobre la factura que corrige.
     tenerlo vacío: la columna sigue admitiendo nulo;
   * número (letras, números, guiones, barras y puntos, ≤ 30) único entre las vigentes (`CREDIT_NOTE_DUPLICATE_NUMBER`, 409).
 * **Inmutable** (`CREDIT_NOTE_IMMUTABLE`, 409). Un registro mal cargado se anula con motivo
-  (`POST …/{creditNote}/cancel`, `invoice-credit-notes.cancel`; repetir → `CREDIT_NOTE_NOT_CANCELLABLE`, 422).
+  (`POST …/{creditNote}/cancel`, `invoice-credit-notes.cancel`; repetir → `CREDIT_NOTE_NOT_CANCELLABLE`, 422). No se
+  anula la nota de una factura cuyo reparto ya fue sustituido por otra versión (`CREDIT_NOTE_ALLOCATION_SUPERSEDED`,
+  409): devolvería facturado neto a la versión vieja y la porción quedaría facturada dos veces (INT-01, historial 2.148).
 * **Efectos:** el saldo de la factura descuenta lo acreditado (pagos, entrega al contado, recordatorios, cuentas por
   cobrar e historial lo toman solos; donde se precarga `paid_total` se precarga `credited_total`). Estado de cobro
   `credited` ("Acreditada") si la factura queda saldada solo con notas, sin pagos; con pagos sigue `paid`. Con notas

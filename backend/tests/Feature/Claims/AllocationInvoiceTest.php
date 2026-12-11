@@ -7,6 +7,8 @@ use App\Models\Insurer;
 use App\Models\InvoiceItem;
 use App\Models\InvoiceStamp;
 use App\Models\Reception;
+use App\Models\WorkOrderAllocation;
+use App\Services\AllocationBillingService;
 use Illuminate\Support\Facades\View;
 
 /**
@@ -184,6 +186,41 @@ class AllocationInvoiceTest extends ClaimTestCase
         // Se factura de nuevo desde la versión vigente.
         $this->invoice($workOrder, $second, $insurerClientId)->assertCreated()->assertJsonPath('data.allocation_id', $second['id']);
         $this->invoice($workOrder, $allocation, $insurerClientId)->assertStatus(422)->assertJsonPath('error_code', 'ALLOCATION_NOT_CONFIRMED');
+    }
+
+    public function test_a_credit_note_of_a_superseded_allocation_is_not_cancelled(): void
+    {
+        $this->actingAsAdmin();
+        [$workOrder, $allocation, , $insurerClientId] = $this->confirmedExample();
+        $insurer = $this->invoice($workOrder, $allocation, $insurerClientId)->assertCreated()->json('data');
+        $issued = $this->postJson("/api/invoices/{$insurer['id']}/issue")->assertOk()->json('data');
+        $creditAll = fn (string $number) => $this->postJson("/api/invoices/{$issued['id']}/credit-notes", [
+            'number' => $number,
+            'stamp_number' => '12345678',
+            'issue_date' => now()->toDateString(),
+            'reason' => 'La aseguradora pidió refacturar.',
+            'items' => collect($issued['items'])->map(fn ($item) => ['invoice_item_id' => $item['id'], 'amount' => (int) $item['total']])->all(),
+        ])->assertCreated()->json('data');
+
+        // Con el reparto vigente, la nota se anula como siempre.
+        $first = $creditAll('001-002-0000001');
+        $this->postJson("/api/invoices/{$issued['id']}/credit-notes/{$first['id']}/cancel", ['reason' => 'Se cargó mal.'])
+            ->assertOk()
+            ->assertJsonPath('data.status.value', 'cancelled');
+
+        // Acreditada entera, se confirma otra versión y la anterior queda sustituida.
+        $note = $creditAll('001-002-0000002');
+        $second = $this->postJson($this->url($workOrder))->assertCreated()->json('data');
+        $this->postJson($this->url($workOrder, $second['id'], 'confirm'))->assertOk();
+
+        // R-1: anularla devolvería facturado neto a la versión sustituida.
+        $this->postJson("/api/invoices/{$issued['id']}/credit-notes/{$note['id']}/cancel", ['reason' => 'Se cargó mal.'])
+            ->assertStatus(409)
+            ->assertJsonPath('error_code', 'CREDIT_NOTE_ALLOCATION_SUPERSEDED');
+        $this->getJson("/api/invoices/{$issued['id']}/credit-notes/{$note['id']}")
+            ->assertOk()
+            ->assertJsonPath('data.status.value', 'registered');
+        $this->assertSame([], app(AllocationBillingService::class)->pendingInvoices(WorkOrderAllocation::findOrFail($allocation['id'])));
     }
 
     public function test_the_receipt_declares_the_invoice_condition_and_the_claim(): void
