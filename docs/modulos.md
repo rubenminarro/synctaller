@@ -433,7 +433,7 @@ Orden y decisiones en el [historial](historial.md), sección 2.83 (respuestas de
 
 ### Observaciones para continuar
 
-* Las retenciones (M12) las carga el cajero con el importe del comprobante; la renta no tiene sugerencia hasta conocer su porcentaje (pregunta C4 del cuestionario pendiente).
+* Las retenciones (M12) las carga el cajero con el importe del comprobante; la renta no tiene sugerencia porque no hay una tasa única: depende de la resolución y del régimen del proveedor (C4, historial 2.143).
 * La parte fiscal la respondió una contadora el 2026-11-24. V3, V5 y V13 las cerró el usuario el 2026-12-07 (historial 2.139), y la parte legal de V14 la respondió un asesor legal el 2026-12-11 (2.142): no queda ninguna validación externa abierta.
 * Un siniestro con deducible mayor a 0 se factura con la modalidad neta (encendida por defecto) y elegida en el siniestro; sin modalidad, o con el interruptor apagado, no se factura ni se entrega (decisión A).
 * El deducible se factura como máximo lo cubierto por la aseguradora en la OT; lo que sobra no se cobra (V16).
