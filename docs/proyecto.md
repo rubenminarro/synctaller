@@ -188,7 +188,8 @@ Versiones leídas de `composer.lock` y de la instalación del frontend el 2026-1
 | Tabler | 1.7.3 |
 | Chart.js | 4.6.1 |
 | Vitest | 5.0.5 |
-| jsdom | 30.1.3 |
+| jsdom | 31.0.1 |
+| ESLint | 10.16.0, con `typescript-eslint` 8.74.0 |
 
 El detalle del frontend está en `frontend/CLAUDE.md`.
 
