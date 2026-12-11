@@ -59,7 +59,7 @@ class DocumentSequenceService
         do {
             $code = $series->prefix().str_pad((string) $value, 6, '0', STR_PAD_LEFT);
             $value++;
-        } while (DB::table($series->table())->where('code', $code)->exists());
+        } while (DB::table($series->table())->where($series->column(), $code)->exists());
 
         DB::table('document_sequences')
             ->where('id', $sequence->id)
@@ -69,8 +69,9 @@ class DocumentSequenceService
     }
 
     /**
-     * Fila de la serie bloqueada. En el primer uso se crea con el máximo id + 1,
-     * el mismo código que daba el cálculo anterior (continuidad con los datos).
+     * Fila de la serie bloqueada. En el primer uso se crea con el máximo de su
+     * columna de inicio + 1 (el id, o `receipt_sequence` en los recibos): el mismo
+     * código que daba el cálculo anterior (continuidad con los datos).
      */
     private function lockedSequence(DocumentSeries $series): object
     {
@@ -84,7 +85,7 @@ class DocumentSequenceService
         if ($sequence === null) {
             DB::table('document_sequences')->insertOrIgnore([
                 'key' => $series->value,
-                'next_value' => (int) DB::table($series->table())->max('id') + 1,
+                'next_value' => (int) DB::table($series->table())->max($series->startColumn()) + 1,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
@@ -101,6 +102,8 @@ class DocumentSequenceService
         $message = $e->getMessage();
 
         // SQLite: "UNIQUE constraint failed: budgets.code"; MySQL: "... for key 'budgets_code_unique'".
-        return str_contains($message, "{$table}.code") || str_contains($message, "{$table}_code_unique");
+        return collect($series->uniqueColumns())->contains(
+            fn (string $column) => str_contains($message, "{$table}.{$column}") || str_contains($message, "{$table}_{$column}_unique")
+        );
     }
 }

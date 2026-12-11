@@ -250,7 +250,7 @@ Todos **COMPLETADOS** según el [criterio](#criterio). Historia en
 | Pendiente | Nada conocido |
 | Reglas | `reglas-de-negocio.md` 6.11 |
 | Depende de | Facturación |
-| Tests | `Payment` 11 |
+| Tests | `Payment` 14 |
 | Observaciones | Las retenciones de IVA y renta (M12, 6.33) cuentan como un pago: descuentan el saldo de la factura. Ver [aseguradoras](#aseguradoras-y-siniestros) |
 
 ## Postventa, reportes y avisos

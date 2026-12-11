@@ -2,7 +2,11 @@
 
 namespace Tests\Feature\Payments;
 
+use App\Enums\DocumentSeries;
+use App\Exceptions\AppException;
 use App\Models\Payment;
+use App\Services\DocumentSequenceService;
+use Illuminate\Support\Facades\DB;
 use Tests\Feature\Invoices\InvoiceTestCase;
 
 class PaymentTest extends InvoiceTestCase
@@ -200,6 +204,52 @@ class PaymentTest extends InvoiceTestCase
         $this->postJson("/api/payments/{$second['id']}/cancel", ['reason' => 'Transferencia rechazada'])->assertOk();
 
         $this->pay($invoice, 3000)->assertCreated()->assertJsonPath('data.receipt_number', 'REC-000003');
+    }
+
+    public function test_receipts_use_their_series_and_continue_after_the_existing_ones(): void
+    {
+        $invoice = $this->issuedInvoice('credit');
+        $first = $this->pay($invoice, 1000)->assertCreated()->assertJsonPath('data.receipt_number', 'REC-000001')->json('data');
+        $this->assertSame(2, (int) DB::table('document_sequences')->where('key', 'receipt')->value('next_value'));
+
+        // Datos anteriores a la serie: sigue el máximo receipt_sequence + 1, no el id del pago.
+        DB::table('payments')->where('id', $first['id'])->update(['receipt_sequence' => 41, 'receipt_number' => 'REC-000041']);
+        DB::table('document_sequences')->where('key', 'receipt')->delete();
+        $second = $this->pay($invoice, 1000)->assertCreated()->assertJsonPath('data.receipt_number', 'REC-000042')->json('data');
+        $this->assertSame(42, (int) Payment::findOrFail($second['id'])->receipt_sequence);
+
+        // Un número cargado sin pasar por la serie se salta.
+        DB::table('payments')->where('id', $first['id'])->update(['receipt_sequence' => 43, 'receipt_number' => 'REC-000043']);
+        $this->pay($invoice, 1000)->assertCreated()->assertJsonPath('data.receipt_number', 'REC-000044');
+    }
+
+    public function test_a_repeated_receipt_responds_409_instead_of_500(): void
+    {
+        $invoice = $this->issuedInvoice('credit');
+        $this->pay($invoice, 1000)->assertCreated()->assertJsonPath('data.receipt_number', 'REC-000001');
+        $row = collect((array) DB::table('payments')->first())->except('id')->all();
+
+        // Cualquiera de los dos índices únicos del recibo: el motor informa el primero que falla.
+        foreach ([['receipt_number' => 'REC-000001', 'receipt_sequence' => 900], ['receipt_number' => 'REC-000900', 'receipt_sequence' => 1]] as $repeated) {
+            try {
+                DB::transaction(fn () => app(DocumentSequenceService::class)->create(
+                    DocumentSeries::RECEIPT,
+                    fn () => DB::table('payments')->insert([...$row, ...$repeated])
+                ));
+                $this->fail('Debía rechazar el recibo repetido.');
+            } catch (AppException $e) {
+                $this->assertSame(409, $e->getStatus());
+                $this->assertSame('DOCUMENT_CODE_CONFLICT', $e->getErrorCode());
+            }
+        }
+    }
+
+    public function test_cash_payments_do_not_use_receipt_numbers(): void
+    {
+        $invoice = $this->issuedInvoice();
+
+        $this->pay($invoice, 1000)->assertCreated()->assertJsonPath('data.receipt_number', null);
+        $this->assertFalse(DB::table('document_sequences')->where('key', 'receipt')->exists());
     }
 
     public function test_cancelling_a_payment_restores_the_balance(): void

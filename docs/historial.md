@@ -1770,6 +1770,20 @@ quedaba facturada dos veces (una en la versión vieja y otra en la vigente).
 | Corrección autorizada | Qué hacer con una nota de un reparto sustituido mal cargada sigue pendiente (D-01b) |
 | Verificación manual | En el navegador (SQLite), con un reparto sustituido armado sobre la siembra: cajero y administrador reciben el 409 y el aviso con el mensaje, y la nota sigue «Registrada»; la nota de una factura sin reparto se anula como antes; el recepcionista ve la nota sin el botón «Anular». El botón sigue visible en la nota que no se puede anular: ocultarlo pediría un dato nuevo de la API y no entró en esta tarea |
 
+### 2.149 Recibos `REC-` con la serie de documentos (INT-03, 2026-12-11)
+
+Segunda tarea de la Fase 0 de la línea FCS (historial 2.147), autorizada por el usuario. Corrige R-3: el recibo de un pago
+a crédito se calculaba con `Payment::lockForUpdate()->max('receipt_sequence') + 1`, que bloquea la tabla de pagos y
+serializa todos los pagos a crédito, y una colisión del índice único respondía 500.
+
+| Tema | Decisión |
+|---|---|
+| Serie | `DocumentSeries::RECEIPT` (clave `receipt`, prefijo `REC-`), con `DocumentSequenceService` como los demás códigos internos: el contador de la serie se bloquea al final (factura → pago → serie), admite huecos y no reutiliza números. `receipt_sequence` se sigue guardando, derivado del número |
+| Continuidad | En el primer uso la serie arranca en el máximo `receipt_sequence` + 1, no en el máximo id del pago: los recibos del piloto siguen su numeración. Por eso la serie declara su columna de código (`receipt_number`) y su columna de inicio |
+| Conflicto | Un número repetido responde `409 DOCUMENT_CODE_CONFLICT`. El pago tiene dos índices únicos (`receipt_number` y `receipt_sequence`) y el motor informa el primero que falla: los dos se reconocen como choque del código |
+| Contrato | Sin cambios en rutas, permisos, formato del número ni respuestas exitosas; los pagos al contado no usan la serie. El frontend no cambia |
+| Concurrencia | La prueba contra MySQL con pagos simultáneos queda para INT-05, que extiende `tests/Manual/document_sequence_concurrency.php` |
+
 ---
 
 ## 3. Frontend
