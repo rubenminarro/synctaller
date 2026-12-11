@@ -496,7 +496,8 @@ diseño técnico listo, pero su implementación espera C-1 y C-2.
 
 | Fase | Tareas | Estado | Bloqueos |
 |---|---|---|---|
-| 0 | INT-01, INT-03, INT-04, INT-02 (mitigación), INT-05 | PENDIENTE | Ninguno |
+| 0 | INT-01 | COMPLETADO el 2026-12-11 (historial 2.148) | — |
+| 0 | INT-03, INT-04, INT-02 (mitigación), INT-05 | PENDIENTE | Ninguno |
 | 0 | SEG-01 | PENDIENTE | — |
 | 0 | SEG-02 | PENDIENTE | D-13 |
 | 0 | SEG-03 | PENDIENTE | — |

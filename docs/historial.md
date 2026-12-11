@@ -1755,6 +1755,21 @@ su plan de detalle.
 | Otras decisiones aprobadas | D-01, D-03, D-04 (30 días y 80 %), D-05, D-06, D-11 y D-12, con su detalle en el plan, §6.1 |
 | Pendiente | Del usuario: D-01b, D-06b, D-07a a D-07d, D-13 (contenido), D-15, D-16. Contables: C-1 a C-4. Normativas: N-1 a N-4 |
 
+### 2.148 Nota de crédito de un reparto sustituido (INT-01, 2026-12-11)
+
+Primera tarea de la Fase 0 de la línea FCS (historial 2.147), autorizada por el usuario con el `error_code` propuesto en
+el plan. Corrige R-1: `CreditNoteService::cancel` solo miraba el estado de la nota, así que se podía anular la nota de
+crédito de una factura cuyo reparto ya estaba sustituido; la versión vieja volvía a tener facturado neto y la porción
+quedaba facturada dos veces (una en la versión vieja y otra en la vigente).
+
+| Tema | Decisión |
+|---|---|
+| Regla | Si el reparto de la factura está `superseded`, la anulación responde `409 CREDIT_NOTE_ALLOCATION_SUPERSEDED` y la nota sigue vigente. Las facturas sin reparto y las de un reparto confirmado se anulan como antes |
+| Bloqueo | Factura → nota de crédito → reparto (`lockForUpdate`), el mismo orden que la emisión (factura → reparto). Así una anulación y la confirmación de otra versión no pasan las dos con datos viejos |
+| Contrato | Sin cambios en rutas, permisos ni respuestas exitosas; un `error_code` nuevo. El frontend no cambia: el diálogo de anulación muestra el `message` de la API |
+| Corrección autorizada | Qué hacer con una nota de un reparto sustituido mal cargada sigue pendiente (D-01b) |
+| Verificación manual | En el navegador (SQLite), con un reparto sustituido armado sobre la siembra: cajero y administrador reciben el 409 y el aviso con el mensaje, y la nota sigue «Registrada»; la nota de una factura sin reparto se anula como antes; el recepcionista ve la nota sin el botón «Anular». El botón sigue visible en la nota que no se puede anular: ocultarlo pediría un dato nuevo de la API y no entró en esta tarea |
+
 ---
 
 ## 3. Frontend

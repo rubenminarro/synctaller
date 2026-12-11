@@ -12,7 +12,8 @@ Fases A a D están completas.
 Ninguna entrega empieza sin autorización del usuario, y cada una con su plan aprobado antes de implementar.
 
 Próxima línea: **FCS (Facturación, Cobros y Siniestros)**, con el plan aprobado el 2026-12-11 (historial 2.147). Su
-primera entrega es la Fase 0 (integridad y seguridad), que espera la autorización del usuario para empezar. Lo
+primera entrega es la Fase 0 (integridad y seguridad), en curso: INT-01 completada el 2026-12-11 (historial 2.148); la
+siguiente, por el orden del plan, es INT-03, que espera la autorización del usuario. Lo
 pendiente sin fase está en "Pendiente sin fase".
 
 ## Fases
@@ -69,7 +70,7 @@ Plan aprobado el 2026-12-11 (historial 2.147). Tareas, dependencias, criterios d
 
 | Fase | Contenido | Estado |
 |---|---|---|
-| 0 | Integridad y seguridad: INT-01 a INT-05, SEG-01 a SEG-04 | PENDIENTE: espera autorización. SEG-02 depende de la matriz (D-13) y SEG-04 de D-15 |
+| 0 | Integridad y seguridad: INT-01 a INT-05, SEG-01 a SEG-04 | EN CURSO: INT-01 COMPLETADO el 2026-12-11 (historial 2.148); el resto PENDIENTE. SEG-02 depende de la matriz (D-13) y SEG-04 de D-15 |
 | 1 | Consolidación de facturación: FAC-01 a FAC-07 | PENDIENTE. FAC-01 espera N-2 y D-06b |
 | 2A | Caja, estado de cuenta y cobranza: COB-01 a COB-06 | PENDIENTE |
 | 2B | Saldos del cliente y anticipos: COB-07 a COB-09 | PENDIENTE: espera la validación contable C-1 y C-2 |
@@ -138,6 +139,7 @@ Resultado de cada corrida de los tests: la local de cada entrega y la de la CI s
 
 | Fecha | Backend | Frontend | Notas |
 |---|---|---|---|
+| 2026-12-11 | Tests puntuales en verde (13 corridas, 570 aserciones): `AllocationInvoiceTest` (1 nuevo, comprobado quitando la corrección) y `CreditNoteTest`; Pint sin pendientes | Sin corrida: el cambio no tocó el frontend | INT-01, nota de crédito de un reparto sustituido (historial 2.148). Corrida local en la rama `fix/int-01-nota-credito-reparto-sustituido`, sin la suite completa. Revisión en navegador (SQLite) con cajero, administrador y recepcionista |
 | 2026-12-11 | Sin corrida: el cambio no tocó el backend (la CI lo omite por rutas) | Vitest en verde (74), ESLint y build | `cross-spawn` 7.1.1 y `minimatch` 11.0.10 (historial 2.146). Corrida de la CI sobre `main` (`1c66eed`), no local |
 | 2026-12-11 | Sin corrida: el cambio no tocó el backend | Vitest completo en verde (74, 24 archivos), ESLint y build; `npm audit` sin vulnerabilidades | `cross-spawn` 7.1.1 y `minimatch` 11.0.10 (historial 2.146). Corrida local en la rama `fix/audit-cross-spawn-minimatch`. Sin revisión en navegador: solo herramientas de lint |
 | 2026-12-11 | Sin corrida: el cambio no tocó el backend (la CI lo omite por rutas) | Vitest en verde (74), ESLint y build | jsdom 31.0.1, ESLint 10.16.0 y `typescript-eslint` 8.74.0 (historial 2.145). Corrida de la CI sobre `main` (`6a6e0a5`), no local |
