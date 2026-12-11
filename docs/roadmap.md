@@ -111,7 +111,7 @@ alta (deuda #28, 2.110).
 | Tema | Estado |
 |---|---|
 | Notificaciones por WhatsApp | PENDIENTE, sin diseño |
-| Avisos de `npm audit` del frontend | PENDIENTE desde el 2026-12-14: subir `cross-spawn` a 7.1.1 (aviso crítico, solo Windows, por ESLint) y `minimatch` a 11.0.10 (aviso bajo), en `overrides`, cuando cumplen las dos semanas (historial 2.145) |
+| Avisos de `npm audit` del frontend | COMPLETADO el 2026-12-11: `cross-spawn` 7.1.1 y `minimatch` 11.0.10 en `overrides`, adelantado como excepción a la regla de las dos semanas (historial 2.146); `npm audit` sin vulnerabilidades |
 | Validaciones externas | Ninguna abierta. La parte legal de V14 (datos personales durante la suspensión) la respondió un asesor legal el 2026-12-11 (historial 2.142): solo documentación, con dos procedimientos nuevos en el runbook de [producción](produccion.md#runbook-procedimientos-operativos). Las confirmaciones opcionales C1–C4 de la contadora llegaron el 2026-12-11 y mantienen las decisiones (historial 2.143): el [cuestionario](https://claude.ai/artifact/2APciv4PaFoKoPsDfAtJv1) quedó respondido entero. V3, V5 y V13, cerradas el 2026-12-07 (historial 2.139). V10 (dígito verificador del RUC), completada el 2026-12-07 (2.140) y en el servidor desde el 2026-12-07 (2.141). Detalle en el §10 de la [especificación](especificacion-aseguradoras.html) |
 | Deuda técnica | [`deuda-tecnica.md`](deuda-tecnica.md) |
 
@@ -121,6 +121,7 @@ Resultado de cada corrida de los tests: la local de cada entrega y la de la CI s
 
 | Fecha | Backend | Frontend | Notas |
 |---|---|---|---|
+| 2026-12-11 | Sin corrida: el cambio no tocó el backend | Vitest completo en verde (74, 24 archivos), ESLint y build; `npm audit` sin vulnerabilidades | `cross-spawn` 7.1.1 y `minimatch` 11.0.10 (historial 2.146). Corrida local en la rama `fix/audit-cross-spawn-minimatch`. Sin revisión en navegador: solo herramientas de lint |
 | 2026-12-11 | Sin corrida: el cambio no tocó el backend (la CI lo omite por rutas) | Vitest en verde (74), ESLint y build | jsdom 31.0.1, ESLint 10.16.0 y `typescript-eslint` 8.74.0 (historial 2.145). Corrida de la CI sobre `main` (`6a6e0a5`), no local |
 | 2026-12-11 | Sin corrida: el cambio no tocó el backend (la CI lo omite por rutas) | Vitest en verde (74), ESLint y build | jsdom 30.1.3 (historial 2.144). Corrida de la CI sobre `main` (`d4ad21a`), no local |
 | 2026-12-11 | Sin corrida: el cambio no tocó el backend | Vitest completo (74, 24 archivos): una falla en la primera corrida (`ClientFormModal.test.tsx`, probable timeout en frío) y cinco corridas en verde; ESLint y build | jsdom 31.0.1, ESLint 10.16.0 y `typescript-eslint` 8.74.0 (historial 2.145). Corrida local en la rama `fix/audit-jsdom-31`. Sin revisión en navegador: solo herramientas de tests y lint |
