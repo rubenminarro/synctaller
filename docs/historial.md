@@ -1850,6 +1850,21 @@ ocultaba "Anular" sin él: el cambio está en los roles.
 | Tests | Por endpoint, sobre documentos reales (la ruta resuelve el modelo antes del permiso): el cajero registra y recibe 403 al anular factura, pago, nota de crédito, retención y pago a proveedor; el depósito, al anular una compra; el administrador anula. `WorkshopRolesTest`: ningún rol del taller recibe una anulación, y la migración quita solo esas, respeta un permiso agregado por el taller, se revierte y se repite sin error. `WorkshopRolesTest` también sobre MySQL 8.4.3 local, en bases temporales |
 | Navegador | Revisión (SQLite): el cajero ve la factura emitida sin "Anular" y el depósito, la compra recibida sin "Anular"; el administrador ve "Anular" en las dos |
 
+### 2.154 Trazabilidad uniforme de las anulaciones (SEG-03, 2026-12-14)
+
+Séptima tarea de la Fase 0 de la línea FCS (historial 2.147), autorizada por el usuario con las opciones 1a, 2b, 3a y 4a.
+
+| Tema | Decisión |
+|---|---|
+| Inventario | Factura, nota de crédito, retención, pago, pago a proveedor, compra, entrega, recepción y siniestro ya guardaban quién, cuándo y el motivo obligatorio (3 a 1000 caracteres) y lo mostraban en el detalle. Pagos a proveedores y entregas, que el plan pedía verificar, cumplían |
+| Alcance (1a) | Decisión del usuario: solo esos documentos y el reparto. La cancelación de presupuesto, OT, ítem y repuesto en OT no pide motivo ni guarda traza propia: queda como deuda técnica #31, porque pedirlo cambiaría el contrato (hoy se llaman sin cuerpo) |
+| Reparto (2b) | Decisión del usuario: el borrador se sigue borrando. La auditoría registra quién y cuándo, y el borrador no tuvo efecto fiscal ni de dinero. Excepción documentada en la regla |
+| Motivo tipificado (3a) | Decisión del usuario, con el catálogo propuesto: `CancellationReasonCode` (`data_entry_error`, `duplicate`, `client_request`, `wrong_data`, `other`), uno solo para todos. Migración de taller `000079`: `cancellation_reason_code` opcional en las 9 tablas; las anulaciones anteriores quedan sin código. La API acepta `reason_code` (opcional; otro valor → `422`) y devuelve `cancellation_reason_code` como `{ value, label }` o `null`. El siniestro cancelado con su recepción hereda el código. En los documentos inmutables el código entra en los campos que se pueden cambiar al anular |
+| Frontend | `ConfirmDialog` con `reason.withCode` agrega "Tipo de motivo" (opcional, "Sin tipificar") en los 9 diálogos de anular; el detalle muestra «Tipo · texto» (`cancellationReasonText`, `src/lib/cancellation.ts`) |
+| Patrón (4a) | Regla en `backend/CLAUDE.md` y en reglas de negocio 6.20. `CancellationTraceTest` recorre las tablas del taller: toda tabla con alguna columna de la traza debe tenerlas todas y estar en su lista, así una entidad nueva no puede quedar a medias. En MySQL lista solo el esquema del taller (`getTables()` sin esquema trae todas las bases del servidor: así falló la primera corrida local) |
+| Contrato | Solo se agregan un campo opcional en el cuerpo y una clave en la respuesta; sin cambios en rutas, permisos, `error_code` ni códigos HTTP |
+| Verificación | Tests de anulación de los 9 módulos con y sin código, más un código inválido; quitar el guardado del código o una tabla de la migración hace fallar un test. Vitest del diálogo. Navegador (SQLite): el administrador anula una factura con "Duplicado" y el detalle muestra «Duplicado · …»; la recepcionista cancela una recepción sin tipo y se ve solo el texto |
+
 ---
 
 ## 3. Frontend

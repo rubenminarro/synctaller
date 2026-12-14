@@ -20,6 +20,7 @@ import { PaymentDetailModal } from '@/features/payments/PaymentDetailModal'
 import { PaymentFormModal } from '@/features/payments/PaymentFormModal'
 import { formatDate, formatDateTime, formatGuarani, formatQuantity } from '@/lib/format'
 import { useApiMutation } from '@/lib/useApiMutation'
+import { cancellationReasonText, type CancellationInput } from '@/lib/cancellation'
 
 export function InvoiceDetailPage() {
   const { id } = useParams()
@@ -59,7 +60,7 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
   const draft = status === 'draft'
   const issued = status === 'issued'
 
-  const cancel = useApiMutation((reason: string) => invoicesApi.cancel(invoice.id, reason), {
+  const cancel = useApiMutation((input: CancellationInput) => invoicesApi.cancel(invoice.id, input), {
     // La OT queda sin factura vigente: se puede volver a facturar.
     invalidate: [['invoices'], ['work-orders']],
     successMessage: 'Factura anulada.',
@@ -187,10 +188,10 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
         }
         confirmLabel="Anular factura"
         variant="danger"
-        reason={{ label: 'Motivo de la anulación' }}
+        reason={{ label: 'Motivo de la anulación', withCode: true }}
         isLoading={cancel.isPending}
         error={cancel.error}
-        onConfirm={(reason) => cancel.mutate(reason ?? '')}
+        onConfirm={(reason, reasonCode) => cancel.mutate({ reason: reason ?? '', reason_code: reasonCode ?? null })}
         onClose={() => setDialog(null)}
       />
       {dialog === 'delete' && (
@@ -282,7 +283,7 @@ function InvoiceDataCard({ invoice }: { invoice: Invoice }) {
             <>
               <dt className="col-12 text-red">Anulada el {formatDateTime(invoice.cancelled_at)}</dt>
               <dd className="col-12 mb-0" style={{ whiteSpace: 'pre-line' }}>
-                {invoice.cancellation_reason}
+                {cancellationReasonText(invoice.cancellation_reason, invoice.cancellation_reason_code)}
               </dd>
             </>
           )}

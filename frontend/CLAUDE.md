@@ -158,7 +158,9 @@ Base: `/api`. Todas las respuestas son JSON (el backend fuerza `Accept: applicat
   (10% / 5% / exento). Rotular en cada pantalla si el importe incluye IVA.
 * **Cantidades de inventario:** hasta 3 decimales; repuestos `unit|set|kit` solo enteros.
 * **Documentos emitidos son inmutables** (factura emitida, pago, entrega, movimiento de inventario, compra recibida,
-  pago a proveedor): la UI no ofrece "editar", solo "anular" (con motivo) cuando corresponde.
+  pago a proveedor): la UI no ofrece "editar", solo "anular" (con motivo) cuando corresponde. El diálogo de anular es
+  `ConfirmDialog` con `reason={{ …, withCode: true }}`: motivo obligatorio y tipo de motivo opcional (SEG-03); el
+  detalle lo muestra con `cancellationReasonText` (`src/lib/cancellation.ts`).
 * **Estados** llegan como valores en inglés (`draft`, `in_progress`, …): traducirlos en un único mapa por enum.
 * **Nombre del cliente:** un cliente es persona (nombre y apellido) o empresa (razón social; `first_name` y `last_name`
   en `null`). Mostrar siempre `display_name` (o `full_name` en los recursos anidados, que el backend arma igual);

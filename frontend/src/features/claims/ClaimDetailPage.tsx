@@ -14,6 +14,7 @@ import { ClaimFormModal } from '@/features/claims/ClaimFormModal'
 import { isReceptionOpen } from '@/features/receptions/api'
 import { formatDate, formatDateTime, formatMoney } from '@/lib/format'
 import { useApiMutation } from '@/lib/useApiMutation'
+import { cancellationReasonText, type CancellationInput } from '@/lib/cancellation'
 
 export function ClaimDetailPage() {
   const { id } = useParams()
@@ -55,7 +56,7 @@ function ClaimDetail({ claim }: { claim: Claim }) {
   // Solo un siniestro abierto de una recepción abierta se edita o cancela (CLAIM_NOT_EDITABLE, RECEPTION_CLOSED).
   const editable = claim.status.value === 'open' && (!reception || isReceptionOpen(reception.status.value))
 
-  const cancel = useApiMutation((reason: string) => claimsApi.cancel(claim.id, reason), {
+  const cancel = useApiMutation((input: CancellationInput) => claimsApi.cancel(claim.id, input), {
     invalidate: [['claims'], ['receptions'], ['budgets']],
     successMessage: 'Siniestro cancelado. Las líneas a cargo de la aseguradora de los presupuestos en borrador volvieron al dueño.',
     onSuccess: () => setCancelling(false),
@@ -127,7 +128,7 @@ function ClaimDetail({ claim }: { claim: Claim }) {
                 {claim.status.value === 'cancelled' && (
                   <div className="alert alert-secondary mt-3 mb-0">
                     Cancelado {formatDateTime(claim.cancelled_at)}
-                    {claim.cancelled_by && ` por ${claim.cancelled_by.name}`}: {claim.cancellation_reason}
+                    {claim.cancelled_by && ` por ${claim.cancelled_by.name}`}: {cancellationReasonText(claim.cancellation_reason, claim.cancellation_reason_code)}
                   </div>
                 )}
               </div>
@@ -223,10 +224,10 @@ function ClaimDetail({ claim }: { claim: Claim }) {
         }
         confirmLabel="Cancelar siniestro"
         variant="warning"
-        reason={{ label: 'Motivo', field: 'reason' }}
+        reason={{ label: 'Motivo', field: 'reason', withCode: true }}
         isLoading={cancel.isPending}
         error={cancel.error}
-        onConfirm={(reason) => cancel.mutate(reason ?? '')}
+        onConfirm={(reason, reasonCode) => cancel.mutate({ reason: reason ?? '', reason_code: reasonCode ?? null })}
         onClose={() => setCancelling(false)}
       />
     </>

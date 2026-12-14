@@ -3,6 +3,7 @@ import type { ReceptionStatus } from '@/features/receptions/api'
 import { nullIfEmpty } from '@/lib/forms'
 import { deleteData, downloadFile, getData, getPage, isApiError, patchData, postData } from '@/services/api'
 import type { ListParams } from '@/types/api'
+import { type CancellationInput, type CancellationReasonCodeValue } from '@/lib/cancellation'
 
 export type ClaimStatus = 'open' | 'closed' | 'cancelled'
 export type ClaimType = 'own' | 'third_party'
@@ -69,6 +70,7 @@ export interface Claim {
   cancelled_at: string | null
   cancelled_by?: { id: number; name: string } | null
   cancellation_reason: string | null
+  cancellation_reason_code: CancellationReasonCodeValue | null
   created_by?: { id: number; name: string } | null
   created_at: string
   updated_at: string
@@ -262,7 +264,7 @@ export const claimsApi = {
   },
   create: (body: ReturnType<typeof newClaimInput>) => postData<Claim>('/claims', body),
   update: (id: number, body: ReturnType<typeof claimUpdateInput>) => patchData<Claim>(`/claims/${id}`, body),
-  cancel: (id: number, reason: string) => postData<Claim>(`/claims/${id}/cancel`, { reason }),
+  cancel: (id: number, input: CancellationInput) => postData<Claim>(`/claims/${id}/cancel`, input),
   documents: (id: number) => getData<ClaimDocument[]>(`/claims/${id}/documents`),
   upload: (id: number, file: File, type: ClaimDocumentType, notes: string) =>
     postData<ClaimDocument>(`/claims/${id}/documents`, claimDocumentFormData(file, type, notes)),

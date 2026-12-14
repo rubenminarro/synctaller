@@ -111,7 +111,7 @@ class VehicleDeliveryController extends Controller implements HasMiddleware
 
     public function cancel(CancelVehicleDeliveryRequest $request, VehicleDelivery $delivery)
     {
-        $delivery = $this->deliveryService->cancel($delivery, $request->validated('reason'), $request->user());
+        $delivery = $this->deliveryService->cancel($delivery, $request->validated('reason'), $request->user(), $request->reasonCode());
 
         return $this->successResponse(
             'Entrega anulada correctamente.',

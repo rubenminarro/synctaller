@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\CancellationReasonCode;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Exceptions\PaymentException;
@@ -20,7 +21,7 @@ class Payment extends Model
     /**
      * Campos que pueden cambiar una vez registrado (solo la anulación).
      */
-    private const CANCELLATION_FIELDS = ['status', 'cancelled_at', 'cancelled_by', 'cancellation_reason', 'updated_at'];
+    private const CANCELLATION_FIELDS = ['status', 'cancelled_at', 'cancelled_by', 'cancellation_reason', 'cancellation_reason_code', 'updated_at'];
 
     protected $fillable = [
         'invoice_id',
@@ -39,6 +40,7 @@ class Payment extends Model
         'cancelled_at',
         'cancelled_by',
         'cancellation_reason',
+        'cancellation_reason_code',
     ];
 
     protected function casts(): array
@@ -51,6 +53,7 @@ class Payment extends Model
             'amount_received' => 'decimal:2',
             'change_amount' => 'decimal:2',
             'cancelled_at' => 'datetime',
+            'cancellation_reason_code' => CancellationReasonCode::class,
         ];
     }
 

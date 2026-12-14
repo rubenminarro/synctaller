@@ -45,6 +45,11 @@ Si una regla contradice al código, **el código manda**: registrar la discrepan
 * Documentos emitidos (cierre económico, factura emitida, pago, entrega, movimiento de inventario, compra recibida,
   pago a proveedor) son
   **inmutables a nivel de modelo**: solo se anulan o se corrigen con otro registro.
+* **Patrón de anulación (SEG-03, historial 2.154):** toda entidad que se anula guarda `cancelled_at`, `cancelled_by`,
+  `cancellation_reason` (obligatorio, 3 a 1000 caracteres) y `cancellation_reason_code` (opcional, enum
+  `CancellationReasonCode`). Usa `CancelInvoiceRequest` (`reason`, `reason_code`, `reasonCode()`), un permiso
+  `<recurso>.cancel` aparte del de registro (por defecto del administrador, SEG-02) y su Resource devuelve las cuatro
+  claves (`CancellationReasonCode::present()`). Una tabla nueva se agrega a `CancellationTraceTest`, que lo exige.
 * Rutas anidadas con `scopeBindings()` (grupo global en `routes/api.php`); si el parámetro hijo **no** es una relación
   del padre, usar `->withoutScopedBindings()` en esa ruta.
 * Actualizaciones parciales con `PATCH`.

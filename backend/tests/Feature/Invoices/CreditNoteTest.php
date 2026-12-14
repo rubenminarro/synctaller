@@ -130,10 +130,13 @@ class CreditNoteTest extends InvoiceTestCase
 
         $url = "/api/invoices/{$invoice['id']}/credit-notes/{$note['id']}/cancel";
         $this->postJson($url, [])->assertStatus(422)->assertJsonValidationErrors('reason');
-        $this->postJson($url, ['reason' => 'Se cargó en la factura equivocada.'])
+        $this->postJson($url, ['reason' => 'Se cargó en la factura equivocada.', 'reason_code' => 'typo'])
+            ->assertStatus(422)->assertJsonValidationErrors('reason_code');
+        $this->postJson($url, ['reason' => 'Se cargó en la factura equivocada.', 'reason_code' => 'wrong_data'])
             ->assertOk()
             ->assertJsonPath('data.status.value', 'cancelled')
-            ->assertJsonPath('data.cancellation_reason', 'Se cargó en la factura equivocada.');
+            ->assertJsonPath('data.cancellation_reason', 'Se cargó en la factura equivocada.')
+            ->assertJsonPath('data.cancellation_reason_code', ['value' => 'wrong_data', 'label' => 'Datos o monto equivocados']);
         $this->postJson($url, ['reason' => 'Otra vez.'])->assertStatus(422)->assertJsonPath('error_code', 'CREDIT_NOTE_NOT_CANCELLABLE');
 
         // Anulada no cuenta: el saldo vuelve y la factura se puede anular; el número se libera.

@@ -9,6 +9,7 @@ import { CREDIT_NOTE_STATUS, creditableByItem, creditNoteInput, creditNotesApi, 
 import { formatDate, formatDateTime, formatGuarani, todayInput } from '@/lib/format'
 import { useApiMutation } from '@/lib/useApiMutation'
 import { validationErrors } from '@/services/api'
+import { cancellationReasonText, type CancellationInput } from '@/lib/cancellation'
 
 /**
  * Notas de crédito emitidas fuera del sistema (talonario u otro sistema) y registradas sobre la factura (P10). Se
@@ -21,7 +22,7 @@ export function CreditNotesCard({ invoice }: { invoice: Invoice }) {
   const notes = invoice.credit_notes ?? []
   const canRegister = invoice.status.value === 'issued' && Number(invoice.payment_summary.balance) > 0 && can('invoice-credit-notes.store')
 
-  const cancel = useApiMutation((reason: string) => creditNotesApi.cancel(invoice.id, cancelling?.id ?? 0, reason), {
+  const cancel = useApiMutation((input: CancellationInput) => creditNotesApi.cancel(invoice.id, cancelling?.id ?? 0, input), {
     invalidate: [['invoices'], ['work-orders']],
     successMessage: 'Nota de crédito anulada.',
     onSuccess: () => setCancelling(null),
@@ -77,7 +78,7 @@ export function CreditNotesCard({ invoice }: { invoice: Invoice }) {
               {note.status.value === 'cancelled' && (
                 <div className="small text-red">
                   Anulada {formatDateTime(note.cancelled_at)}
-                  {note.cancelled_by && ` por ${note.cancelled_by.name}`}: {note.cancellation_reason}
+                  {note.cancelled_by && ` por ${note.cancelled_by.name}`}: {cancellationReasonText(note.cancellation_reason, note.cancellation_reason_code)}
                 </div>
               )}
             </div>
@@ -97,10 +98,10 @@ export function CreditNotesCard({ invoice }: { invoice: Invoice }) {
         }
         confirmLabel="Anular"
         variant="danger"
-        reason={{ label: 'Motivo de la anulación' }}
+        reason={{ label: 'Motivo de la anulación', withCode: true }}
         isLoading={cancel.isPending}
         error={cancel.error}
-        onConfirm={(reason) => cancel.mutate(reason ?? '')}
+        onConfirm={(reason, reasonCode) => cancel.mutate({ reason: reason ?? '', reason_code: reasonCode ?? null })}
         onClose={() => setCancelling(null)}
       />
     </div>

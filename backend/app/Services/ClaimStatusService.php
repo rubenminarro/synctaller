@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\CancellationReasonCode;
 use App\Enums\ClaimStatus;
 use App\Models\Claim;
 use App\Models\Reception;
@@ -28,13 +29,14 @@ class ClaimStatusService
         }
     }
 
-    public function receptionCancelled(Reception $reception, string $reason, int $userId): void
+    public function receptionCancelled(Reception $reception, string $reason, int $userId, ?CancellationReasonCode $reasonCode = null): void
     {
         $this->currentClaim($reception)?->update([
             'status' => ClaimStatus::CANCELLED,
             'cancelled_at' => now(),
             'cancelled_by' => $userId,
             'cancellation_reason' => "Recepción cancelada: {$reason}",
+            'cancellation_reason_code' => $reasonCode,
         ]);
     }
 

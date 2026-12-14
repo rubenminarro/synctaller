@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\CancellationReasonCode;
 use App\Enums\ClaimStatus;
 use App\Enums\ClaimType;
 use App\Enums\DeductibleBillingMode;
@@ -46,6 +47,7 @@ class Claim extends Model
         'cancelled_at',
         'cancelled_by',
         'cancellation_reason',
+        'cancellation_reason_code',
         'created_by',
     ];
 
@@ -66,6 +68,7 @@ class Claim extends Model
             'deductible_includes_tax' => 'boolean',
             'closed_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'cancellation_reason_code' => CancellationReasonCode::class,
         ];
     }
 

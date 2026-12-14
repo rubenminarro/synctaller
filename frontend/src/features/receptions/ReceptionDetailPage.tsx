@@ -21,6 +21,7 @@ import { ReceptionFormModal } from '@/features/receptions/ReceptionFormModal'
 import { ReceptionWorkOrders } from '@/features/work-orders/ReceptionWorkOrders'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { useApiMutation } from '@/lib/useApiMutation'
+import { cancellationReasonText, type CancellationInput } from '@/lib/cancellation'
 
 export function ReceptionDetailPage() {
   const { id } = useParams()
@@ -58,7 +59,7 @@ function ReceptionDetail({ reception }: { reception: Reception }) {
   const open = isReceptionOpen(reception.status.value)
   const pending = reception.status.value === 'pending'
 
-  const cancel = useApiMutation((reason: string) => receptionsApi.cancel(reception.id, reason), {
+  const cancel = useApiMutation((input: CancellationInput) => receptionsApi.cancel(reception.id, input), {
     invalidate: [['receptions']],
     successMessage: 'Recepción cancelada.',
     onSuccess: () => setCancelling(false),
@@ -151,10 +152,10 @@ function ReceptionDetail({ reception }: { reception: Reception }) {
         }
         confirmLabel="Cancelar recepción"
         variant="warning"
-        reason={{ label: 'Motivo de la cancelación' }}
+        reason={{ label: 'Motivo de la cancelación', withCode: true }}
         isLoading={cancel.isPending}
         error={cancel.error}
-        onConfirm={(reason) => cancel.mutate(reason ?? '')}
+        onConfirm={(reason, reasonCode) => cancel.mutate({ reason: reason ?? '', reason_code: reasonCode ?? null })}
         onClose={() => setCancelling(false)}
       />
       {deleting && (
@@ -242,7 +243,7 @@ function ReceptionDataCard({ reception }: { reception: Reception }) {
             <>
               <dt className="col-12 text-red">Cancelada el {formatDateTime(reception.cancelled_at)}</dt>
               <dd className="col-12 mb-0" style={{ whiteSpace: 'pre-line' }}>
-                {reception.cancellation_reason}
+                {cancellationReasonText(reception.cancellation_reason, reception.cancellation_reason_code)}
               </dd>
             </>
           )}

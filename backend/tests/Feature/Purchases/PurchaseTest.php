@@ -248,10 +248,11 @@ class PurchaseTest extends InventoryTestCase
 
         $this->purchase($part['id'], 2, 100)->assertOk();
 
-        $this->postJson($cancel, ['reason' => 'Factura duplicada'])
+        $this->postJson($cancel, ['reason' => 'Factura duplicada', 'reason_code' => 'duplicate'])
             ->assertOk()
             ->assertJsonPath('data.status.value', 'cancelled')
-            ->assertJsonPath('data.cancellation_reason', 'Factura duplicada');
+            ->assertJsonPath('data.cancellation_reason', 'Factura duplicada')
+            ->assertJsonPath('data.cancellation_reason_code.value', 'duplicate');
 
         $this->assertSame('0.000', $this->stockOf($part['id'])->quantity_on_hand);
 

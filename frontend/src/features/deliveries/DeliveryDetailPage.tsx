@@ -13,6 +13,7 @@ import { DELIVERY_STATUS, deliveriesApi, type Delivery } from '@/features/delive
 import { FUEL_LEVELS } from '@/features/receptions/api'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { useApiMutation } from '@/lib/useApiMutation'
+import { cancellationReasonText, type CancellationInput } from '@/lib/cancellation'
 
 export function DeliveryDetailPage() {
   const { id } = useParams()
@@ -48,7 +49,7 @@ function DeliveryDetail({ delivery }: { delivery: Delivery }) {
   const [cancelling, setCancelling] = useState(false)
   const reception = delivery.reception
 
-  const cancel = useApiMutation((reason: string) => deliveriesApi.cancel(delivery.id, reason), {
+  const cancel = useApiMutation((input: CancellationInput) => deliveriesApi.cancel(delivery.id, input), {
     invalidate: [['vehicle-deliveries'], ['receptions']],
     successMessage: 'Entrega anulada.',
     onSuccess: () => setCancelling(false),
@@ -131,7 +132,7 @@ function DeliveryDetail({ delivery }: { delivery: Delivery }) {
                     <>
                       <dt className="col-12 text-red">Anulada el {formatDateTime(delivery.cancelled_at)}</dt>
                       <dd className="col-12 mb-0" style={{ whiteSpace: 'pre-line' }}>
-                        {delivery.cancellation_reason}
+                        {cancellationReasonText(delivery.cancellation_reason, delivery.cancellation_reason_code)}
                       </dd>
                     </>
                   )}
@@ -167,10 +168,10 @@ function DeliveryDetail({ delivery }: { delivery: Delivery }) {
         }
         confirmLabel="Anular entrega"
         variant="danger"
-        reason={{ label: 'Motivo de la anulación' }}
+        reason={{ label: 'Motivo de la anulación', withCode: true }}
         isLoading={cancel.isPending}
         error={cancel.error}
-        onConfirm={(reason) => cancel.mutate(reason ?? '')}
+        onConfirm={(reason, reasonCode) => cancel.mutate({ reason: reason ?? '', reason_code: reasonCode ?? null })}
         onClose={() => setCancelling(false)}
       />
     </>

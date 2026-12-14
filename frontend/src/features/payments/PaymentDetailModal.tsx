@@ -12,6 +12,7 @@ import { INVOICE_PAYMENT_STATUS } from '@/features/invoices/api'
 import { PAYMENT_STATUS, paymentsApi, type Payment } from '@/features/payments/api'
 import { formatDate, formatDateTime, formatGuarani } from '@/lib/format'
 import { useApiMutation } from '@/lib/useApiMutation'
+import { cancellationReasonText, type CancellationInput } from '@/lib/cancellation'
 
 /** Detalle de un pago (`payments.show`): recibo si la factura es a crédito y anulación con motivo. */
 export function PaymentDetailModal({ paymentId, onClose }: { paymentId: number; onClose: () => void }) {
@@ -20,7 +21,7 @@ export function PaymentDetailModal({ paymentId, onClose }: { paymentId: number; 
   const query = useQuery({ queryKey: ['payments', 'detail', paymentId], queryFn: () => paymentsApi.show(paymentId) })
   const payment = query.data
 
-  const cancel = useApiMutation((reason: string) => paymentsApi.cancel(paymentId, reason), {
+  const cancel = useApiMutation((input: CancellationInput) => paymentsApi.cancel(paymentId, input), {
     invalidate: [['payments'], ['invoices']],
     successMessage: 'Pago anulado.',
     onSuccess: () => setCancelling(false),
@@ -39,10 +40,10 @@ export function PaymentDetailModal({ paymentId, onClose }: { paymentId: number; 
         }
         confirmLabel="Anular pago"
         variant="danger"
-        reason={{ label: 'Motivo de la anulación' }}
+        reason={{ label: 'Motivo de la anulación', withCode: true }}
         isLoading={cancel.isPending}
         error={cancel.error}
-        onConfirm={(reason) => cancel.mutate(reason ?? '')}
+        onConfirm={(reason, reasonCode) => cancel.mutate({ reason: reason ?? '', reason_code: reasonCode ?? null })}
         onClose={() => setCancelling(false)}
       />
     )
@@ -142,7 +143,7 @@ function PaymentData({ payment }: { payment: Payment }) {
         <>
           <dt className="col-12 text-red">Anulado el {formatDateTime(payment.cancelled_at ?? null)}</dt>
           <dd className="col-12 mb-0" style={{ whiteSpace: 'pre-line' }}>
-            {payment.cancellation_reason}
+            {cancellationReasonText(payment.cancellation_reason, payment.cancellation_reason_code)}
           </dd>
         </>
       )}

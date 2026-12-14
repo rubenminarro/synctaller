@@ -3,6 +3,7 @@ import type { CheckListType } from '@/features/checklists/api'
 import type { VehicleColor } from '@/features/vehicles/api'
 import { deleteData, getData, getPage, patchData, postData } from '@/services/api'
 import type { ListParams } from '@/types/api'
+import { type CancellationInput, type CancellationReasonCodeValue } from '@/lib/cancellation'
 
 export type ReceptionStatus = 'pending' | 'in_progress' | 'repair' | 'completed' | 'delivered' | 'cancelled'
 export type FuelLevel = 'empty' | 'quarter' | 'half' | 'three_quarters' | 'full'
@@ -49,6 +50,7 @@ export interface Reception extends ReceptionSummary {
   cancelled_at: string | null
   cancelled_by: number | null
   cancellation_reason: string | null
+  cancellation_reason_code: CancellationReasonCodeValue | null
   created_by: { id: number; name: string } | null
   service_categories: { id: number; name: string }[]
   /** Para `reception-check-lists/{id}`. */
@@ -164,7 +166,7 @@ export const receptionsApi = {
   show: (id: number) => getData<Reception>(`/receptions/${id}`),
   create: (body: ReceptionInput) => postData<Reception>('/receptions', body),
   update: (id: number, body: ReceptionInput) => patchData<Reception>(`/receptions/${id}`, body),
-  cancel: (id: number, reason: string) => postData<Reception>(`/receptions/${id}/cancel`, { reason }),
+  cancel: (id: number, input: CancellationInput) => postData<Reception>(`/receptions/${id}/cancel`, input),
   remove: (id: number) => deleteData(`/receptions/${id}`),
   checkList: (id: number) => getData<ReceptionCheckList>(`/reception-check-lists/${id}`),
   updateCheckList: (id: number, items: CheckListItemInput[]) => patchData<ReceptionCheckList>(`/reception-check-lists/${id}`, { items }),

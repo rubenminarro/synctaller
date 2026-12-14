@@ -19,6 +19,7 @@ import { SupplierPaymentDetailModal } from '@/features/supplier-payments/Supplie
 import { SupplierPaymentFormModal } from '@/features/supplier-payments/SupplierPaymentFormModal'
 import { formatDate, formatDateTime, formatGuarani, formatMoney, formatQuantity } from '@/lib/format'
 import { useApiMutation } from '@/lib/useApiMutation'
+import { cancellationReasonText, type CancellationInput } from '@/lib/cancellation'
 
 export function PurchaseDetailPage() {
   const { id } = useParams()
@@ -63,7 +64,7 @@ function PurchaseDetail({ purchase }: { purchase: Purchase }) {
     successMessage: 'Compra recibida: el stock ingresó al inventario.',
     onSuccess: () => setDialog(null),
   })
-  const cancel = useApiMutation((reason: string) => purchasesApi.cancel(purchase.id, reason), {
+  const cancel = useApiMutation((input: CancellationInput) => purchasesApi.cancel(purchase.id, input), {
     invalidate: STOCK_INVALIDATE,
     successMessage: 'Compra anulada: el stock fue revertido.',
     onSuccess: () => setDialog(null),
@@ -176,10 +177,10 @@ function PurchaseDetail({ purchase }: { purchase: Purchase }) {
         }
         confirmLabel="Anular compra"
         variant="danger"
-        reason={{ label: 'Motivo de la anulación' }}
+        reason={{ label: 'Motivo de la anulación', withCode: true }}
         isLoading={cancel.isPending}
         error={cancel.error}
-        onConfirm={(reason) => cancel.mutate(reason ?? '')}
+        onConfirm={(reason, reasonCode) => cancel.mutate({ reason: reason ?? '', reason_code: reasonCode ?? null })}
         onClose={() => setDialog(null)}
       />
       {dialog === 'delete' && (
@@ -252,7 +253,7 @@ function PurchaseDataCard({ purchase }: { purchase: Purchase }) {
             <>
               <dt className="col-12 text-red">Anulada el {formatDateTime(purchase.cancelled_at)}</dt>
               <dd className="col-12 mb-0" style={{ whiteSpace: 'pre-line' }}>
-                {purchase.cancellation_reason}
+                {cancellationReasonText(purchase.cancellation_reason, purchase.cancellation_reason_code)}
               </dd>
             </>
           )}

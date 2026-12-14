@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\CancellationReasonCode;
 use App\Enums\FuelLevel;
 use App\Enums\VehicleDeliveryStatus;
 use App\Exceptions\VehicleDeliveryException;
@@ -18,7 +19,7 @@ class VehicleDelivery extends Model
     /**
      * Campos que pueden cambiar una vez registrada (solo la anulación).
      */
-    private const CANCELLATION_FIELDS = ['status', 'cancelled_at', 'cancelled_by', 'cancellation_reason', 'updated_at'];
+    private const CANCELLATION_FIELDS = ['status', 'cancelled_at', 'cancelled_by', 'cancellation_reason', 'cancellation_reason_code', 'updated_at'];
 
     protected $fillable = [
         'reception_id',
@@ -40,6 +41,7 @@ class VehicleDelivery extends Model
         'cancelled_at',
         'cancelled_by',
         'cancellation_reason',
+        'cancellation_reason_code',
     ];
 
     protected function casts(): array
@@ -49,6 +51,7 @@ class VehicleDelivery extends Model
             'fuel_level' => FuelLevel::class,
             'delivered_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'cancellation_reason_code' => CancellationReasonCode::class,
             'final_mileage' => 'integer',
             'customer_accepted' => 'boolean',
         ];

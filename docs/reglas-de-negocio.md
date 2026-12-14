@@ -486,6 +486,14 @@ Cada cambio de regla actualiza este documento en la misma rama.
   crédito, retención, pago, pago a proveedor y compra), que por defecto solo tiene el administrador; el cajero y el
   depósito registran y no anulan. Detalle por rol en la [matriz de permisos](matriz-permisos.md). La pantalla de roles
   no impide volver a darle una anulación a otro rol (decisión del usuario).
+* **Traza de la anulación (SEG-03, historial 2.154):** factura, nota de crédito, retención, pago, pago a proveedor,
+  compra, entrega, recepción y siniestro guardan quién anuló (`cancelled_by`), cuándo (`cancelled_at`), el motivo en
+  texto (`reason`, obligatorio, 3 a 1000 caracteres) y un motivo tipificado opcional (`reason_code`, devuelto como
+  `cancellation_reason_code`): `data_entry_error` (error de carga), `duplicate` (duplicado), `client_request`
+  (pedido del cliente), `wrong_data` (datos o monto equivocados) u `other`. Otro valor → `422 VALIDATION_ERROR`. El
+  siniestro que se cancela con su recepción hereda su código. Excepciones: el borrador del reparto se borra (la
+  auditoría registra quién y cuándo; no tuvo efectos) y la cancelación de presupuesto, OT, ítem y repuesto en OT no
+  pide motivo (deuda técnica #31).
 
 ## 6.21 Preferencias visuales y logo del sistema
 

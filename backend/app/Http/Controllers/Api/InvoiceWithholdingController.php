@@ -66,7 +66,7 @@ class InvoiceWithholdingController extends Controller implements HasMiddleware
     {
         return $this->successResponse(
             'Retención anulada correctamente.',
-            new InvoiceWithholdingResource($this->withholdingService->cancel($withholding, $request->validated()['reason'], $request->user())),
+            new InvoiceWithholdingResource($this->withholdingService->cancel($withholding, $request->validated()['reason'], $request->user(), $request->reasonCode())),
             200
         );
     }

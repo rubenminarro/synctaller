@@ -147,7 +147,7 @@ class InvoiceController extends Controller implements HasMiddleware
 
     public function cancel(CancelInvoiceRequest $request, Invoice $invoice)
     {
-        $invoice = $this->invoiceService->cancel($invoice, $request->validated('reason'), $request->user());
+        $invoice = $this->invoiceService->cancel($invoice, $request->validated('reason'), $request->user(), $request->reasonCode());
 
         return $this->successResponse(
             'Factura anulada correctamente.',

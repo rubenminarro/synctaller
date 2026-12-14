@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\AllocationStatus;
+use App\Enums\CancellationReasonCode;
 use App\Enums\CreditNoteStatus;
 use App\Enums\InvoiceStatus;
 use App\Enums\TaxRate;
@@ -96,9 +97,9 @@ class CreditNoteService
         });
     }
 
-    public function cancel(InvoiceCreditNote $creditNote, string $reason, User $user): InvoiceCreditNote
+    public function cancel(InvoiceCreditNote $creditNote, string $reason, User $user, ?CancellationReasonCode $reasonCode = null): InvoiceCreditNote
     {
-        return DB::transaction(function () use ($creditNote, $reason, $user) {
+        return DB::transaction(function () use ($creditNote, $reason, $user, $reasonCode) {
             $invoice = Invoice::whereKey($creditNote->invoice_id)->lockForUpdate()->first();
             $creditNote = InvoiceCreditNote::whereKey($creditNote->id)->lockForUpdate()->firstOrFail();
 
@@ -125,6 +126,7 @@ class CreditNoteService
                 'cancelled_at' => now(),
                 'cancelled_by' => $user->id,
                 'cancellation_reason' => $reason,
+                'cancellation_reason_code' => $reasonCode,
             ]);
 
             return $this->load($creditNote);

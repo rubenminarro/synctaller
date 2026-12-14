@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\CancellationReasonCode;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\PurchaseStatus;
@@ -86,9 +87,9 @@ class SupplierPaymentService
         });
     }
 
-    public function cancel(SupplierPayment $payment, string $reason, User $user): SupplierPayment
+    public function cancel(SupplierPayment $payment, string $reason, User $user, ?CancellationReasonCode $reasonCode = null): SupplierPayment
     {
-        return DB::transaction(function () use ($payment, $reason, $user) {
+        return DB::transaction(function () use ($payment, $reason, $user, $reasonCode) {
 
             Purchase::withTrashed()->whereKey($payment->purchase_id)->lockForUpdate()->firstOrFail();
             $payment = SupplierPayment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
@@ -106,6 +107,7 @@ class SupplierPaymentService
                 'cancelled_at' => now(),
                 'cancelled_by' => $user->id,
                 'cancellation_reason' => $reason,
+                'cancellation_reason_code' => $reasonCode,
             ]);
 
             return $payment->load(self::RELATIONS);

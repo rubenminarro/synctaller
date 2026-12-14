@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\AllocationPortionType;
 use App\Enums\AllocationStatus;
+use App\Enums\CancellationReasonCode;
 use App\Enums\InvoiceCondition;
 use App\Enums\InvoiceStatus;
 use App\Enums\TaxRate;
@@ -318,9 +319,9 @@ class InvoiceService
         });
     }
 
-    public function cancel(Invoice $invoice, string $reason, User $user): Invoice
+    public function cancel(Invoice $invoice, string $reason, User $user, ?CancellationReasonCode $reasonCode = null): Invoice
     {
-        return DB::transaction(function () use ($invoice, $reason, $user) {
+        return DB::transaction(function () use ($invoice, $reason, $user, $reasonCode) {
 
             $invoice = Invoice::whereKey($invoice->id)->lockForUpdate()->firstOrFail();
 
@@ -372,6 +373,7 @@ class InvoiceService
                 'cancelled_at' => now(),
                 'cancelled_by' => $user->id,
                 'cancellation_reason' => $reason,
+                'cancellation_reason_code' => $reasonCode,
             ]);
 
             return $this->load($invoice);

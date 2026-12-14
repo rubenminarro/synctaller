@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\CancellationReasonCode;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -42,6 +43,7 @@ class InvoiceCreditNoteResource extends JsonResource
             'cancelled_at' => $this->cancelled_at,
             'cancelled_by' => $this->canceller === null ? null : ['id' => $this->canceller->id, 'name' => $this->canceller->name],
             'cancellation_reason' => $this->cancellation_reason,
+            'cancellation_reason_code' => CancellationReasonCode::present($this->cancellation_reason_code),
             'created_at' => $this->created_at,
         ];
     }

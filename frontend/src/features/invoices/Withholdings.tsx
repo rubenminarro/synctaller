@@ -17,6 +17,7 @@ import {
 import { formatDate, formatDateTime, formatGuarani, todayInput } from '@/lib/format'
 import { useApiMutation } from '@/lib/useApiMutation'
 import { validationErrors } from '@/services/api'
+import { cancellationReasonText, type CancellationInput } from '@/lib/cancellation'
 
 /**
  * Retenciones de IVA o renta que el cliente practicó al pagar una factura a crédito (M12). Se registra el comprobante
@@ -30,7 +31,7 @@ export function WithholdingsCard({ invoice }: { invoice: Invoice }) {
   const withholdable = invoice.status.value === 'issued' && invoice.condition.value === 'credit'
   const canRegister = withholdable && Number(invoice.payment_summary.balance) > 0 && can('invoice-withholdings.store')
 
-  const cancel = useApiMutation((reason: string) => withholdingsApi.cancel(invoice.id, cancelling?.id ?? 0, reason), {
+  const cancel = useApiMutation((input: CancellationInput) => withholdingsApi.cancel(invoice.id, cancelling?.id ?? 0, input), {
     invalidate: [['invoices'], ['work-orders'], ['payments']],
     successMessage: 'Retención anulada.',
     onSuccess: () => setCancelling(null),
@@ -80,7 +81,7 @@ export function WithholdingsCard({ invoice }: { invoice: Invoice }) {
               {withholding.status.value === 'cancelled' && (
                 <div className="small text-red">
                   Anulada {formatDateTime(withholding.cancelled_at)}
-                  {withholding.cancelled_by && ` por ${withholding.cancelled_by.name}`}: {withholding.cancellation_reason}
+                  {withholding.cancelled_by && ` por ${withholding.cancelled_by.name}`}: {cancellationReasonText(withholding.cancellation_reason, withholding.cancellation_reason_code)}
                 </div>
               )}
             </div>
@@ -100,10 +101,10 @@ export function WithholdingsCard({ invoice }: { invoice: Invoice }) {
         }
         confirmLabel="Anular"
         variant="danger"
-        reason={{ label: 'Motivo de la anulación' }}
+        reason={{ label: 'Motivo de la anulación', withCode: true }}
         isLoading={cancel.isPending}
         error={cancel.error}
-        onConfirm={(reason) => cancel.mutate(reason ?? '')}
+        onConfirm={(reason, reasonCode) => cancel.mutate({ reason: reason ?? '', reason_code: reasonCode ?? null })}
         onClose={() => setCancelling(null)}
       />
     </div>
