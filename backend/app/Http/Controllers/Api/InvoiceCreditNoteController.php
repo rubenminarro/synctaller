@@ -66,7 +66,7 @@ class InvoiceCreditNoteController extends Controller implements HasMiddleware
     {
         return $this->successResponse(
             'Nota de crédito anulada correctamente.',
-            new InvoiceCreditNoteResource($this->creditNoteService->cancel($creditNote, $request->validated()['reason'], $request->user())),
+            new InvoiceCreditNoteResource($this->creditNoteService->cancel($creditNote, $request->validated()['reason'], $request->user(), $request->reasonCode())),
             200
         );
     }

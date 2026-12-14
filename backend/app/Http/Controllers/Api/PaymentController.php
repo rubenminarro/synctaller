@@ -106,7 +106,7 @@ class PaymentController extends Controller implements HasMiddleware
 
     public function cancel(CancelPaymentRequest $request, Payment $payment)
     {
-        $payment = $this->paymentService->cancel($payment, $request->validated('reason'), $request->user());
+        $payment = $this->paymentService->cancel($payment, $request->validated('reason'), $request->user(), $request->reasonCode());
 
         return $this->successResponse(
             'Pago anulado correctamente.',

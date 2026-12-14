@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\CancellationReasonCode;
 use App\Enums\DocumentSeries;
 use App\Enums\InvoiceCondition;
 use App\Enums\PartStatus;
@@ -206,9 +207,9 @@ class PurchaseService
      * consumió o está reservada, se rechaza (INSUFFICIENT_STOCK).
      * El last_cost del proveedor no se revierte.
      */
-    public function cancel(Purchase $purchase, string $reason, User $user): Purchase
+    public function cancel(Purchase $purchase, string $reason, User $user, ?CancellationReasonCode $reasonCode = null): Purchase
     {
-        return DB::transaction(function () use ($purchase, $reason, $user) {
+        return DB::transaction(function () use ($purchase, $reason, $user, $reasonCode) {
 
             $purchase = Purchase::whereKey($purchase->id)->lockForUpdate()->firstOrFail();
 
@@ -257,6 +258,7 @@ class PurchaseService
                 'cancelled_at' => now(),
                 'cancelled_by' => $user->id,
                 'cancellation_reason' => $reason,
+                'cancellation_reason_code' => $reasonCode,
             ]);
 
             return $purchase->load(self::RELATIONS);

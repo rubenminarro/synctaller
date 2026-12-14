@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\CancellationReasonCode;
 use App\Enums\ClaimStatus;
 use App\Enums\ReceptionStatus;
 use Illuminate\Database\Eloquent\Model;
@@ -28,6 +29,7 @@ class Reception extends Model
         'cancelled_at',
         'cancelled_by',
         'cancellation_reason',
+        'cancellation_reason_code',
         'created_by',
     ];
 
@@ -36,6 +38,7 @@ class Reception extends Model
         'reception_date' => 'date',
         'estimated_delivery_date' => 'date',
         'cancelled_at' => 'datetime',
+        'cancellation_reason_code' => CancellationReasonCode::class,
     ];
 
     public function client(): BelongsTo

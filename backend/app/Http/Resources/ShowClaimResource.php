@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\CancellationReasonCode;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -77,6 +78,7 @@ class ShowClaimResource extends JsonResource
             'cancelled_at' => $this->cancelled_at,
             'cancelled_by' => $this->whenLoaded('canceller', fn () => $user($this->canceller)),
             'cancellation_reason' => $this->cancellation_reason,
+            'cancellation_reason_code' => CancellationReasonCode::present($this->cancellation_reason_code),
             'created_by' => $this->whenLoaded('creator', fn () => $user($this->creator)),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,

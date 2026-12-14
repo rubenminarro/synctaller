@@ -263,10 +263,11 @@ class PaymentTest extends InvoiceTestCase
             ->assertStatus(422)
             ->assertJsonValidationErrors(['reason']);
 
-        $this->postJson("/api/payments/{$payment['id']}/cancel", ['reason' => 'Monto mal cargado'])
+        $this->postJson("/api/payments/{$payment['id']}/cancel", ['reason' => 'Monto mal cargado', 'reason_code' => 'data_entry_error'])
             ->assertOk()
             ->assertJsonPath('data.status.value', 'cancelled')
             ->assertJsonPath('data.cancellation_reason', 'Monto mal cargado')
+            ->assertJsonPath('data.cancellation_reason_code.value', 'data_entry_error')
             ->assertJsonPath('data.invoice.payment_status', 'unpaid')
             ->assertJsonPath('data.invoice.balance', number_format($total, 2, '.', ''));
 

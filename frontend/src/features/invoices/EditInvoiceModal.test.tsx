@@ -24,6 +24,7 @@ const draft: Invoice = {
   cancelled_at: null,
   cancelled_by: null,
   cancellation_reason: null,
+  cancellation_reason_code: null,
   created_by: 1,
   created_at: '2026-11-24T10:00:00Z',
   updated_at: '2026-11-24T10:00:00Z',

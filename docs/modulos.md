@@ -368,7 +368,7 @@ Todos **COMPLETADOS** según el [criterio](#criterio).
 | Pendiente | Nada conocido |
 | Reglas | `reglas-de-negocio.md` 6.19 |
 | Depende de | Todos los modelos con datos sensibles |
-| Tests | `AuditLog` 6 |
+| Tests | `AuditLog` 6, `CancellationTrace` 2 |
 | Observaciones | Las actualizaciones masivas por query builder no se auditan |
 
 ### Preferencias y logo

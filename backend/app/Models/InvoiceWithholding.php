@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\CancellationReasonCode;
 use App\Enums\WithholdingStatus;
 use App\Enums\WithholdingTax;
 use App\Exceptions\InvoiceException;
@@ -19,7 +20,7 @@ class InvoiceWithholding extends Model
 {
     use Auditable;
 
-    private const CANCELLATION_FIELDS = ['status', 'cancelled_at', 'cancelled_by', 'cancellation_reason', 'updated_at'];
+    private const CANCELLATION_FIELDS = ['status', 'cancelled_at', 'cancelled_by', 'cancellation_reason', 'cancellation_reason_code', 'updated_at'];
 
     protected $fillable = [
         'invoice_id',
@@ -33,6 +34,7 @@ class InvoiceWithholding extends Model
         'cancelled_at',
         'cancelled_by',
         'cancellation_reason',
+        'cancellation_reason_code',
     ];
 
     protected function casts(): array
@@ -43,6 +45,7 @@ class InvoiceWithholding extends Model
             'amount' => 'decimal:2',
             'withholding_date' => 'date',
             'cancelled_at' => 'datetime',
+            'cancellation_reason_code' => CancellationReasonCode::class,
         ];
     }
 

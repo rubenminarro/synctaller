@@ -157,10 +157,11 @@ class InvoiceWithholdingTest extends InvoiceTestCase
         $this->postJson("/api/invoices/{$invoice['id']}/cancel", ['reason' => 'Se emitió por error.'])
             ->assertStatus(422)->assertJsonPath('error_code', 'INVOICE_HAS_WITHHOLDINGS');
 
-        $this->postJson("/api/invoices/{$invoice['id']}/withholdings/{$withholding['id']}/cancel", ['reason' => 'Se cargó mal el importe.'])
+        $this->postJson("/api/invoices/{$invoice['id']}/withholdings/{$withholding['id']}/cancel", ['reason' => 'Se cargó mal el importe.', 'reason_code' => 'wrong_data'])
             ->assertOk()
             ->assertJsonPath('data.status.value', 'cancelled')
-            ->assertJsonPath('data.cancellation_reason', 'Se cargó mal el importe.');
+            ->assertJsonPath('data.cancellation_reason', 'Se cargó mal el importe.')
+            ->assertJsonPath('data.cancellation_reason_code.value', 'wrong_data');
         $this->postJson("/api/invoices/{$invoice['id']}/withholdings/{$withholding['id']}/cancel", ['reason' => 'Otra vez.'])
             ->assertStatus(422)->assertJsonPath('error_code', 'INVOICE_WITHHOLDING_NOT_CANCELLABLE');
 

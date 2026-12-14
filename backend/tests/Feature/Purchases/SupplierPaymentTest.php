@@ -183,7 +183,9 @@ class SupplierPaymentTest extends InventoryTestCase
             ->assertJsonPath('data.0.purchase_code', $first['code']);
         $this->getJson('/api/supplier-payments?status=cancelled')->assertJsonCount(1, 'data');
         $this->getJson('/api/supplier-payments?search=OP-55')->assertJsonCount(1, 'data');
-        $this->getJson("/api/supplier-payments/{$cancelled}")->assertOk()->assertJsonPath('data.cancellation_reason', 'Error');
+        $this->getJson("/api/supplier-payments/{$cancelled}")->assertOk()
+            ->assertJsonPath('data.cancellation_reason', 'Error')
+            ->assertJsonPath('data.cancellation_reason_code', null);
         $this->getJson('/api/supplier-payments?status=x')->assertStatus(422)->assertJsonValidationErrors(['status']);
 
         $summary = $this->getJson('/api/supplier-payments/summary')->assertOk()->json('data');

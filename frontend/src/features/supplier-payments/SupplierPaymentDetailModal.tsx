@@ -12,6 +12,7 @@ import { PAYMENT_STATUS } from '@/features/payments/api'
 import { supplierPaymentsApi, type SupplierPayment } from '@/features/supplier-payments/api'
 import { formatDate, formatDateTime, formatGuarani } from '@/lib/format'
 import { useApiMutation } from '@/lib/useApiMutation'
+import { cancellationReasonText, type CancellationInput } from '@/lib/cancellation'
 
 /** Detalle de un pago a proveedor (`supplier-payments.show`) con anulación por motivo. */
 export function SupplierPaymentDetailModal({ paymentId, onClose }: { paymentId: number; onClose: () => void }) {
@@ -20,7 +21,7 @@ export function SupplierPaymentDetailModal({ paymentId, onClose }: { paymentId: 
   const query = useQuery({ queryKey: ['supplier-payments', 'detail', paymentId], queryFn: () => supplierPaymentsApi.show(paymentId) })
   const payment = query.data
 
-  const cancel = useApiMutation((reason: string) => supplierPaymentsApi.cancel(paymentId, reason), {
+  const cancel = useApiMutation((input: CancellationInput) => supplierPaymentsApi.cancel(paymentId, input), {
     invalidate: [['supplier-payments'], ['purchases']],
     successMessage: 'Pago anulado.',
     onSuccess: () => setCancelling(false),
@@ -38,10 +39,10 @@ export function SupplierPaymentDetailModal({ paymentId, onClose }: { paymentId: 
         }
         confirmLabel="Anular pago"
         variant="danger"
-        reason={{ label: 'Motivo de la anulación' }}
+        reason={{ label: 'Motivo de la anulación', withCode: true }}
         isLoading={cancel.isPending}
         error={cancel.error}
-        onConfirm={(reason) => cancel.mutate(reason ?? '')}
+        onConfirm={(reason, reasonCode) => cancel.mutate({ reason: reason ?? '', reason_code: reasonCode ?? null })}
         onClose={() => setCancelling(false)}
       />
     )
@@ -137,7 +138,7 @@ function PaymentData({ payment }: { payment: SupplierPayment }) {
         <>
           <dt className="col-12 text-red">Anulado el {formatDateTime(payment.cancelled_at ?? null)}</dt>
           <dd className="col-12 mb-0" style={{ whiteSpace: 'pre-line' }}>
-            {payment.cancellation_reason}
+            {cancellationReasonText(payment.cancellation_reason, payment.cancellation_reason_code)}
           </dd>
         </>
       )}

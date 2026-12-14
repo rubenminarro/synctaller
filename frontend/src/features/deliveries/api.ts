@@ -2,6 +2,7 @@ import type { StatusMap } from '@/components/ui/StatusBadge'
 import type { FuelLevel, ReceptionStatus } from '@/features/receptions/api'
 import { downloadFile, getData, getPage, postData } from '@/services/api'
 import type { ListParams } from '@/types/api'
+import { type CancellationInput, type CancellationReasonCodeValue } from '@/lib/cancellation'
 
 export type DeliveryStatus = 'delivered' | 'cancelled'
 
@@ -42,6 +43,7 @@ export interface Delivery {
   cancelled_at: string | null
   cancelled_by: number | null
   cancellation_reason: string | null
+  cancellation_reason_code: CancellationReasonCodeValue | null
   created_at: string
   updated_at: string
 }
@@ -80,7 +82,7 @@ export const deliveriesApi = {
   show: (id: number) => getData<Delivery>(`/vehicle-deliveries/${id}`),
   /** Exige OT completadas con factura emitida (y pagada si es al contado). */
   create: (receptionId: number, body: DeliveryInput) => postData<Delivery>(`/receptions/${receptionId}/delivery`, deliveryFormData(body)),
-  cancel: (id: number, reason: string) => postData<Delivery>(`/vehicle-deliveries/${id}/cancel`, { reason }),
+  cancel: (id: number, input: CancellationInput) => postData<Delivery>(`/vehicle-deliveries/${id}/cancel`, input),
   pdf: (delivery: Pick<Delivery, 'id' | 'delivery_number'>) =>
     downloadFile(`/vehicle-deliveries/${delivery.id}/pdf`, `entrega-${delivery.delivery_number}.pdf`),
 }

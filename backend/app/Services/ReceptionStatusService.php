@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\BudgetStatus;
+use App\Enums\CancellationReasonCode;
 use App\Enums\ClientNotificationType;
 use App\Enums\ReceptionStatus;
 use App\Enums\WorkOrderStatus;
@@ -103,9 +104,9 @@ class ReceptionStatusService
      * Cancelación manual (por ejemplo, el cliente desiste). Solo sin OT vigentes. Cancela también los presupuestos en
      * borrador o enviados: ya no pueden aprobarse.
      */
-    public function cancel(Reception $reception, string $reason, User $user): Reception
+    public function cancel(Reception $reception, string $reason, User $user, ?CancellationReasonCode $reasonCode = null): Reception
     {
-        return DB::transaction(function () use ($reception, $reason, $user) {
+        return DB::transaction(function () use ($reception, $reason, $user, $reasonCode) {
 
             $reception = Reception::whereKey($reception->id)->lockForUpdate()->firstOrFail();
 
@@ -134,10 +135,11 @@ class ReceptionStatusService
                 'cancelled_at' => now(),
                 'cancelled_by' => $user->id,
                 'cancellation_reason' => $reason,
+                'cancellation_reason_code' => $reasonCode,
             ]);
 
             // El siniestro vigente se cancela con la recepción.
-            $this->claimStatusService->receptionCancelled($reception, $reason, $user->id);
+            $this->claimStatusService->receptionCancelled($reception, $reason, $user->id, $reasonCode);
 
             // Uno por uno para que cada cambio quede en la auditoría.
             $reception->budgets()

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\CancellationReasonCode;
 use App\Enums\CreditNoteStatus;
 use App\Exceptions\InvoiceException;
 use App\Traits\Auditable;
@@ -18,7 +19,7 @@ class InvoiceCreditNote extends Model
 {
     use Auditable;
 
-    private const CANCELLATION_FIELDS = ['status', 'cancelled_at', 'cancelled_by', 'cancellation_reason', 'updated_at'];
+    private const CANCELLATION_FIELDS = ['status', 'cancelled_at', 'cancelled_by', 'cancellation_reason', 'cancellation_reason_code', 'updated_at'];
 
     protected $fillable = [
         'invoice_id',
@@ -37,6 +38,7 @@ class InvoiceCreditNote extends Model
         'cancelled_at',
         'cancelled_by',
         'cancellation_reason',
+        'cancellation_reason_code',
     ];
 
     protected function casts(): array
@@ -51,6 +53,7 @@ class InvoiceCreditNote extends Model
             'iva_5' => 'decimal:2',
             'iva_10' => 'decimal:2',
             'cancelled_at' => 'datetime',
+            'cancellation_reason_code' => CancellationReasonCode::class,
         ];
     }
 

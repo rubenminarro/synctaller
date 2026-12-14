@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\AuditEvent;
+use App\Enums\CancellationReasonCode;
 use App\Enums\InvoiceCondition;
 use App\Enums\InvoiceStatus;
 use App\Enums\ReceptionStatus;
@@ -159,9 +160,9 @@ class VehicleDeliveryService
      * Anula la entrega: la recepción vuelve a su estado anterior. El número
      * ENT no se reutiliza y el kilometraje del vehículo se conserva.
      */
-    public function cancel(VehicleDelivery $delivery, string $reason, User $user): VehicleDelivery
+    public function cancel(VehicleDelivery $delivery, string $reason, User $user, ?CancellationReasonCode $reasonCode = null): VehicleDelivery
     {
-        return DB::transaction(function () use ($delivery, $reason, $user) {
+        return DB::transaction(function () use ($delivery, $reason, $user, $reasonCode) {
 
             $reception = Reception::whereKey($delivery->reception_id)->lockForUpdate()->firstOrFail();
             $delivery = VehicleDelivery::whereKey($delivery->id)->lockForUpdate()->firstOrFail();
@@ -196,6 +197,7 @@ class VehicleDeliveryService
                 'cancelled_at' => now(),
                 'cancelled_by' => $user->id,
                 'cancellation_reason' => $reason,
+                'cancellation_reason_code' => $reasonCode,
             ]);
 
             $reception->update(['status' => $restoredStatus]);

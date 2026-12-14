@@ -162,7 +162,7 @@ class PurchaseController extends Controller implements HasMiddleware
 
     public function cancel(CancelInvoiceRequest $request, Purchase $purchase)
     {
-        $purchase = $this->purchaseService->cancel($purchase, $request->validated('reason'), $request->user());
+        $purchase = $this->purchaseService->cancel($purchase, $request->validated('reason'), $request->user(), $request->reasonCode());
 
         return $this->successResponse(
             'Compra anulada: el stock fue revertido correctamente.',

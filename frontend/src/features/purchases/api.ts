@@ -3,6 +3,7 @@ import type { InvoiceCondition, InvoicePaymentStatus, TaxRate } from '@/features
 import type { SupplierPayment } from '@/features/supplier-payments/api'
 import { deleteData, getData, getPage, patchData, postData } from '@/services/api'
 import type { ListParams } from '@/types/api'
+import { type CancellationInput, type CancellationReasonCodeValue } from '@/lib/cancellation'
 
 export type PurchaseStatus = 'draft' | 'received' | 'cancelled'
 
@@ -73,6 +74,7 @@ export interface Purchase {
   cancelled_at: string | null
   cancelled_by: number | null
   cancellation_reason: string | null
+  cancellation_reason_code: CancellationReasonCodeValue | null
   created_by: number
   created_at: string
   updated_at: string
@@ -147,6 +149,6 @@ export const purchasesApi = {
   /** Ingresa el stock al costo sin IVA y actualiza el último costo del proveedor. */
   receive: (id: number) => postData<Purchase>(`/purchases/${id}/receive`),
   /** Revierte el stock al costo promedio. */
-  cancel: (id: number, reason: string) => postData<Purchase>(`/purchases/${id}/cancel`, { reason }),
+  cancel: (id: number, input: CancellationInput) => postData<Purchase>(`/purchases/${id}/cancel`, input),
   accountsPayable: (supplierId?: number) => getData<AccountsPayable>('/accounts-payable', { supplier_id: supplierId }),
 }

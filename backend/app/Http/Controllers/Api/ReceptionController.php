@@ -254,7 +254,8 @@ class ReceptionController extends Controller implements HasMiddleware
         $reception = $receptionStatusService->cancel(
             $reception,
             $request->validated('reason'),
-            $request->user()
+            $request->user(),
+            $request->reasonCode()
         );
 
         return $this->successResponse(

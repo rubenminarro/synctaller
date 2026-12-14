@@ -38,6 +38,7 @@ function note(status: 'registered' | 'cancelled', lines: [number, string][]): Cr
     cancelled_at: null,
     cancelled_by: null,
     cancellation_reason: null,
+    cancellation_reason_code: null,
     created_at: '2026-10-30T10:00:00Z',
   }
 }

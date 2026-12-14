@@ -135,7 +135,7 @@ class ClaimController extends Controller implements HasMiddleware
     {
         return $this->successResponse(
             'Siniestro cancelado correctamente.',
-            new ShowClaimResource($this->claimService->cancel($claim, $request->validated('reason'), $request->user())),
+            new ShowClaimResource($this->claimService->cancel($claim, $request->validated('reason'), $request->user(), $request->reasonCode())),
             200
         );
     }

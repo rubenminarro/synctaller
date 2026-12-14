@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\CancellationReasonCode;
 use App\Enums\InvoiceCondition;
 use App\Enums\InvoiceStatus;
 use App\Enums\WithholdingStatus;
@@ -79,9 +80,9 @@ class InvoiceWithholdingService
         });
     }
 
-    public function cancel(InvoiceWithholding $withholding, string $reason, User $user): InvoiceWithholding
+    public function cancel(InvoiceWithholding $withholding, string $reason, User $user, ?CancellationReasonCode $reasonCode = null): InvoiceWithholding
     {
-        return DB::transaction(function () use ($withholding, $reason, $user) {
+        return DB::transaction(function () use ($withholding, $reason, $user, $reasonCode) {
             Invoice::whereKey($withholding->invoice_id)->lockForUpdate()->first();
             $withholding = InvoiceWithholding::whereKey($withholding->id)->lockForUpdate()->firstOrFail();
 
@@ -94,6 +95,7 @@ class InvoiceWithholdingService
                 'cancelled_at' => now(),
                 'cancelled_by' => $user->id,
                 'cancellation_reason' => $reason,
+                'cancellation_reason_code' => $reasonCode,
             ]);
 
             return $this->load($withholding);

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\CancellationReasonCode;
 use App\Enums\DocumentSeries;
 use App\Enums\InvoiceCondition;
 use App\Enums\InvoiceStatus;
@@ -97,9 +98,9 @@ class PaymentService
         });
     }
 
-    public function cancel(Payment $payment, string $reason, User $user): Payment
+    public function cancel(Payment $payment, string $reason, User $user, ?CancellationReasonCode $reasonCode = null): Payment
     {
-        return DB::transaction(function () use ($payment, $reason, $user) {
+        return DB::transaction(function () use ($payment, $reason, $user, $reasonCode) {
 
             Invoice::whereKey($payment->invoice_id)->lockForUpdate()->firstOrFail();
             $payment = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
@@ -117,6 +118,7 @@ class PaymentService
                 'cancelled_at' => now(),
                 'cancelled_by' => $user->id,
                 'cancellation_reason' => $reason,
+                'cancellation_reason_code' => $reasonCode,
             ]);
 
             return $payment->load('invoice');

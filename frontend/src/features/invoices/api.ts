@@ -2,6 +2,7 @@ import type { StatusMap } from '@/components/ui/StatusBadge'
 import type { Payment } from '@/features/payments/api'
 import { deleteData, downloadFile, getData, getPage, patchData, postData } from '@/services/api'
 import type { ListParams } from '@/types/api'
+import { type CancellationInput, type CancellationReasonCodeValue } from '@/lib/cancellation'
 
 export type InvoiceStatus = 'draft' | 'issued' | 'cancelled'
 export type InvoiceCondition = 'cash' | 'credit'
@@ -113,6 +114,7 @@ export interface Invoice {
   cancelled_at: string | null
   cancelled_by: number | null
   cancellation_reason: string | null
+  cancellation_reason_code: CancellationReasonCodeValue | null
   created_by: number
   created_at: string
   updated_at: string
@@ -155,6 +157,7 @@ export interface CreditNote {
   cancelled_at: string | null
   cancelled_by: { id: number; name: string } | null
   cancellation_reason: string | null
+  cancellation_reason_code: CancellationReasonCodeValue | null
   created_at: string
 }
 
@@ -202,7 +205,7 @@ export function creditNoteInput(
 
 export const creditNotesApi = {
   create: (invoiceId: number, body: CreditNoteInput) => postData<CreditNote>(`/invoices/${invoiceId}/credit-notes`, body),
-  cancel: (invoiceId: number, id: number, reason: string) => postData<CreditNote>(`/invoices/${invoiceId}/credit-notes/${id}/cancel`, { reason }),
+  cancel: (invoiceId: number, id: number, input: CancellationInput) => postData<CreditNote>(`/invoices/${invoiceId}/credit-notes/${id}/cancel`, input),
 }
 
 export type WithholdingTax = 'vat' | 'income'
@@ -225,6 +228,7 @@ export interface Withholding {
   cancelled_at: string | null
   cancelled_by: { id: number; name: string } | null
   cancellation_reason: string | null
+  cancellation_reason_code: CancellationReasonCodeValue | null
   created_at: string
 }
 
@@ -265,7 +269,7 @@ export function withholdingInput(values: {
 
 export const withholdingsApi = {
   create: (invoiceId: number, body: WithholdingInput) => postData<Withholding>(`/invoices/${invoiceId}/withholdings`, body),
-  cancel: (invoiceId: number, id: number, reason: string) => postData<Withholding>(`/invoices/${invoiceId}/withholdings/${id}/cancel`, { reason }),
+  cancel: (invoiceId: number, id: number, input: CancellationInput) => postData<Withholding>(`/invoices/${invoiceId}/withholdings/${id}/cancel`, input),
 }
 
 export const INVOICE_STATUS: StatusMap = {
@@ -301,7 +305,7 @@ export const invoicesApi = {
   updateItem: (id: number, itemId: number, body: InvoiceItemInput) => patchData<Invoice>(`/invoices/${id}/items/${itemId}`, body),
   /** Sin timbrado: el único activo y vigente. */
   issue: (id: number, stampId: number | null) => postData<Invoice>(`/invoices/${id}/issue`, { invoice_stamp_id: stampId }),
-  cancel: (id: number, reason: string) => postData<Invoice>(`/invoices/${id}/cancel`, { reason }),
+  cancel: (id: number, input: CancellationInput) => postData<Invoice>(`/invoices/${id}/cancel`, input),
   remove: (id: number) => deleteData(`/invoices/${id}`),
   pdf: (invoice: Pick<Invoice, 'id' | 'number'>) => downloadFile(`/invoices/${invoice.id}/pdf`, `factura-${invoice.number ?? invoice.id}.pdf`),
 }

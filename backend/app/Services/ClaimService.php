@@ -6,6 +6,7 @@ use App\Enums\AllocationPortionType;
 use App\Enums\AllocationStatus;
 use App\Enums\BudgetItemResponsibility;
 use App\Enums\BudgetStatus;
+use App\Enums\CancellationReasonCode;
 use App\Enums\ClaimStatus;
 use App\Enums\ClaimType;
 use App\Enums\DocumentSeries;
@@ -120,9 +121,9 @@ class ClaimService
      * cubierto en un reparto confirmado no se cancela (M8): primero se corrige el reparto. El control sobre las
      * facturas de la aseguradora llega con M9.
      */
-    public function cancel(Claim $claim, string $reason, User $user): Claim
+    public function cancel(Claim $claim, string $reason, User $user, ?CancellationReasonCode $reasonCode = null): Claim
     {
-        return DB::transaction(function () use ($claim, $reason, $user) {
+        return DB::transaction(function () use ($claim, $reason, $user, $reasonCode) {
 
             Reception::whereKey($claim->reception_id)->lockForUpdate()->first();
             $claim = Claim::whereKey($claim->id)->lockForUpdate()->firstOrFail();
@@ -148,6 +149,7 @@ class ClaimService
                 'cancelled_at' => now(),
                 'cancelled_by' => $user->id,
                 'cancellation_reason' => $reason,
+                'cancellation_reason_code' => $reasonCode,
             ]);
 
             // Sin siniestro, nada queda a cargo de la aseguradora en los borradores (§5.2). Un presupuesto enviado o

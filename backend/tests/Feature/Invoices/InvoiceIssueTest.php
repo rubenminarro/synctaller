@@ -117,7 +117,9 @@ class InvoiceIssueTest extends InvoiceTestCase
             ->assertOk()
             ->assertJsonPath('data.status.value', 'cancelled')
             ->assertJsonPath('data.number', '001-001-0000001')
-            ->assertJsonPath('data.cancellation_reason', 'RUC del cliente incorrecto');
+            ->assertJsonPath('data.cancellation_reason', 'RUC del cliente incorrecto')
+            // SEG-03: el motivo tipificado es opcional.
+            ->assertJsonPath('data.cancellation_reason_code', null);
 
         $this->postJson($cancel, ['reason' => 'Otra vez'])
             ->assertStatus(422)

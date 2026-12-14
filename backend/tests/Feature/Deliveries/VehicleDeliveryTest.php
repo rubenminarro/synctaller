@@ -263,10 +263,11 @@ class VehicleDeliveryTest extends InvoiceTestCase
             ->assertStatus(422)
             ->assertJsonValidationErrors(['reason']);
 
-        $this->postJson("/api/vehicle-deliveries/{$delivery['id']}/cancel", ['reason' => 'Se registró por error'])
+        $this->postJson("/api/vehicle-deliveries/{$delivery['id']}/cancel", ['reason' => 'Se registró por error', 'reason_code' => 'data_entry_error'])
             ->assertOk()
             ->assertJsonPath('data.status.value', 'cancelled')
             ->assertJsonPath('data.cancellation_reason', 'Se registró por error')
+            ->assertJsonPath('data.cancellation_reason_code.value', 'data_entry_error')
             // Vuelve a su estado anterior: terminada (todas sus OT completadas), lista para entregar.
             ->assertJsonPath('data.reception.status', 'completed');
 

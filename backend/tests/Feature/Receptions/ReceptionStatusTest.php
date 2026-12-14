@@ -125,11 +125,15 @@ class ReceptionStatusTest extends WorkOrderPartsTestCase
 
         $this->postJson("/api/work-orders/{$workOrder['id']}/cancel")->assertOk();
 
-        $this->postJson($cancel, ['reason' => 'El cliente desistió'])
+        $this->postJson($cancel, ['reason' => 'El cliente desistió', 'reason_code' => 'typo'])
+            ->assertStatus(422)->assertJsonValidationErrors('reason_code');
+
+        $this->postJson($cancel, ['reason' => 'El cliente desistió', 'reason_code' => 'client_request'])
             ->assertOk()
             ->assertJsonPath('data.status.value', 'cancelled')
             ->assertJsonPath('data.status.label', 'Cancelado')
-            ->assertJsonPath('data.cancellation_reason', 'El cliente desistió');
+            ->assertJsonPath('data.cancellation_reason', 'El cliente desistió')
+            ->assertJsonPath('data.cancellation_reason_code.label', 'Pedido del cliente');
 
         $this->assertNotNull($reception->fresh()->cancelled_at);
 

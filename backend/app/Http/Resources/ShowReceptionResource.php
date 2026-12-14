@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\CancellationReasonCode;
 use App\Enums\FuelLevel;
 use App\Enums\VehicleColor;
 use Illuminate\Http\Request;
@@ -37,6 +38,7 @@ class ShowReceptionResource extends JsonResource
             'cancelled_at' => $this->cancelled_at,
             'cancelled_by' => $this->cancelled_by,
             'cancellation_reason' => $this->cancellation_reason,
+            'cancellation_reason_code' => CancellationReasonCode::present($this->cancellation_reason_code),
             'created_by' => $this->whenLoaded('createdBy', function () {
                 return [
                     'id' => optional($this->createdBy)->id,

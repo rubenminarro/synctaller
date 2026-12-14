@@ -2,6 +2,7 @@ import type { InvoiceCondition, InvoicePaymentStatus } from '@/features/invoices
 import type { PaymentMethod, PaymentStatus } from '@/features/payments/api'
 import { getData, getPage, postData } from '@/services/api'
 import type { ListParams } from '@/types/api'
+import { type CancellationInput, type CancellationReasonCodeValue } from '@/lib/cancellation'
 
 /** `SupplierPaymentResource`; el detalle (`ShowSupplierPaymentResource`) suma banco, recibo, notas, compra y anulación. */
 export interface SupplierPayment {
@@ -36,6 +37,7 @@ export interface SupplierPayment {
   cancelled_at?: string | null
   cancelled_by?: number | null
   cancellation_reason?: string | null
+  cancellation_reason_code?: CancellationReasonCodeValue | null
   created_at: string
   updated_at?: string
 }
@@ -64,7 +66,7 @@ export const supplierPaymentsApi = {
   list: (params: ListParams) => getPage<SupplierPayment>('/supplier-payments', params),
   show: (id: number) => getData<SupplierPayment>(`/supplier-payments/${id}`),
   create: (purchaseId: number, body: SupplierPaymentInput) => postData<SupplierPayment>(`/purchases/${purchaseId}/payments`, body),
-  cancel: (id: number, reason: string) => postData<SupplierPayment>(`/supplier-payments/${id}/cancel`, { reason }),
+  cancel: (id: number, input: CancellationInput) => postData<SupplierPayment>(`/supplier-payments/${id}/cancel`, input),
   /** Sin fechas: el día de hoy. */
   summary: (params: ListParams) => getData<SupplierPaymentSummary>('/supplier-payments/summary', params),
 }

@@ -136,10 +136,11 @@ class ClaimTest extends ClaimTestCase
         // Con la recepción cancelada, el siniestro se cancela con ella.
         $reception = $this->openReception();
         $other = $this->postJson('/api/claims', $this->claimBody($reception->id, $this->insurer()))->json('data.id');
-        $this->postJson("/api/receptions/{$reception->id}/cancel", ['reason' => 'El cliente desistió.'])->assertOk();
+        $this->postJson("/api/receptions/{$reception->id}/cancel", ['reason' => 'El cliente desistió.', 'reason_code' => 'client_request'])->assertOk();
         $this->getJson("/api/claims/{$other}")
             ->assertJsonPath('data.status.value', 'cancelled')
-            ->assertJsonPath('data.cancellation_reason', 'Recepción cancelada: El cliente desistió.');
+            ->assertJsonPath('data.cancellation_reason', 'Recepción cancelada: El cliente desistió.')
+            ->assertJsonPath('data.cancellation_reason_code.value', 'client_request');
     }
 
     public function test_an_insurer_with_claims_is_not_deleted(): void
