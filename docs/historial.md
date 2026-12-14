@@ -1801,6 +1801,24 @@ dos registros simultáneos sobre facturas distintas podían cargar el mismo núm
 | Mayúsculas | Como antes, MySQL compara el número sin distinguir mayúsculas (`nc-1` = `NC-1`); SQLite, sí. No se cambia |
 | Tests | `CreditNoteTest` (2 nuevos): unicidad por timbrado entre facturas, número liberado al anular, nota sin timbrado, y un duplicado simultáneo (insertado entre el control y el alta) que responde 409. Cada parte comprobada quitándola: el timbrado en el control, la nota sin timbrado, la traducción del choque y el índice. `CreditNoteTest` también sobre MySQL 8.4.3 local, en bases temporales: la columna virtual y el índice se crean y los 8 tests pasan. La vuelta atrás de la migración no se probó |
 
+### 2.151 Numeración entre timbrados del mismo establecimiento y punto (INT-02 mitigación, 2026-12-14)
+
+Cuarta tarea de la Fase 0 de la línea FCS (historial 2.147), autorizada por el usuario. Mitiga R-2: `invoices.number` es
+único sin el timbrado, y un timbrado nuevo (o reactivado) que arrancaba en un número ya usado en su establecimiento y punto
+hacía fallar la emisión con un 500. La regla definitiva (reiniciar o continuar la numeración al cambiar de timbrado) espera
+N-1; esta mitigación no la decide ni toca el índice.
+
+| Tema | Decisión |
+|---|---|
+| Criterio | Decisión del usuario: al crear un timbrado activo o reactivar uno, su próximo número debe ser mayor al último usado en su establecimiento y punto, por cualquier timbrado y contando las facturas anuladas (su número no se reutiliza). `409 INVOICE_STAMP_NUMBER_CONFLICT`, con el mínimo en el mensaje. Se descartó rechazar solo el número exacto: permitía usar huecos, pero el choque podía aparecer en una emisión posterior |
+| Corrección | Decisión del usuario: el próximo número no se edita después del alta. Un timbrado que choca se desactiva y se registra otro. Se descartó permitir editarlo hacia adelante |
+| Cuándo se controla | Al crear un timbrado activo y al reactivar uno. Un timbrado inactivo no se controla hasta reactivarlo; uno activo no se vuelve a controlar al editarlo, porque avanza sobre sus propios números |
+| Emisión | Si igual choca (datos cargados por fuera), `409 INVOICE_NUMBER_CONFLICT` en lugar de 500. La transacción se revierte: el timbrado no avanza y no queda un hueco en la numeración fiscal |
+| Contrato | Dos `error_code` nuevos (409); sin cambios en rutas, permisos ni en los existentes. El frontend muestra el `message` de los dos sin cambios de código; la ayuda del campo "Próximo número" ahora dice que debe ser mayor al último número emitido en el establecimiento y punto |
+| Próximo número vacío | Defecto anterior encontrado en la revisión en el navegador: el formulario manda `next_number: null` cuando el campo queda vacío, y ese null pisaba el valor por defecto, así que el alta respondía 500 (la columna no admite nulos). Los tests no lo veían porque omitían el campo. Ahora vacío vale 1 (y `is_active` vacío, activo), como dice la ayuda |
+| Tests | `InvoiceIssueTest` (2 nuevos): alta y reactivación que chocan, alta con el próximo número vacío (`null`), otro punto de expedición, timbrado inactivo, edición de uno activo y choque al emitir sin que el timbrado avance. Cada parte comprobada quitándola: el control al crear, el control al reactivar, la traducción del choque al emitir y el valor por defecto del próximo número vacío. `InvoiceIssueTest` también sobre MySQL 8.4.3 local, en bases temporales (antes de la corrección del próximo número vacío) |
+| Navegador | Revisión (SQLite) con el administrador: ayuda nueva, alta con el próximo número vacío y reactivación que chocan (el `message` del 409 en el aviso), alta con un número mayor e inactivo; el cajero ve la lista sin acciones y el recepcionista, el 403. Solo en tema oscuro |
+
 ---
 
 ## 3. Frontend

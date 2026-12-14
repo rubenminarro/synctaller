@@ -5,6 +5,7 @@ namespace Tests\Feature\Invoices;
 use App\Exceptions\InvoiceException;
 use App\Models\Invoice;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class InvoiceIssueTest extends InvoiceTestCase
 {
@@ -248,5 +249,73 @@ class InvoiceIssueTest extends InvoiceTestCase
         $this->postJson("/api/invoices/{$next['id']}/issue")
             ->assertStatus(422)
             ->assertJsonPath('error_code', 'INVOICE_STAMP_EXHAUSTED');
+    }
+
+    /**
+     * INT-02: un timbrado activo (al crearlo o reactivarlo) arranca después del último número usado en su
+     * establecimiento y punto, por cualquier timbrado.
+     */
+    public function test_a_stamp_cannot_reuse_numbers_issued_in_its_establishment_and_point(): void
+    {
+        $this->actingAsAdmin();
+
+        $old = $this->createStamp()->assertCreated()->json('data');
+        foreach ([$this->readyInvoice(), $this->readyInvoice()] as $invoice) {
+            $this->postJson("/api/invoices/{$invoice['id']}/issue")->assertOk();
+        }
+        $this->patchJson("/api/invoice-stamps/{$old['id']}", ['is_active' => false])->assertOk();
+
+        $this->createStamp(['stamp_number' => '87654321'])
+            ->assertStatus(409)
+            ->assertJsonPath('error_code', 'INVOICE_STAMP_NUMBER_CONFLICT')
+            ->assertJsonPath('message', 'El próximo número del timbrado (001-001-0000001) ya se usó: el último número emitido en 001-001 es 001-001-0000002. El próximo número debe ser mayor a 2.');
+        $this->createStamp(['stamp_number' => '87654321', 'next_number' => 2])
+            ->assertStatus(409)->assertJsonPath('error_code', 'INVOICE_STAMP_NUMBER_CONFLICT');
+        // El formulario manda null cuando el campo queda vacío: arranca en 1, como sin el campo.
+        $this->createStamp(['stamp_number' => '87654321', 'next_number' => null])
+            ->assertStatus(409)->assertJsonPath('error_code', 'INVOICE_STAMP_NUMBER_CONFLICT');
+
+        // Otro punto de expedición no comparte la numeración; un timbrado inactivo no se controla hasta reactivarlo.
+        $this->createStamp(['stamp_number' => '87654321', 'expedition_point' => '002', 'next_number' => null, 'is_active' => false])
+            ->assertCreated()->assertJsonPath('data.next_invoice_number', '001-002-0000001');
+        $inactive = $this->createStamp(['stamp_number' => '11112222', 'is_active' => false])->assertCreated()->json('data');
+
+        $new = $this->createStamp(['stamp_number' => '87654321', 'next_number' => 3])->assertCreated()->json('data');
+        $invoice = $this->readyInvoice();
+        $this->postJson("/api/invoices/{$invoice['id']}/issue")->assertOk()->assertJsonPath('data.number', '001-001-0000003');
+
+        // Reactivar: el inactivo arrancaría en 1; el viejo, en 3, ya usado por el nuevo.
+        $this->patchJson("/api/invoice-stamps/{$new['id']}", ['is_active' => false])->assertOk();
+        $this->patchJson("/api/invoice-stamps/{$inactive['id']}", ['is_active' => true])
+            ->assertStatus(409)->assertJsonPath('error_code', 'INVOICE_STAMP_NUMBER_CONFLICT');
+        $this->patchJson("/api/invoice-stamps/{$old['id']}", ['is_active' => true])
+            ->assertStatus(409)->assertJsonPath('error_code', 'INVOICE_STAMP_NUMBER_CONFLICT');
+        $this->patchJson("/api/invoice-stamps/{$new['id']}", ['is_active' => true])
+            ->assertOk()->assertJsonPath('data.next_invoice_number', '001-001-0000004');
+
+        // Un timbrado activo se sigue editando (no se vuelve a controlar).
+        $this->patchJson("/api/invoice-stamps/{$new['id']}", ['valid_until' => now()->addYears(2)->toDateString()])->assertOk();
+    }
+
+    /**
+     * INT-02: si el número igual choca al emitir (datos cargados por fuera), 409 y no 500; el timbrado no avanza.
+     */
+    public function test_a_number_conflict_on_issue_is_a_409_and_the_stamp_does_not_advance(): void
+    {
+        $this->actingAsAdmin();
+
+        $stamp = $this->createStamp()->assertCreated()->json('data');
+        $first = $this->readyInvoice();
+        $this->postJson("/api/invoices/{$first['id']}/issue")->assertOk()->assertJsonPath('data.number', '001-001-0000001');
+
+        DB::table('invoice_stamps')->where('id', $stamp['id'])->update(['next_number' => 1]);
+
+        $second = $this->readyInvoice();
+        $this->postJson("/api/invoices/{$second['id']}/issue")
+            ->assertStatus(409)
+            ->assertJsonPath('error_code', 'INVOICE_NUMBER_CONFLICT');
+
+        $this->assertSame(1, (int) DB::table('invoice_stamps')->where('id', $stamp['id'])->value('next_number'));
+        $this->assertSame('draft', Invoice::find($second['id'])->status->value);
     }
 }
