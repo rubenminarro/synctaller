@@ -22,6 +22,7 @@ use App\Models\WorkOrderAllocation;
 use App\Models\WorkOrderAllocationLine;
 use App\Support\Decimal;
 use App\Support\Format;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -287,16 +288,31 @@ class InvoiceService
 
             $stamp->update(['next_number' => $stamp->next_number + 1]);
 
-            $invoice->update([
-                'status' => InvoiceStatus::ISSUED,
-                'invoice_stamp_id' => $stamp->id,
-                'stamp_number' => $stamp->stamp_number,
-                'stamp_valid_until' => $stamp->valid_until,
-                'number' => $number,
-                'issue_date' => $today,
-                'issued_at' => now(),
-                'issued_by' => $user->id,
-            ]);
+            // INT-02: invoices.number es único sin el timbrado. Si el número ya lo usó otro timbrado (algo que el alta y la
+            // reactivación del timbrado ya rechazan), 409 en lugar de 500; la transacción se revierte y el timbrado no
+            // avanza, así que no queda un hueco en la numeración.
+            try {
+                $invoice->update([
+                    'status' => InvoiceStatus::ISSUED,
+                    'invoice_stamp_id' => $stamp->id,
+                    'stamp_number' => $stamp->stamp_number,
+                    'stamp_valid_until' => $stamp->valid_until,
+                    'number' => $number,
+                    'issue_date' => $today,
+                    'issued_at' => now(),
+                    'issued_by' => $user->id,
+                ]);
+            } catch (UniqueConstraintViolationException $e) {
+                if (str_contains($e->getMessage(), 'invoices.number') || str_contains($e->getMessage(), 'invoices_number_unique')) {
+                    throw new InvoiceException(
+                        "El número {$number} ya fue usado por otra factura. Desactive el timbrado {$stamp->stamp_number} y registre otro con un próximo número mayor.",
+                        409,
+                        'INVOICE_NUMBER_CONFLICT'
+                    );
+                }
+
+                throw $e;
+            }
 
             return $this->load($invoice);
         });

@@ -238,7 +238,7 @@ Todos **COMPLETADOS** según el [criterio](#criterio). Historia en
 | Pendiente | SIFEN y emisión de notas de crédito: fuera de alcance |
 | Reglas | `reglas-de-negocio.md` 6.10 y 6.28 |
 | Depende de | Cierre económico, clientes |
-| Tests | `InvoiceDraft` 7, `InvoiceIssue` 8, `CreditNote` 8, `WorkOrderSaleBreakdown` 1 |
+| Tests | `InvoiceDraft` 7, `InvoiceIssue` 10, `CreditNote` 8, `WorkOrderSaleBreakdown` 1 |
 | Observaciones | Pasado el mes de emisión, una factura se corrige con una nota de crédito registrada (historial 2.88) |
 
 ### Pagos (FASE 16)

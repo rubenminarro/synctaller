@@ -185,7 +185,7 @@ function CreateStampModal({ onClose }: { onClose: () => void }) {
         value={form.next_number}
         onChange={set('next_number')}
         errors={errors}
-        hint="Vacío: empieza en 1. Si el talonario ya se usó, el número siguiente al último emitido."
+        hint="Vacío: empieza en 1. Debe ser mayor al último número emitido en este establecimiento y punto, por cualquier timbrado."
       />
       <SwitchField
         label="Activo"

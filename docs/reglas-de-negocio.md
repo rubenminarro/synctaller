@@ -263,6 +263,12 @@ Cada cambio de regla actualiza este documento en la misma rama.
   activo y vigente con `lockForUpdate` (`001-001-0000001`); números no se reutilizan. Emitida es inmutable
   (`INVOICE_NOT_EDITABLE`). Con pagos vigentes no se anula (`INVOICE_HAS_PAYMENTS`), ni con notas de crédito
   vigentes (`INVOICE_HAS_CREDIT_NOTES`, 6.28), ni con retenciones vigentes (`INVOICE_HAS_WITHHOLDINGS`, 6.33).
+* **Numeración entre timbrados (INT-02, mitigación hasta N-1; historial 2.151):** el número de factura es único sin el
+  timbrado. Al crear un timbrado activo o reactivar uno, su próximo número debe ser **mayor al último usado** en su
+  establecimiento y punto, por cualquier timbrado y contando las facturas anuladas (`INVOICE_STAMP_NUMBER_CONFLICT`,
+  409; el mensaje dice el mínimo). Un timbrado inactivo no se controla hasta reactivarlo; el próximo número no se
+  edita después del alta (se desactiva el timbrado y se crea otro). Si igual choca al emitir, `INVOICE_NUMBER_CONFLICT`
+  (409, nunca 500): la emisión se revierte y el timbrado no avanza.
 * **Plazo de anulación (V19, 2026-11-25):** una factura emitida se anula solo en el **mes de su emisión**
   (`issue_date`, en la zona de la aplicación, `America/Asuncion`): todavía no se declaró. Después corresponde una nota de
   crédito (6.28): `INVOICE_CANCELLATION_PERIOD_CLOSED`, 422. Sin excepciones por rol y para todas las facturas, también
