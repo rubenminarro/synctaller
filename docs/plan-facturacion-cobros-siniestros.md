@@ -461,7 +461,7 @@ diseño técnico listo, pero su implementación espera C-1 y C-2.
 | D-07c | Usuario autorizado en varias cajas abiertas: ¿elige la caja en cada cobro? | COB-03 |
 | D-07d | ¿Se reabre una sesión cerrada? Propuesta: no; se corrige en la siguiente | COB-04 |
 | D-13 | Contenido de la matriz: qué rol recibe cada permiso de registro, anulación y aprobación | Nada: [matriz](matriz-permisos.md) aprobada el 2026-12-14 (historial 2.152) |
-| D-15 | Operaciones del catálogo de SEG-04 y si alguna arranca con `second_user` | SEG-04 |
+| D-15 | Operaciones del catálogo de SEG-04 y si alguna arranca con `second_user` | Nada: resuelta el 2026-12-14 (historial 2.156): las 7 operaciones, aplicadas por etapas, todas en `none`, con protección del segundo aprobador y umbrales opcionales. Diseño en [`diseno-seg-04.md`](diseno-seg-04.md) |
 | D-16 | Tolerancia de la diferencia de caja | COB-04 |
 
 ### 6.3 Requieren validación contable
@@ -505,7 +505,7 @@ diseño técnico listo, pero su implementación espera C-1 y C-2.
 | 0 | SEG-01 | COMPLETADO el 2026-12-14: [matriz](matriz-permisos.md) aprobada (D-13, historial 2.152) | — |
 | 0 | SEG-02 | COMPLETADO el 2026-12-14 (historial 2.153) | — |
 | 0 | SEG-03 | COMPLETADO el 2026-12-14 (historial 2.154) | — |
-| 0 | SEG-04 | PENDIENTE | D-15 |
+| 0 | SEG-04 | PENDIENTE: D-15 resuelta y [diseño](diseno-seg-04.md) aprobado el 2026-12-14 (historial 2.156) | Autorización de la implementación |
 | 1 | FAC-01 | PENDIENTE | N-2, D-06b |
 | 1 | FAC-02 a FAC-07 | PENDIENTE | Fase 0 |
 | 2A | COB-01 a COB-06 | PENDIENTE | Fase 1, D-07a a D-07d, D-16 |

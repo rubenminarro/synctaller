@@ -14,8 +14,8 @@ Ninguna entrega empieza sin autorización del usuario, y cada una con su plan ap
 Próxima línea: **FCS (Facturación, Cobros y Siniestros)**, con el plan aprobado el 2026-12-11 (historial 2.147). Su
 primera entrega es la Fase 0 (integridad y seguridad), en curso: INT-01 e INT-03 completadas el 2026-12-11 (historial
 2.148 y 2.149); INT-04, INT-02 (mitigación), SEG-01, SEG-02 y SEG-03 el 2026-12-14 (2.150 a 2.154; SEG-01 es la
-[matriz de permisos](matriz-permisos.md), aprobada: D-13). La siguiente, por el orden del plan, es SEG-04, que espera la
-autorización del usuario. Lo pendiente sin fase está en "Pendiente sin fase".
+[matriz de permisos](matriz-permisos.md), aprobada: D-13). La siguiente, por el orden del plan, es SEG-04: D-15 resuelta y el
+[diseño](diseno-seg-04.md) aprobado el 2026-12-14 (historial 2.156); la implementación espera la autorización del usuario. Lo pendiente sin fase está en "Pendiente sin fase".
 
 ## Fases
 
@@ -71,7 +71,7 @@ Plan aprobado el 2026-12-11 (historial 2.147). Tareas, dependencias, criterios d
 
 | Fase | Contenido | Estado |
 |---|---|---|
-| 0 | Integridad y seguridad: INT-01 a INT-05, SEG-01 a SEG-04 | EN CURSO: INT-01 e INT-03 COMPLETADOS el 2026-12-11 (historial 2.148 y 2.149) e INT-04, INT-02 (mitigación), SEG-01, SEG-02 y SEG-03 el 2026-12-14 (2.150 a 2.154); el resto PENDIENTE; la regla definitiva de INT-02 espera N-1 y SEG-04, D-15 |
+| 0 | Integridad y seguridad: INT-01 a INT-05, SEG-01 a SEG-04 | EN CURSO: INT-01 e INT-03 COMPLETADOS el 2026-12-11 (historial 2.148 y 2.149) e INT-04, INT-02 (mitigación), SEG-01, SEG-02 y SEG-03 el 2026-12-14 (2.150 a 2.154); el resto PENDIENTE; la regla definitiva de INT-02 espera N-1, y SEG-04 espera la autorización de la implementación (D-15 resuelta, historial 2.156) |
 | 1 | Consolidación de facturación: FAC-01 a FAC-07 | PENDIENTE. FAC-01 espera N-2 y D-06b |
 | 2A | Caja, estado de cuenta y cobranza: COB-01 a COB-06 | PENDIENTE |
 | 2B | Saldos del cliente y anticipos: COB-07 a COB-09 | PENDIENTE: espera la validación contable C-1 y C-2 |
