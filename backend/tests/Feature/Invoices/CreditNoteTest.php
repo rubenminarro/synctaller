@@ -278,8 +278,13 @@ class CreditNoteTest extends InvoiceTestCase
         $this->actingAsMechanic();
         $this->getJson("/api/invoices/{$invoice['id']}/credit-notes")->assertForbidden();
 
+        // SEG-02: el cajero registra, pero solo el administrador anula.
         $this->actingAsRole('cajero');
         $this->register($invoice, $this->body($invoice, ['Tornillos' => 1000]))->assertCreated();
+        $this->postJson("/api/invoices/{$invoice['id']}/credit-notes/{$id}/cancel", ['reason' => 'Mal cargada.'])
+            ->assertForbidden()->assertJsonPath('error_code', 'FORBIDDEN');
+
+        $this->actingAsAdmin();
         $this->postJson("/api/invoices/{$invoice['id']}/credit-notes/{$id}/cancel", ['reason' => 'Mal cargada.'])->assertOk();
     }
 }

@@ -4,7 +4,8 @@ SEG-01 de la línea FCS ([plan](plan-facturacion-cobros-siniestros.md), Fase 0).
 anulación y aprobación, hoy y en las Fases 1 a 5. Sin su aprobación (D-13) no se implementan módulos nuevos; SEG-02
 aplica los cambios a los roles y VAL-03 los verifica por endpoint.
 
-**Estado:** APROBADA por el usuario el 2026-12-14 (D-13, historial 2.152). Decisiones del usuario: solo
+**Estado:** APROBADA por el usuario el 2026-12-14 (D-13, historial 2.152). Los cambios de la sección 2 se aplicaron en
+SEG-02 (historial 2.153): el seeder ya no los asigna y la migración `000078` los quita en los talleres existentes. Decisiones del usuario: solo
 el administrador anula los documentos financieros, los permisos de aprobación de SEG-04 van al administrador y el
 reparto del siniestro sigue en el cajero.
 

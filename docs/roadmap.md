@@ -13,8 +13,8 @@ Ninguna entrega empieza sin autorización del usuario, y cada una con su plan ap
 
 Próxima línea: **FCS (Facturación, Cobros y Siniestros)**, con el plan aprobado el 2026-12-11 (historial 2.147). Su
 primera entrega es la Fase 0 (integridad y seguridad), en curso: INT-01 e INT-03 completadas el 2026-12-11 (historial
-2.148 y 2.149); INT-04, INT-02 (mitigación) y SEG-01 el 2026-12-14 (2.150 a 2.152; SEG-01 es la
-[matriz de permisos](matriz-permisos.md), aprobada: D-13). La siguiente, por el orden del plan, es SEG-02, que espera la
+2.148 y 2.149); INT-04, INT-02 (mitigación), SEG-01 y SEG-02 el 2026-12-14 (2.150 a 2.153; SEG-01 es la
+[matriz de permisos](matriz-permisos.md), aprobada: D-13). La siguiente, por el orden del plan, es SEG-03, que espera la
 autorización del usuario. Lo pendiente sin fase está en "Pendiente sin fase".
 
 ## Fases
@@ -71,7 +71,7 @@ Plan aprobado el 2026-12-11 (historial 2.147). Tareas, dependencias, criterios d
 
 | Fase | Contenido | Estado |
 |---|---|---|
-| 0 | Integridad y seguridad: INT-01 a INT-05, SEG-01 a SEG-04 | EN CURSO: INT-01 e INT-03 COMPLETADOS el 2026-12-11 (historial 2.148 y 2.149) e INT-04, INT-02 (mitigación) y SEG-01 el 2026-12-14 (2.150 a 2.152); el resto PENDIENTE; la regla definitiva de INT-02 espera N-1 y SEG-04, D-15 |
+| 0 | Integridad y seguridad: INT-01 a INT-05, SEG-01 a SEG-04 | EN CURSO: INT-01 e INT-03 COMPLETADOS el 2026-12-11 (historial 2.148 y 2.149) e INT-04, INT-02 (mitigación), SEG-01 y SEG-02 el 2026-12-14 (2.150 a 2.153); el resto PENDIENTE; la regla definitiva de INT-02 espera N-1 y SEG-04, D-15 |
 | 1 | Consolidación de facturación: FAC-01 a FAC-07 | PENDIENTE. FAC-01 espera N-2 y D-06b |
 | 2A | Caja, estado de cuenta y cobranza: COB-01 a COB-06 | PENDIENTE |
 | 2B | Saldos del cliente y anticipos: COB-07 a COB-09 | PENDIENTE: espera la validación contable C-1 y C-2 |
@@ -140,6 +140,7 @@ Resultado de cada corrida de los tests: la local de cada entrega y la de la CI s
 
 | Fecha | Backend | Frontend | Notas |
 |---|---|---|---|
+| 2026-12-14 | Tests puntuales en verde: `tests/Feature/Access`, `Invoices`, `Payments`, `Purchases`, `Claims`, `Seeders` y `Tenancy` (294 corridas; 2 fallas: `PurchaseTest`, corregido después y en verde solo, y `CreateTenantCommandTest` del taller demo, un 401 ajeno al cambio que pasa solo); cada parte comprobada quitándola; `WorkshopRolesTest` también sobre MySQL 8.4.3 local, en bases temporales; Pint sin pendientes | ESLint (sin cambios en el frontend) | SEG-02, registrar no es anular (historial 2.153). Corrida local en la rama `fix/seg-02-separar-anulaciones`, sin la suite completa. Revisión en navegador (SQLite) con cajero, depósito y administrador |
 | 2026-12-14 | 728 tests en verde, 10889 aserciones (antes de SEG-01); sobre MySQL 9.7.4, la suite `Feature`: 588 en verde, 10092 aserciones; Pint sin pendientes | Vitest en verde (74), ESLint y build | INT-02, mitigación de la numeración entre timbrados (historial 2.151). Corrida de la CI sobre `main` (`02e1ee8`), no local |
 | 2026-12-14 | Tests puntuales en verde: `tests/Feature/Invoices`, `Claims`, `Payments`, `Deliveries` y `Seeders` (135 corridas, 4415 aserciones); después de corregir el próximo número vacío, `tests/Feature/Invoices` (31, 1294 aserciones); `InvoiceIssueTest` (2 nuevos, cada parte comprobada quitándola) también sobre MySQL 8.4.3 local, en bases temporales; Pint sin pendientes | ESLint y build (sin tests de Vitest para esta pantalla) | INT-02, mitigación de la numeración entre timbrados (historial 2.151). Corrida local en la rama `fix/int-02-colision-numeracion-timbrado`, sin la suite completa. Revisión en navegador (SQLite) con administrador, cajero y recepcionista |
 | 2026-12-14 | 726 tests en verde, 10762 aserciones (antes de INT-02); sobre MySQL 9.7.4, la suite `Feature`: 586 en verde, 9965 aserciones; Pint sin pendientes | Sin corrida: el cambio no tocó el frontend (la CI lo omite por rutas) | INT-04, número de nota de crédito único por timbrado (historial 2.150). Corrida de la CI sobre `main` (`f4b863d`), no local |

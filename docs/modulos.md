@@ -250,7 +250,7 @@ Todos **COMPLETADOS** según el [criterio](#criterio). Historia en
 | Pendiente | Nada conocido |
 | Reglas | `reglas-de-negocio.md` 6.11 |
 | Depende de | Facturación |
-| Tests | `Payment` 14 |
+| Tests | `Payment` 15 |
 | Observaciones | Las retenciones de IVA y renta (M12, 6.33) cuentan como un pago: descuentan el saldo de la factura. Ver [aseguradoras](#aseguradoras-y-siniestros) |
 
 ## Postventa, reportes y avisos
@@ -356,7 +356,7 @@ Todos **COMPLETADOS** según el [criterio](#criterio).
 | Implementado | ABM de usuarios y roles, seis roles del taller, permisos por operación |
 | Pendiente | Nada conocido |
 | Reglas | `backend/CLAUDE.md` (roles) y `reglas-de-negocio.md` 6.20 |
-| Tests | `UserManagement` 5, `RoleAndPermissionManagement` 7, `WorkshopRoles` 7, `PermissionsGroupedByModule` 2 |
+| Tests | `UserManagement` 5, `RoleAndPermissionManagement` 7, `WorkshopRoles` 9, `PermissionsGroupedByModule` 2 |
 | Observaciones | Probar los permisos con un rol propio, porque el administrador pasa todo |
 
 ### Auditoría (FASE 25)

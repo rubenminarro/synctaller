@@ -503,7 +503,7 @@ diseño técnico listo, pero su implementación espera C-1 y C-2.
 | 0 | INT-02 (mitigación) | COMPLETADO el 2026-12-14 (historial 2.151) | — |
 | 0 | INT-05 | PENDIENTE | Ninguno |
 | 0 | SEG-01 | COMPLETADO el 2026-12-14: [matriz](matriz-permisos.md) aprobada (D-13, historial 2.152) | — |
-| 0 | SEG-02 | PENDIENTE | Ninguno: D-13 aprobada el 2026-12-14 |
+| 0 | SEG-02 | COMPLETADO el 2026-12-14 (historial 2.153) | — |
 | 0 | SEG-03 | PENDIENTE | — |
 | 0 | SEG-04 | PENDIENTE | D-15 |
 | 1 | FAC-01 | PENDIENTE | N-2, D-06b |

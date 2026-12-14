@@ -455,8 +455,9 @@ class RolesAndPermissionsSeeder extends Seeder
     /**
      * Roles del taller además de administrador y mecánico. Lo que queda solo
      * para el administrador: usuarios/roles/permisos, ver costos y margen
-     * (work-orders.view-economics), liquidar comisiones, anular entregas y
-     * gestionar timbrados.
+     * (work-orders.view-economics), liquidar comisiones, anular entregas,
+     * gestionar timbrados y, desde SEG-02 (docs/matriz-permisos.md), anular
+     * los documentos financieros: el rol que registra no recibe su *.cancel.
      *
      * @return array<string, array{description: string, permissions: string[]}>
      */
@@ -550,13 +551,13 @@ class RolesAndPermissionsSeeder extends Seeder
                     'work-orders.index', 'work-orders.show',
                     'invoice-stamps.index',
                     'invoices.index', 'invoices.show', 'invoices.store', 'invoices.update',
-                    'invoices.issue', 'invoices.cancel', 'invoices.destroy',
-                    'invoice-credit-notes.store', 'invoice-credit-notes.cancel',
-                    'invoice-withholdings.store', 'invoice-withholdings.cancel',
-                    'payments.index', 'payments.show', 'payments.store', 'payments.cancel', 'payments.summary',
+                    'invoices.issue', 'invoices.destroy',
+                    'invoice-credit-notes.store',
+                    'invoice-withholdings.store',
+                    'payments.index', 'payments.show', 'payments.store', 'payments.summary',
                     'purchases.index', 'purchases.show',
                     'supplier-payments.index', 'supplier-payments.show', 'supplier-payments.store',
-                    'supplier-payments.cancel', 'supplier-payments.summary', 'accounts-payable.view',
+                    'supplier-payments.summary', 'accounts-payable.view',
                     'vehicle-deliveries.index', 'vehicle-deliveries.show',
                     'vehicle-history.view',
                     'client-notifications.index', 'client-notifications.show', 'client-notifications.resend',
@@ -580,7 +581,7 @@ class RolesAndPermissionsSeeder extends Seeder
                     'parts.change-status', 'parts.manage-suppliers',
                     'inventory.index', 'inventory.show', 'inventory.entry', 'inventory.exit', 'inventory.adjust',
                     'purchases.index', 'purchases.show', 'purchases.store', 'purchases.update', 'purchases.destroy',
-                    'purchases.receive', 'purchases.cancel',
+                    'purchases.receive',
                     'supplier-payments.index', 'supplier-payments.show', 'accounts-payable.view',
                     'work-orders.index', 'work-orders.show',
                     'work-order-parts.index', 'work-order-parts.store', 'work-order-parts.update', 'work-order-parts.reserve',
