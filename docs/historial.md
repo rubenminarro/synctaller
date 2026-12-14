@@ -1819,6 +1819,22 @@ N-1; esta mitigación no la decide ni toca el índice.
 | Tests | `InvoiceIssueTest` (2 nuevos): alta y reactivación que chocan, alta con el próximo número vacío (`null`), otro punto de expedición, timbrado inactivo, edición de uno activo y choque al emitir sin que el timbrado avance. Cada parte comprobada quitándola: el control al crear, el control al reactivar, la traducción del choque al emitir y el valor por defecto del próximo número vacío. `InvoiceIssueTest` también sobre MySQL 8.4.3 local, en bases temporales (antes de la corrección del próximo número vacío) |
 | Navegador | Revisión (SQLite) con el administrador: ayuda nueva, alta con el próximo número vacío y reactivación que chocan (el `message` del 409 en el aviso), alta con un número mayor e inactivo; el cajero ve la lista sin acciones y el recepcionista, el 403. Solo en tema oscuro |
 
+### 2.152 Matriz de permisos financieros y de siniestros (SEG-01, 2026-12-14)
+
+Quinta tarea de la Fase 0 de la línea FCS (historial 2.147), autorizada por el usuario. La auditoría (R-6) encontró que
+los permisos de registrar y de anular ya son distintos, pero cada rol operativo recibe los dos: el cajero registra y anula
+facturas, notas de crédito, retenciones, pagos y pagos a proveedores, y el depósito registra y anula compras. La
+[matriz](matriz-permisos.md) documenta la asignación actual, los cambios y los permisos nuevos de las Fases 1 a 5.
+
+| Tema | Decisión |
+|---|---|
+| Anulaciones | Decisión del usuario: solo el administrador anula los documentos financieros (factura, nota de crédito, retención, pago, pago a proveedor, compra y, en las fases nuevas, movimientos de caja, saldos a favor y lotes). Se descartaron un rol nuevo de supervisión y el jefe de taller |
+| Aprobaciones | Decisión del usuario: los permisos de aprobación de SEG-04 (`*.approve-*`) van al administrador, como las anulaciones |
+| Reparto | Decisión del usuario: la confirmación y el borrado del borrador del reparto siguen en el cajero. Es parte del flujo de facturar el siniestro, una versión confirmada no se borra (se reemplaza) y `destroy` es un permiso distinto de `store` |
+| Permisos nuevos | Operar va al cajero; configurar (cajas, cuentas bancarias, umbrales, políticas) al administrador; las etapas de siniestro, a recepcionista y jefe de taller. Nombres propuestos, ajustables al implementar cada fase |
+| Alcance | Solo documentación: los roles no cambian hasta SEG-02 |
+| Aprobación | El usuario aprobó la matriz tal como está el 2026-12-14 (D-13): SEG-01 completada y SEG-02 sin bloqueo |
+
 ---
 
 ## 3. Frontend

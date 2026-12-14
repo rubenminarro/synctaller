@@ -20,6 +20,7 @@ la discrepancia se registra en la [deuda técnica](deuda-tecnica.md).
 | [`produccion.md`](produccion.md) | Arquitectura de producción, publicación, runbook e inventario del servidor |
 | [`especificacion-aseguradoras.html`](especificacion-aseguradoras.html) | Diseño del módulo de aseguradoras y de la línea SaaS, con las validaciones externas (§9 y §10) |
 | [`plan-facturacion-cobros-siniestros.md`](plan-facturacion-cobros-siniestros.md) | Plan de la línea FCS: auditoría del 2026-12-11, fases 0 a 6, tareas y decisiones pendientes |
+| [`matriz-permisos.md`](matriz-permisos.md) | Matriz de permisos financieros y de siniestros por rol, actual y de las Fases 1 a 5 (SEG-01, D-13) |
 
 Fuera de `docs/`: las convenciones del backend y del frontend están en `backend/CLAUDE.md` y `frontend/CLAUDE.md`, y el
 contrato de la API es el código (`backend/routes/api.php`, los Form Requests y los Resources, con el formato común de

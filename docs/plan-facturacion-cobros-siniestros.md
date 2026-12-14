@@ -203,6 +203,7 @@ Validaciones proporcionales: en cada tarea, los tests del módulo tocado; la sui
      responsable), como `tests/Manual/document_sequence_concurrency.php`.
    * **SEG-01: matriz de permisos por rol.** Documento con los permisos financieros y de siniestros, existentes y de las
      Fases 1 a 5, por rol, incluidos los de aprobación. Sin su aprobación (D-13) no se implementan módulos nuevos.
+     Está en [`matriz-permisos.md`](matriz-permisos.md).
    * **SEG-02: separación entre registrar y anular.** Cada anulación financiera exige su `*.cancel` y nunca el de
      registro (facturas, pagos, notas de crédito, retenciones, pagos a proveedores, borradores del reparto); un test por
      endpoint (con `store` y sin `cancel` → 403); reasignación de roles según la matriz.
@@ -459,7 +460,7 @@ diseño técnico listo, pero su implementación espera C-1 y C-2.
 | D-07b | ¿Los cheques entran en el arqueo? | COB-04 |
 | D-07c | Usuario autorizado en varias cajas abiertas: ¿elige la caja en cada cobro? | COB-03 |
 | D-07d | ¿Se reabre una sesión cerrada? Propuesta: no; se corrige en la siguiente | COB-04 |
-| D-13 | Contenido de la matriz: qué rol recibe cada permiso de registro, anulación y aprobación | SEG-02, Fases 1 a 5 |
+| D-13 | Contenido de la matriz: qué rol recibe cada permiso de registro, anulación y aprobación | Nada: [matriz](matriz-permisos.md) aprobada el 2026-12-14 (historial 2.152) |
 | D-15 | Operaciones del catálogo de SEG-04 y si alguna arranca con `second_user` | SEG-04 |
 | D-16 | Tolerancia de la diferencia de caja | COB-04 |
 
@@ -501,8 +502,8 @@ diseño técnico listo, pero su implementación espera C-1 y C-2.
 | 0 | INT-04 | COMPLETADO el 2026-12-14 (historial 2.150) | — |
 | 0 | INT-02 (mitigación) | COMPLETADO el 2026-12-14 (historial 2.151) | — |
 | 0 | INT-05 | PENDIENTE | Ninguno |
-| 0 | SEG-01 | PENDIENTE | — |
-| 0 | SEG-02 | PENDIENTE | D-13 |
+| 0 | SEG-01 | COMPLETADO el 2026-12-14: [matriz](matriz-permisos.md) aprobada (D-13, historial 2.152) | — |
+| 0 | SEG-02 | PENDIENTE | Ninguno: D-13 aprobada el 2026-12-14 |
 | 0 | SEG-03 | PENDIENTE | — |
 | 0 | SEG-04 | PENDIENTE | D-15 |
 | 1 | FAC-01 | PENDIENTE | N-2, D-06b |
