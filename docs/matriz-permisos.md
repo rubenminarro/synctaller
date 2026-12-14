@@ -125,7 +125,8 @@ asignan.
 | `client-credits.approve-cancel` | Aprobar la anulación de un saldo a favor (2B) | ✓ | | | | | |
 
 El solicitante de cada operación es quien tiene el permiso de la operación (hoy, solo el administrador anula). Nunca
-aprueba su propia solicitud. Las operaciones del catálogo y si alguna arranca con `second_user` son D-15.
+aprueba su propia solicitud. Las operaciones del catálogo y si alguna arranca con `second_user` son D-15, resuelta el
+2026-12-14 (historial 2.156): las 7, todas en `none`. El diseño está en [`diseno-seg-04.md`](diseno-seg-04.md).
 
 ### Fase 1: consolidación de facturación
 

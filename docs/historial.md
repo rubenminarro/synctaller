@@ -1877,6 +1877,21 @@ La CI sobre `main` después del merge de SEG-03 (`4de43c2`, corrida 49353378616)
 | Tests | `CreateTenantCommandTest` fuerza una contraseña con `</>`, `\<` e `<info>` (administrador) y otra con `<bg=red>` y `</>` (demo): se muestran tal cual y permiten entrar. `InitialPasswordTest`: casos fijos y 2000 contraseñas generadas se muestran sin cambios. Sin el escape, fallan los tres |
 | CI de SEG-03 | Decisión del usuario (2a): no se re-ejecuta la corrida fallida; la de `main` después de este arreglo registra las dos entregas |
 
+### 2.156 Catálogo y política inicial de la autorización adicional (D-15, SEG-04, 2026-12-14)
+
+Decisión del usuario sobre D-15 del plan FCS (historial 2.147), con la recomendación propuesta. Abre el diseño de SEG-04
+en [`diseno-seg-04.md`](diseno-seg-04.md), aprobado el mismo día con las preguntas P-1 a P-7 respondidas según la propuesta.
+
+| Tema | Decisión |
+|---|---|
+| Contexto | Por la matriz aprobada (D-13, 2.152) y SEG-02 (2.153), hoy solo el administrador anula y solo el administrador aprueba. Como nadie aprueba su propia solicitud, `second_user` exige dos administradores; con uno solo, la operación quedaría trabada |
+| Catálogo | Las 7 operaciones del plan, aplicadas por etapas: anular factura, pago, nota de crédito y retención se pueden configurar desde SEG-04. Cierre de caja con diferencia, devolución de dinero y anulación de un saldo a favor se activan con las Fases 2A y 2B. Se descartaron "solo lo que existe hoy" (cada fase volvería a tocar el catálogo) y sumar compras, pagos a proveedores o entregas (fuera del plan y de la matriz) |
+| Política inicial | `none` en todas: con `none` el contrato no cambia. Se descartaron arrancar la anulación de pagos con `second_user` y todas con `second_user` |
+| Protección | La API no deja activar `second_user` en una operación si no queda otro usuario que pueda aprobarla |
+| Umbrales | Monto mínimo y antigüedad mínima, opcionales y vacíos por defecto (sin valor: se aplica siempre) |
+| Diseño (P-1 a P-7) | Decisión del usuario: todas según la propuesta. Con los dos umbrales, basta con alcanzar uno (P-1). Al aprobar, la traza del documento queda a nombre del solicitante; el aprobador, en la solicitud (P-2). El solicitante puede retirar su solicitud pendiente (P-3). Volver a `none` no retira las pendientes (P-4). Se acepta la clave nueva `pending_approval`, siempre `null` con `none` (P-5). Los 4 permisos de aprobación se crean ahora y los 3 de la Fase 2 con su fase (P-6). Las solicitudes no vencen (P-7) |
+| Para después | Si algún rol distinto del administrador vuelve a anular con aprobación, ahí `second_user` tiene más sentido. Cambia la matriz: es otra decisión, fuera de D-15 |
+
 ---
 
 ## 3. Frontend
