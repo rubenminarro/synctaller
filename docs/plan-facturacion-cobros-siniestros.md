@@ -498,7 +498,8 @@ diseño técnico listo, pero su implementación espera C-1 y C-2.
 |---|---|---|---|
 | 0 | INT-01 | COMPLETADO el 2026-12-11 (historial 2.148) | — |
 | 0 | INT-03 | COMPLETADO el 2026-12-11 (historial 2.149) | — |
-| 0 | INT-04, INT-02 (mitigación), INT-05 | PENDIENTE | Ninguno |
+| 0 | INT-04 | COMPLETADO el 2026-12-14 (historial 2.150) | — |
+| 0 | INT-02 (mitigación), INT-05 | PENDIENTE | Ninguno |
 | 0 | SEG-01 | PENDIENTE | — |
 | 0 | SEG-02 | PENDIENTE | D-13 |
 | 0 | SEG-03 | PENDIENTE | — |

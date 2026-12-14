@@ -238,7 +238,7 @@ Todos **COMPLETADOS** según el [criterio](#criterio). Historia en
 | Pendiente | SIFEN y emisión de notas de crédito: fuera de alcance |
 | Reglas | `reglas-de-negocio.md` 6.10 y 6.28 |
 | Depende de | Cierre económico, clientes |
-| Tests | `InvoiceDraft` 7, `InvoiceIssue` 8, `CreditNote` 6, `WorkOrderSaleBreakdown` 1 |
+| Tests | `InvoiceDraft` 7, `InvoiceIssue` 8, `CreditNote` 8, `WorkOrderSaleBreakdown` 1 |
 | Observaciones | Pasado el mes de emisión, una factura se corrige con una nota de crédito registrada (historial 2.88) |
 
 ### Pagos (FASE 16)
@@ -414,7 +414,7 @@ responsable.
 | M6 | Autorizaciones | COMPLETADO | 6.25 | `InsurerAuthorization` 7 |
 | M7 | Bloqueo de OT y excepciones | COMPLETADO | 6.26 | `WorkOrderInsurerFlow` 8 |
 | M8 | Reparto económico | COMPLETADO | 6.27 | `WorkOrderAllocation` 9, `WorkOrderSaleBreakdown` 1 |
-| P10 | Notas de crédito registradas | COMPLETADO | 6.28 | `CreditNote` 6 |
+| P10 | Notas de crédito registradas | COMPLETADO | 6.28 | `CreditNote` 8 |
 | M9 | Facturas por responsable | COMPLETADO | 6.29 | `AllocationInvoice` 7 |
 | M10 | Deducible facturado, modalidad neta | COMPLETADO, **encendido** desde V16 (2026-11-25) | 6.31 | `DeductibleNetMode` 5 |
 | M11 | Reportes | COMPLETADO | 6.30 | `InsurerReports` 4 |

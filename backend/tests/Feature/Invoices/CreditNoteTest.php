@@ -5,6 +5,7 @@ namespace Tests\Feature\Invoices;
 use App\Exceptions\InvoiceException;
 use App\Models\InvoiceCreditNote;
 use App\Models\InvoiceStamp;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Notas de crédito emitidas fuera del sistema y registradas sobre una factura
@@ -172,6 +173,78 @@ class CreditNoteTest extends InvoiceTestCase
             ->assertStatus(409)->assertJsonPath('error_code', 'CREDIT_NOTE_DUPLICATE_NUMBER');
 
         $this->get("/api/invoices/{$invoice['id']}/pdf")->assertOk();
+    }
+
+    /**
+     * INT-04: el número es único por timbrado entre las vigentes, en cualquier factura. Una nota sin timbrado
+     * (anterior a V18) bloquea su número para cualquier timbrado.
+     */
+    public function test_the_number_is_unique_per_stamp_across_invoices(): void
+    {
+        $this->actingAsAdmin();
+        $first = $this->issuedInvoice();
+        $second = $this->issuedInvoice();
+        $number = '001-001-0000123';
+
+        $note = $this->register($first, $this->body($first, ['Tornillos' => 1000], ['number' => $number]))->assertCreated()->json('data');
+
+        $this->register($second, $this->body($second, ['Tornillos' => 1000], ['number' => $number]))
+            ->assertStatus(409)
+            ->assertJsonPath('error_code', 'CREDIT_NOTE_DUPLICATE_NUMBER')
+            ->assertJsonPath('message', "Ya hay una nota de crédito vigente con el número {$number} y el timbrado 12345678.");
+        $this->register($second, $this->body($second, ['Tornillos' => 1000], ['number' => $number, 'stamp_number' => '87654321']))
+            ->assertCreated();
+
+        // Anulada libera el número también en otra factura.
+        $this->postJson("/api/invoices/{$first['id']}/credit-notes/{$note['id']}/cancel", ['reason' => 'Factura equivocada.'])->assertOk();
+        $this->register($second, $this->body($second, ['Tornillos' => 1000], ['number' => $number]))->assertCreated();
+
+        // Una nota anterior a V18, sin timbrado.
+        InvoiceCreditNote::create([
+            'invoice_id' => $first['id'],
+            'number' => '001-001-0000777',
+            'stamp_number' => null,
+            'issue_date' => now()->toDateString(),
+            'reason' => 'Registrada antes de V18.',
+            'status' => 'registered',
+            'total' => 1000,
+            'registered_by' => auth()->id(),
+        ]);
+        $this->register($second, $this->body($second, ['Tornillos' => 1000], ['number' => '001-001-0000777', 'stamp_number' => '99999999']))
+            ->assertStatus(409)->assertJsonPath('error_code', 'CREDIT_NOTE_DUPLICATE_NUMBER');
+    }
+
+    /**
+     * INT-04: si otro registro simultáneo sobre otra factura gana la carrera entre el control y el alta, el índice
+     * único lo frena con el mismo 409, nunca un 500.
+     */
+    public function test_a_concurrent_duplicate_on_another_invoice_is_a_409(): void
+    {
+        $this->actingAsAdmin();
+        $first = $this->issuedInvoice();
+        $second = $this->issuedInvoice();
+        $number = '001-001-0000456';
+
+        InvoiceCreditNote::creating(function (InvoiceCreditNote $creditNote) use ($first, $number) {
+            if ($creditNote->number === $number && $creditNote->invoice_id !== $first['id']) {
+                DB::table('invoice_credit_notes')->insert([
+                    'invoice_id' => $first['id'],
+                    'number' => $number,
+                    'stamp_number' => '12345678',
+                    'issue_date' => now()->toDateString(),
+                    'reason' => 'Registro simultáneo.',
+                    'status' => 'registered',
+                    'total' => 1000,
+                    'registered_by' => auth()->id(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+        });
+
+        $this->register($second, $this->body($second, ['Tornillos' => 1000], ['number' => $number]))
+            ->assertStatus(409)->assertJsonPath('error_code', 'CREDIT_NOTE_DUPLICATE_NUMBER');
+        $this->assertSame(0, InvoiceCreditNote::where('invoice_id', $second['id'])->count());
     }
 
     public function test_the_sales_report_shows_the_credit_notes(): void

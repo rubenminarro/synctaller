@@ -1784,6 +1784,23 @@ serializa todos los pagos a crédito, y una colisión del índice único respond
 | Contrato | Sin cambios en rutas, permisos, formato del número ni respuestas exitosas; los pagos al contado no usan la serie. El frontend no cambia |
 | Concurrencia | La prueba contra MySQL con pagos simultáneos queda para INT-05, que extiende `tests/Manual/document_sequence_concurrency.php` |
 
+### 2.150 Número de nota de crédito único por timbrado (INT-04, 2026-12-14)
+
+Tercera tarea de la Fase 0 de la línea FCS (historial 2.147), autorizada por el usuario. Corrige R-4: el número de una nota
+de crédito era único entre las vigentes sin mirar el timbrado, y el control solo bloqueaba la factura de la nota, así que
+dos registros simultáneos sobre facturas distintas podían cargar el mismo número.
+
+| Tema | Decisión |
+|---|---|
+| Regla | El número es único por timbrado entre las vigentes, en cualquier factura: el mismo número con otro timbrado se acepta. Una nota anulada libera su número, como antes |
+| Notas sin timbrado | Decisión del usuario: una nota anterior a V18 sin timbrado bloquea su número para cualquier timbrado (no se sabe cuál tenía). Se descartó tratarlas como un grupo aparte |
+| Concurrencia | Decisión del usuario: índice único `(stamp_number, number, registered_key)`, con `registered_key` columna virtual que vale 1 si la nota está vigente y nulo si está anulada (los nulos no chocan). Se descartó dejar solo el control con la factura bloqueada que decía el plan: no cubre facturas distintas. El índice no depende de la normativa (el plan excluye esos, Fase 0, punto 7). Las notas sin timbrado no entran en el índice; no hace falta, porque ya no se crean |
+| Conflicto | El control previo y el índice responden el mismo `409 CREDIT_NOTE_DUPLICATE_NUMBER`, nunca un 500. El mensaje ahora nombra el timbrado |
+| Datos existentes | La regla anterior era más estricta (número único entre las vigentes), así que la migración `000077` no puede fallar con los datos de los talleres |
+| Contrato | Sin cambios en rutas, permisos, `error_code` ni código HTTP; solo el texto del mensaje. El frontend no cambia |
+| Mayúsculas | Como antes, MySQL compara el número sin distinguir mayúsculas (`nc-1` = `NC-1`); SQLite, sí. No se cambia |
+| Tests | `CreditNoteTest` (2 nuevos): unicidad por timbrado entre facturas, número liberado al anular, nota sin timbrado, y un duplicado simultáneo (insertado entre el control y el alta) que responde 409. Cada parte comprobada quitándola: el timbrado en el control, la nota sin timbrado, la traducción del choque y el índice. `CreditNoteTest` también sobre MySQL 8.4.3 local, en bases temporales: la columna virtual y el índice se crean y los 8 tests pasan. La vuelta atrás de la migración no se probó |
+
 ---
 
 ## 3. Frontend
