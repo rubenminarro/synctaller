@@ -9,6 +9,8 @@ export type InternalNotificationType =
   | 'part_out_of_stock'
   | 'extra_part_awaiting_approval'
   | 'accounts_payable_overdue'
+  | 'operation_approval_requested'
+  | 'operation_approval_decided'
 
 /** `UserNotificationResource`: aviso interno de la bandeja del usuario. */
 export interface UserNotification {
@@ -17,7 +19,7 @@ export interface UserNotification {
   title: string | null
   message: string | null
   /** Documento que lo originó; las cuentas por pagar vencidas no tienen. */
-  subject: { type: 'budget' | 'work_order'; id: number; code: string | null } | null
+  subject: { type: 'budget' | 'work_order' | 'operation_approval'; id: number; code: string | null } | null
   read_at: string | null
   created_at: string
 }
@@ -34,6 +36,8 @@ export const INTERNAL_NOTIFICATION_TYPES: Record<InternalNotificationType, strin
   part_out_of_stock: 'Repuesto sin stock',
   extra_part_awaiting_approval: 'Repuesto extra pendiente de aprobación',
   accounts_payable_overdue: 'Cuentas por pagar vencidas',
+  operation_approval_requested: 'Solicitud pendiente de aprobación',
+  operation_approval_decided: 'Solicitud de aprobación decidida',
 }
 
 /** Pantalla del documento que originó el aviso (cuentas por pagar no tiene documento propio). */
@@ -41,6 +45,8 @@ export function internalNotificationLink(notification: UserNotification): string
   if (notification.subject?.type === 'budget') return `/budgets/${notification.subject.id}`
   if (notification.subject?.type === 'work_order') return `/work-orders/${notification.subject.id}`
   if (notification.type.value === 'accounts_payable_overdue') return '/accounts-payable'
+  // SEG-04: la bandeja de aprobaciones (las solicitudes no tienen pantalla propia).
+  if (notification.subject?.type === 'operation_approval') return '/operation-approvals'
   return null
 }
 

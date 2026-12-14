@@ -7,6 +7,7 @@ use App\Enums\AllocationStatus;
 use App\Enums\CancellationReasonCode;
 use App\Enums\InvoiceCondition;
 use App\Enums\InvoiceStatus;
+use App\Enums\SensitiveOperation;
 use App\Enums\TaxRate;
 use App\Enums\WorkOrderStatus;
 use App\Exceptions\AllocationException;
@@ -17,6 +18,7 @@ use App\Models\Insurer;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\InvoiceStamp;
+use App\Models\OperationApproval;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderAllocation;
@@ -36,7 +38,8 @@ class InvoiceService
     public function __construct(
         protected WorkOrderSaleBreakdown $saleBreakdown,
         protected OwnerShareService $ownerShare,
-        protected AllocationBillingService $allocationBilling
+        protected AllocationBillingService $allocationBilling,
+        protected OperationPolicyService $policies
     ) {}
 
     /**
@@ -319,9 +322,18 @@ class InvoiceService
         });
     }
 
-    public function cancel(Invoice $invoice, string $reason, User $user, ?CancellationReasonCode $reasonCode = null): Invoice
-    {
-        return DB::transaction(function () use ($invoice, $reason, $user, $reasonCode) {
+    /**
+     * Anula la factura o, si la política lo pide (SEG-04), deja la solicitud pendiente y la devuelve. `$approved` es la
+     * solicitud ya aprobada que se ejecuta (`OperationApprovalService`).
+     */
+    public function cancel(
+        Invoice $invoice,
+        string $reason,
+        User $user,
+        ?CancellationReasonCode $reasonCode = null,
+        ?OperationApproval $approved = null
+    ): Invoice|OperationApproval {
+        return DB::transaction(function () use ($invoice, $reason, $user, $reasonCode, $approved) {
 
             $invoice = Invoice::whereKey($invoice->id)->lockForUpdate()->firstOrFail();
 
@@ -366,6 +378,11 @@ class InvoiceService
                     422,
                     'INVOICE_HAS_WITHHOLDINGS'
                 );
+            }
+
+            if ($approved === null
+                && ($request = $this->policies->requestIfRequired(SensitiveOperation::INVOICE_CANCEL, $invoice, $reason, $reasonCode, $user))) {
+                return $request;
             }
 
             $invoice->update([

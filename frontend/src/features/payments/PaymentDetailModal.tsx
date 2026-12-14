@@ -9,8 +9,11 @@ import { ErrorState, LoadingState } from '@/components/ui/States'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { useAuth } from '@/features/auth/useAuth'
 import { INVOICE_PAYMENT_STATUS } from '@/features/invoices/api'
+import { cancellationMessage } from '@/features/operation-approvals/api'
+import { PendingApprovalNotice } from '@/features/operation-approvals/PendingApprovalNotice'
 import { PAYMENT_STATUS, paymentsApi, type Payment } from '@/features/payments/api'
 import { formatDate, formatDateTime, formatGuarani } from '@/lib/format'
+import { toast } from '@/lib/toast'
 import { useApiMutation } from '@/lib/useApiMutation'
 import { cancellationReasonText, type CancellationInput } from '@/lib/cancellation'
 
@@ -22,9 +25,12 @@ export function PaymentDetailModal({ paymentId, onClose }: { paymentId: number; 
   const payment = query.data
 
   const cancel = useApiMutation((input: CancellationInput) => paymentsApi.cancel(paymentId, input), {
-    invalidate: [['payments'], ['invoices']],
-    successMessage: 'Pago anulado.',
-    onSuccess: () => setCancelling(false),
+    invalidate: [['payments'], ['invoices'], ['operation-approvals']],
+    // Con la política de SEG-04 puede quedar pendiente de aprobación (202).
+    onSuccess: (outcome) => {
+      toast.success(cancellationMessage(outcome, 'Pago anulado.'))
+      setCancelling(false)
+    },
   })
 
   if (cancelling && payment) {
@@ -62,7 +68,7 @@ export function PaymentDetailModal({ paymentId, onClose }: { paymentId: number; 
             Cerrar
           </button>
           {payment?.receipt_number && <DownloadButton label="Recibo" onDownload={() => paymentsApi.receipt(payment)} />}
-          {registered && can('payments.cancel') && (
+          {registered && !payment?.pending_approval && can('payments.cancel') && (
             <button type="button" className="btn btn-outline-danger" onClick={() => setCancelling(true)}>
               <IconBan size={18} className="me-1" aria-hidden="true" />
               Anular
@@ -71,6 +77,9 @@ export function PaymentDetailModal({ paymentId, onClose }: { paymentId: number; 
         </>
       }
     >
+      {payment?.pending_approval && (
+        <PendingApprovalNotice pending={payment.pending_approval} invalidate={[['payments'], ['invoices']]} />
+      )}
       {payment ? <PaymentData payment={payment} /> : query.error ? <ErrorState error={query.error} onRetry={() => void query.refetch()} /> : <LoadingState />}
     </Modal>
   )

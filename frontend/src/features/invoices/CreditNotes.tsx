@@ -6,7 +6,10 @@ import { FormModal } from '@/components/ui/FormModal'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { useAuth } from '@/features/auth/useAuth'
 import { CREDIT_NOTE_STATUS, creditableByItem, creditNoteInput, creditNotesApi, type CreditNote, type Invoice } from '@/features/invoices/api'
+import { cancellationMessage } from '@/features/operation-approvals/api'
+import { PendingApprovalNotice } from '@/features/operation-approvals/PendingApprovalNotice'
 import { formatDate, formatDateTime, formatGuarani, todayInput } from '@/lib/format'
+import { toast } from '@/lib/toast'
 import { useApiMutation } from '@/lib/useApiMutation'
 import { validationErrors } from '@/services/api'
 import { cancellationReasonText, type CancellationInput } from '@/lib/cancellation'
@@ -23,9 +26,12 @@ export function CreditNotesCard({ invoice }: { invoice: Invoice }) {
   const canRegister = invoice.status.value === 'issued' && Number(invoice.payment_summary.balance) > 0 && can('invoice-credit-notes.store')
 
   const cancel = useApiMutation((input: CancellationInput) => creditNotesApi.cancel(invoice.id, cancelling?.id ?? 0, input), {
-    invalidate: [['invoices'], ['work-orders']],
-    successMessage: 'Nota de crédito anulada.',
-    onSuccess: () => setCancelling(null),
+    invalidate: [['invoices'], ['work-orders'], ['operation-approvals']],
+    // Con la política de SEG-04 puede quedar pendiente de aprobación (202).
+    onSuccess: (outcome) => {
+      toast.success(cancellationMessage(outcome, 'Nota de crédito anulada.'))
+      setCancelling(null)
+    },
   })
 
   if (notes.length === 0 && !canRegister) return null
@@ -57,7 +63,7 @@ export function CreditNotesCard({ invoice }: { invoice: Invoice }) {
                 <span className="small text-secondary">{formatDate(note.issue_date)}</span>
                 <StatusBadge value={note.status.value} map={CREDIT_NOTE_STATUS} />
                 <span className="ms-auto fw-bold">{formatGuarani(note.total)}</span>
-                {note.status.value === 'registered' && can('invoice-credit-notes.cancel') && (
+                {note.status.value === 'registered' && !note.pending_approval && can('invoice-credit-notes.cancel') && (
                   <button type="button" className="btn btn-sm btn-ghost-danger" onClick={() => setCancelling(note)}>
                     <IconBan size={16} className="me-1" aria-hidden="true" />
                     Anular
@@ -75,6 +81,7 @@ export function CreditNotesCard({ invoice }: { invoice: Invoice }) {
                 Registrada {formatDateTime(note.created_at)}
                 {note.registered_by && ` por ${note.registered_by.name}`}
               </div>
+              {note.pending_approval && <PendingApprovalNotice pending={note.pending_approval} invalidate={[['invoices']]} compact />}
               {note.status.value === 'cancelled' && (
                 <div className="small text-red">
                   Anulada {formatDateTime(note.cancelled_at)}

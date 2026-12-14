@@ -354,6 +354,20 @@ class RolesAndPermissionsSeeder extends Seeder
 
             /* system settings permissions (solo administrador): logo del sistema */
             'system-settings.update',
+
+            /*
+             * SEG-04, autorización adicional (solo administrador, matriz de permisos). Los de la Fase 2
+             * (cash-sessions.approve-difference, client-refunds.approve, client-credits.approve-cancel) llegan con su
+             * fase. En los talleres existentes los crea la migración 000081.
+             */
+            'operation-policies.index',
+            'operation-policies.update',
+            'operation-approvals.index',
+            'operation-approvals.show',
+            'invoices.approve-cancel',
+            'payments.approve-cancel',
+            'invoice-credit-notes.approve-cancel',
+            'invoice-withholdings.approve-cancel',
         ];
 
         foreach ($permissions as $permission) {

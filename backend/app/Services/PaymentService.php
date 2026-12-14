@@ -8,8 +8,10 @@ use App\Enums\InvoiceCondition;
 use App\Enums\InvoiceStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Enums\SensitiveOperation;
 use App\Exceptions\PaymentException;
 use App\Models\Invoice;
+use App\Models\OperationApproval;
 use App\Models\Payment;
 use App\Models\User;
 use Carbon\Carbon;
@@ -24,7 +26,8 @@ use Illuminate\Support\Facades\DB;
 class PaymentService
 {
     public function __construct(
-        protected DocumentSequenceService $documentSequences
+        protected DocumentSequenceService $documentSequences,
+        protected OperationPolicyService $policies
     ) {}
 
     public function register(Invoice $invoice, array $data, User $user): Payment
@@ -98,9 +101,18 @@ class PaymentService
         });
     }
 
-    public function cancel(Payment $payment, string $reason, User $user, ?CancellationReasonCode $reasonCode = null): Payment
-    {
-        return DB::transaction(function () use ($payment, $reason, $user, $reasonCode) {
+    /**
+     * Anula el pago o, si la política lo pide (SEG-04), deja la solicitud pendiente y la devuelve. `$approved` es la
+     * solicitud ya aprobada que se ejecuta (`OperationApprovalService`).
+     */
+    public function cancel(
+        Payment $payment,
+        string $reason,
+        User $user,
+        ?CancellationReasonCode $reasonCode = null,
+        ?OperationApproval $approved = null
+    ): Payment|OperationApproval {
+        return DB::transaction(function () use ($payment, $reason, $user, $reasonCode, $approved) {
 
             Invoice::whereKey($payment->invoice_id)->lockForUpdate()->firstOrFail();
             $payment = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
@@ -111,6 +123,11 @@ class PaymentService
                     422,
                     'PAYMENT_NOT_CANCELLABLE'
                 );
+            }
+
+            if ($approved === null
+                && ($request = $this->policies->requestIfRequired(SensitiveOperation::PAYMENT_CANCEL, $payment, $reason, $reasonCode, $user))) {
+                return $request;
             }
 
             $payment->update([

@@ -5,7 +5,7 @@ Diseño funcional y de datos de la tarea SEG-04 de la Fase 0 de la línea FCS
 (historial 2.156), y de la [matriz de permisos](matriz-permisos.md) aprobada (D-13).
 
 **Estado:** APROBADO por el usuario el 2026-12-14, con las preguntas de la sección 8 respondidas según la propuesta
-(historial 2.156). La implementación espera su autorización.
+(historial 2.156). Implementado el 2026-12-14 (historial 2.157, que registra las diferencias con este diseño).
 
 ## 1. Punto de partida
 

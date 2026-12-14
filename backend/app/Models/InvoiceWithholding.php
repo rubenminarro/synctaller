@@ -7,6 +7,7 @@ use App\Enums\WithholdingStatus;
 use App\Enums\WithholdingTax;
 use App\Exceptions\InvoiceException;
 use App\Traits\Auditable;
+use App\Traits\HasPendingApproval;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,7 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class InvoiceWithholding extends Model
 {
-    use Auditable;
+    use Auditable, HasPendingApproval;
 
     private const CANCELLATION_FIELDS = ['status', 'cancelled_at', 'cancelled_by', 'cancellation_reason', 'cancellation_reason_code', 'updated_at'];
 

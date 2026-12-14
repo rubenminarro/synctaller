@@ -13,10 +13,15 @@ enum InternalNotificationType: string
     case PART_OUT_OF_STOCK = 'part_out_of_stock';
     case EXTRA_PART_AWAITING_APPROVAL = 'extra_part_awaiting_approval';
     case ACCOUNTS_PAYABLE_OVERDUE = 'accounts_payable_overdue';
+    // SEG-04: van por permiso (quien puede aprobar) y al solicitante, no por rol.
+    case OPERATION_APPROVAL_REQUESTED = 'operation_approval_requested';
+    case OPERATION_APPROVAL_DECIDED = 'operation_approval_decided';
 
     public function label(): string
     {
         return match ($this) {
+            self::OPERATION_APPROVAL_REQUESTED => 'Solicitud pendiente de aprobación',
+            self::OPERATION_APPROVAL_DECIDED => 'Solicitud de aprobación decidida',
             self::BUDGET_APPROVED => 'Presupuesto aprobado',
             self::BUDGET_REJECTED => 'Presupuesto rechazado',
             self::WORK_ORDER_COMPLETED => 'Orden de trabajo completada',

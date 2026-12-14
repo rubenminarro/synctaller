@@ -5,11 +5,13 @@ namespace App\Services;
 use App\Enums\CancellationReasonCode;
 use App\Enums\InvoiceCondition;
 use App\Enums\InvoiceStatus;
+use App\Enums\SensitiveOperation;
 use App\Enums\WithholdingStatus;
 use App\Enums\WithholdingTax;
 use App\Exceptions\InvoiceException;
 use App\Models\Invoice;
 use App\Models\InvoiceWithholding;
+use App\Models\OperationApproval;
 use App\Models\User;
 use App\Support\Decimal;
 use App\Support\Format;
@@ -24,6 +26,10 @@ use Illuminate\Support\Facades\DB;
  */
 class InvoiceWithholdingService
 {
+    public function __construct(
+        protected OperationPolicyService $policies
+    ) {}
+
     /**
      * @param  array{tax: string, amount: int|string, certificate_number: string, certificate_stamp_number: string, withholding_date: string}  $data
      */
@@ -80,14 +86,28 @@ class InvoiceWithholdingService
         });
     }
 
-    public function cancel(InvoiceWithholding $withholding, string $reason, User $user, ?CancellationReasonCode $reasonCode = null): InvoiceWithholding
-    {
-        return DB::transaction(function () use ($withholding, $reason, $user, $reasonCode) {
+    /**
+     * Anula la retención o, si la política lo pide (SEG-04), deja la solicitud pendiente y la devuelve. `$approved` es
+     * la solicitud ya aprobada que se ejecuta (`OperationApprovalService`).
+     */
+    public function cancel(
+        InvoiceWithholding $withholding,
+        string $reason,
+        User $user,
+        ?CancellationReasonCode $reasonCode = null,
+        ?OperationApproval $approved = null
+    ): InvoiceWithholding|OperationApproval {
+        return DB::transaction(function () use ($withholding, $reason, $user, $reasonCode, $approved) {
             Invoice::whereKey($withholding->invoice_id)->lockForUpdate()->first();
             $withholding = InvoiceWithholding::whereKey($withholding->id)->lockForUpdate()->firstOrFail();
 
             if ($withholding->status !== WithholdingStatus::REGISTERED) {
                 throw new InvoiceException('La retención ya está anulada.', 422, 'INVOICE_WITHHOLDING_NOT_CANCELLABLE');
+            }
+
+            if ($approved === null
+                && ($request = $this->policies->requestIfRequired(SensitiveOperation::WITHHOLDING_CANCEL, $withholding, $reason, $reasonCode, $user))) {
+                return $request;
             }
 
             $withholding->update([

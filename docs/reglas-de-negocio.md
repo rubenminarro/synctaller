@@ -1212,3 +1212,46 @@ Entrega M11 de `docs/especificacion-aseguradoras.html`, al reabrir V7 (decisione
 * **Avisos de cliente:** el cliente de una aseguradora vigente no los recibe (6.17). Eliminada la aseguradora, vuelve a
   recibirlos según su casilla. Una factura a nombre de la aseguradora nunca genera un aviso al dueño del vehículo.
 * **Ficha del cliente:** `ShowClientResource` trae `insurer` (`id`, `code`) de su aseguradora vigente, o `null`.
+
+## 6.40 Autorización adicional de operaciones sensibles
+
+Tarea SEG-04 de la línea FCS (D-15 y diseño aprobados por el usuario el 2026-12-14, historial 2.156;
+[`diseno-seg-04.md`](diseno-seg-04.md); `OperationPolicyService`, `OperationApprovalService`).
+
+* **Catálogo** (`SensitiveOperation`): `invoice_cancel`, `payment_cancel`, `credit_note_cancel` y
+  `withholding_cancel` se configuran desde esta entrega. `cash_session_difference`, `client_refund` y
+  `client_credit_cancel` están en el catálogo pero llegan con la Fase 2: configurarlas → `OPERATION_NOT_AVAILABLE` (422).
+* **Política por operación y por taller** (`operation_policies`; `GET operation-policies`, `PATCH
+  operation-policies/{operation}`, permisos `operation-policies.index|update`, solo administrador): `mode` `none` (por
+  defecto, también sin fila) o `second_user`; `min_amount` (guaraníes enteros, opcional) y `min_age_days` (opcional). PATCH
+  parcial; un umbral en `null` se borra. Operación desconocida → 404.
+* **Protección:** activar `second_user` exige al menos dos usuarios sin baja que puedan aprobar esa operación (el
+  administrador, que tiene todos los permisos, y quien tenga el permiso de aprobación por rol o directo); si no →
+  `OPERATION_POLICY_NO_APPROVER` (422).
+* **Cuándo se pide aprobación:** con `second_user` y sin umbrales, siempre; con umbrales, si el documento alcanza **alguno**
+  (monto ≥ `min_amount` o antigüedad en días ≥ `min_age_days`). Monto: total de la factura o de la nota de crédito, importe
+  del pago o de la retención. Fecha: emisión, fecha de pago o fecha de la retención. Una factura solo se anula en su mes
+  de emisión (6.28), así que su antigüedad no pasa de 30 días.
+* **Pedir** (`POST …/cancel` de factura, pago, nota de crédito y retención, con el mismo cuerpo): primero se comprueban
+  las reglas del documento (sus errores de siempre). Con `none` o sin alcanzar un umbral, se anula como antes (`200`).
+  Si hace falta aprobación, el documento no cambia y responde `202` con la solicitud (`operation_approvals`: motivo, tipo
+  de motivo, monto y fecha del documento). Con una solicitud pendiente para el documento, cualquier nuevo pedido →
+  `OPERATION_APPROVAL_PENDING` (409), sea cual sea la política. Sin otro usuario que pueda aprobar (por ejemplo, después
+  de dar de baja a un administrador) → `OPERATION_APPROVAL_NO_APPROVER` (409): la anulación nunca se ejecuta sin
+  aprobación.
+* **Decidir** (`GET operation-approvals` con `status` —por defecto `pending`, `all` para todas—, `operation`,
+  `requested_by` y fechas; `GET operation-approvals/{id}`; permisos `operation-approvals.index|show`):
+  `POST …/approve` y `POST …/reject` (con `notes` obligatoria, 3 a 1000 caracteres) exigen el permiso de aprobación de
+  la operación (`invoices.approve-cancel`, `payments.approve-cancel`, `invoice-credit-notes.approve-cancel`,
+  `invoice-withholdings.approve-cancel`; sin él → `FORBIDDEN`, 403). Nadie decide su propia solicitud →
+  `OPERATION_APPROVAL_SELF` (403). Aprobar ejecuta la anulación con el motivo del solicitante y vuelve a comprobar las
+  reglas del documento: si ya no se puede anular, responde el error del documento y la solicitud sigue pendiente. La
+  traza del documento (`cancelled_by`, motivo) queda a nombre del solicitante, con la fecha de la aprobación; la
+  solicitud guarda quién decidió y cuándo.
+* **Retirar** (`POST …/withdraw`): solo el solicitante (otro → `FORBIDDEN`, 403). Una solicitud aprobada, rechazada o
+  retirada no se vuelve a decidir ni a retirar → `OPERATION_APPROVAL_NOT_PENDING` (409). Las solicitudes no vencen;
+  volver una operación a `none` no retira las pendientes.
+* **Documento:** `ShowInvoiceResource`, `ShowPaymentResource`, `InvoiceCreditNoteResource` e
+  `InvoiceWithholdingResource` traen `pending_approval` (`id`, `requested_by`, `requested_at`) o `null`.
+* **Avisos de la bandeja interna:** `operation_approval_requested` a los usuarios que pueden aprobar, menos el
+  solicitante, y `operation_approval_decided` al solicitante. Van por permiso, no por rol.

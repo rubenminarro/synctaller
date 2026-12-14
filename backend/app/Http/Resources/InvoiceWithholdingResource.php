@@ -34,6 +34,8 @@ class InvoiceWithholdingResource extends JsonResource
             'cancelled_by' => $this->canceller === null ? null : ['id' => $this->canceller->id, 'name' => $this->canceller->name],
             'cancellation_reason' => $this->cancellation_reason,
             'cancellation_reason_code' => CancellationReasonCode::present($this->cancellation_reason_code),
+            // SEG-04: la solicitud de anulación pendiente de aprobación, o null.
+            'pending_approval' => OperationApprovalResource::pending($this->pendingApproval),
             'created_at' => $this->created_at,
         ];
     }
