@@ -1865,6 +1865,18 @@ Séptima tarea de la Fase 0 de la línea FCS (historial 2.147), autorizada por e
 | Contrato | Solo se agregan un campo opcional en el cuerpo y una clave en la respuesta; sin cambios en rutas, permisos, `error_code` ni códigos HTTP |
 | Verificación | Tests de anulación de los 9 módulos con y sin código, más un código inválido; quitar el guardado del código o una tabla de la migración hace fallar un test. Vitest del diálogo. Navegador (SQLite): el administrador anula una factura con "Duplicado" y el detalle muestra «Duplicado · …»; la recepcionista cancela una recepción sin tipo y se ve solo el texto |
 
+### 2.155 La contraseña inicial de un taller se muestra tal como se guardó (2026-12-14)
+
+La CI sobre `main` después del merge de SEG-03 (`4de43c2`, corrida 49353378616) falló en un solo test, ajeno a SEG-03: `CreateTenantCommandTest > it provisions a tenant that its admin can log into`, con un 401 en el login del administrador. El mismo código había pasado en la CI del pull request. Arreglo autorizado por el usuario (opciones 1a y 2a).
+
+| Tema | Decisión |
+|---|---|
+| Causa | `tenants:create` y `tenants:seed --demo` generan la contraseña con `Str::password(20)`, que usa `<`, `>` y `\`, y la mostraban con `warn()`. La consola de Symfony interpreta `</>`, `<info>` o `<bg=…>` como estilo y `\<` como escape: se mostraba otra contraseña. Con 200 000 contraseñas generadas, 3385 (1,7 %) se mostraban alteradas. Explica también el 401 intermitente del taller demo en la corrida local de SEG-02 (2.153) |
+| Arreglo | `App\Support\InitialPassword`: `generate()` (la misma `Str::password(20)`), `forConsole()` (la escapa con `OutputFormatter::escape`) y `fake()` solo para tests. Las tres líneas que la muestran (administrador y usuarios de ejemplo en `tenants:create`, usuarios de ejemplo en `tenants:seed`) usan `forConsole()`. Con escape, 0 de 200 000 alteradas |
+| Producción | Un taller creado desde el 2026-12-02 (`6641e1c`) pudo haber recibido una contraseña de administrador mal mostrada (alrededor de 1 de cada 60). No se puede saber desde el código; quien la usó lo habrá notado al no poder entrar. Nota en el runbook de `produccion.md` y deuda técnica #32 |
+| Tests | `CreateTenantCommandTest` fuerza una contraseña con `</>`, `\<` e `<info>` (administrador) y otra con `<bg=red>` y `</>` (demo): se muestran tal cual y permiten entrar. `InitialPasswordTest`: casos fijos y 2000 contraseñas generadas se muestran sin cambios. Sin el escape, fallan los tres |
+| CI de SEG-03 | Decisión del usuario (2a): no se re-ejecuta la corrida fallida; la de `main` después de este arreglo registra las dos entregas |
+
 ---
 
 ## 3. Frontend

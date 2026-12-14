@@ -4,13 +4,13 @@ namespace App\Console\Commands;
 
 use App\Enums\TenantStatus;
 use App\Models\Tenant;
+use App\Support\InitialPassword;
 use Database\Seeders\CatalogSeeder;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Console\Command;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -114,7 +114,7 @@ class SeedTenants extends Command
         $password = null;
 
         if ($demo) {
-            $password = Str::password(20);
+            $password = InitialPassword::generate();
             config(['seeding.demo_password' => $password]);
 
             try {
@@ -155,7 +155,7 @@ class SeedTenants extends Command
 
         if ($result['demo_password'] !== null) {
             $this->info("{$label}: datos de ejemplo sembrados.");
-            $this->warn("Contraseña de los usuarios de ejemplo creados ahora, que no se vuelve a mostrar: {$result['demo_password']}");
+            $this->warn('Contraseña de los usuarios de ejemplo creados ahora, que no se vuelve a mostrar: '.InitialPassword::forConsole($result['demo_password']));
         }
 
         return true;

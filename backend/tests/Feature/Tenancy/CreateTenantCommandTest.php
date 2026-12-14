@@ -9,6 +9,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Multitenancy\TenantDatabase;
 use App\Multitenancy\TenantRuntime;
+use App\Support\InitialPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -47,6 +48,7 @@ class CreateTenantCommandTest extends TestCase
 
     protected function tearDown(): void
     {
+        InitialPassword::fake(null);
         Tenant::forgetCurrent();
         DB::purge(config('multitenancy.tenant_database_connection_name'));
 
@@ -63,6 +65,8 @@ class CreateTenantCommandTest extends TestCase
     {
         $database = $this->databasePath('nuevo');
         $previous = Tenant::current();
+        // Con los símbolos que la consola interpreta como formato: se tiene que mostrar tal cual (historial 2.155).
+        InitialPassword::fake(fn () => 'Ab1</>x\<y<info>z9');
 
         $this->withoutMockingConsoleOutput();
         $this->assertSame(0, Artisan::call('tenants:create', $this->arguments($database)));
@@ -78,6 +82,7 @@ class CreateTenantCommandTest extends TestCase
 
         $this->assertSame(1, preg_match('/que no se vuelve a mostrar: (\S+)/', $output, $match));
         $password = $match[1];
+        $this->assertSame('Ab1</>x\<y<info>z9', $password);
 
         // Por el host del taller nuevo, como cualquier request: la base, el administrador y su configuración.
         $token = $this->postJson('http://nuevo.localhost/api/login', ['email' => 'admin@nuevo.com.py', 'password' => $password])
@@ -120,6 +125,7 @@ class CreateTenantCommandTest extends TestCase
         Storage::fake('public');
         Storage::fake('tenant_private');
         $database = $this->databasePath('muestra');
+        InitialPassword::fake(fn () => 'Dm2<bg=red>q\<w</>e');
 
         $this->withoutMockingConsoleOutput();
         $this->assertSame(0, Artisan::call('tenants:create', $this->arguments($database, 'muestra') + ['--demo' => true]));
@@ -130,6 +136,7 @@ class CreateTenantCommandTest extends TestCase
         $this->assertSame(TenantStatus::ACTIVE, $tenant->status);
 
         $this->assertSame(1, preg_match('/usuarios de ejemplo creados ahora, que no se vuelve a mostrar: (\S+)/', $output, $match));
+        $this->assertSame('Dm2<bg=red>q\<w</>e', $match[1]);
 
         $this->postJson('http://muestra.localhost/api/login', ['email' => 'recepcion1@mail.com.py', 'password' => $match[1]])
             ->assertOk();

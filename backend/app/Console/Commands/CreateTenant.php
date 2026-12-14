@@ -9,13 +9,13 @@ use App\Models\User;
 use App\Multitenancy\TenantDatabase;
 use App\Multitenancy\TenantMigrator;
 use App\Multitenancy\TenantRuntime;
+use App\Support\InitialPassword;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Throwable;
 
@@ -313,7 +313,7 @@ class CreateTenant extends Command
             if ($tenant->is_demo) {
                 $demo = SeedTenants::seedCurrent($this, true);
                 $this->line("{$label}: datos de ejemplo.");
-                $this->warn("Contraseña de los usuarios de ejemplo creados ahora, que no se vuelve a mostrar: {$demo['demo_password']}");
+                $this->warn('Contraseña de los usuarios de ejemplo creados ahora, que no se vuelve a mostrar: '.InitialPassword::forConsole($demo['demo_password']));
             }
 
             // Lo que hará cada request: su base responde y su configuración se aplica.
@@ -359,7 +359,7 @@ class CreateTenant extends Command
             return;
         }
 
-        $password = Str::password(20);
+        $password = InitialPassword::generate();
 
         $admin = User::create([
             'email' => $data['admin_email'],
@@ -371,7 +371,7 @@ class CreateTenant extends Command
         $admin->assignRole('administrador');
 
         $this->line("{$label}: administrador {$admin->email} (usuario {$admin->name}).");
-        $this->warn("Contraseña del administrador, que no se vuelve a mostrar: {$password}");
+        $this->warn('Contraseña del administrador, que no se vuelve a mostrar: '.InitialPassword::forConsole($password));
     }
 
     private function writeSettings(array $data): void
