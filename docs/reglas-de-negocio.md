@@ -747,7 +747,10 @@ talonario u otro sistema sobre la factura que corrige.
     ejercicio» es una recomendación de la contadora; no se valida ni se avisa (historial 2.87);
   * timbrado (`stamp_number`) **obligatorio** desde V18 (`VALIDATION_ERROR`, 422). Las notas registradas antes pueden
     tenerlo vacío: la columna sigue admitiendo nulo;
-  * número (letras, números, guiones, barras y puntos, ≤ 30) único entre las vigentes (`CREDIT_NOTE_DUPLICATE_NUMBER`, 409).
+  * número (letras, números, guiones, barras y puntos, ≤ 30) único **por timbrado** entre las vigentes, en cualquier
+    factura (`CREDIT_NOTE_DUPLICATE_NUMBER`, 409). Una nota anulada libera su número. Una nota sin timbrado (anterior a
+    V18) bloquea su número para cualquier timbrado. Dos registros simultáneos los frena el índice único
+    `(stamp_number, number, registered_key)`, con el mismo 409 (INT-04, historial 2.150).
 * **Inmutable** (`CREDIT_NOTE_IMMUTABLE`, 409). Un registro mal cargado se anula con motivo
   (`POST …/{creditNote}/cancel`, `invoice-credit-notes.cancel`; repetir → `CREDIT_NOTE_NOT_CANCELLABLE`, 422). No se
   anula la nota de una factura cuyo reparto ya fue sustituido por otra versión (`CREDIT_NOTE_ALLOCATION_SUPERSEDED`,

@@ -13,7 +13,8 @@ Ninguna entrega empieza sin autorización del usuario, y cada una con su plan ap
 
 Próxima línea: **FCS (Facturación, Cobros y Siniestros)**, con el plan aprobado el 2026-12-11 (historial 2.147). Su
 primera entrega es la Fase 0 (integridad y seguridad), en curso: INT-01 e INT-03 completadas el 2026-12-11 (historial
-2.148 y 2.149); la siguiente, por el orden del plan, es INT-04, que espera la autorización del usuario. Lo
+2.148 y 2.149) e INT-04 el 2026-12-14 (2.150); la siguiente, por el orden del plan, es INT-02 (mitigación), que espera
+la autorización del usuario. Lo
 pendiente sin fase está en "Pendiente sin fase".
 
 ## Fases
@@ -70,7 +71,7 @@ Plan aprobado el 2026-12-11 (historial 2.147). Tareas, dependencias, criterios d
 
 | Fase | Contenido | Estado |
 |---|---|---|
-| 0 | Integridad y seguridad: INT-01 a INT-05, SEG-01 a SEG-04 | EN CURSO: INT-01 e INT-03 COMPLETADOS el 2026-12-11 (historial 2.148 y 2.149); el resto PENDIENTE. SEG-02 depende de la matriz (D-13) y SEG-04 de D-15 |
+| 0 | Integridad y seguridad: INT-01 a INT-05, SEG-01 a SEG-04 | EN CURSO: INT-01 e INT-03 COMPLETADOS el 2026-12-11 (historial 2.148 y 2.149) e INT-04 el 2026-12-14 (2.150); el resto PENDIENTE. SEG-02 depende de la matriz (D-13) y SEG-04 de D-15 |
 | 1 | Consolidación de facturación: FAC-01 a FAC-07 | PENDIENTE. FAC-01 espera N-2 y D-06b |
 | 2A | Caja, estado de cuenta y cobranza: COB-01 a COB-06 | PENDIENTE |
 | 2B | Saldos del cliente y anticipos: COB-07 a COB-09 | PENDIENTE: espera la validación contable C-1 y C-2 |
@@ -139,6 +140,7 @@ Resultado de cada corrida de los tests: la local de cada entrega y la de la CI s
 
 | Fecha | Backend | Frontend | Notas |
 |---|---|---|---|
+| 2026-12-14 | Tests puntuales en verde (48 corridas, 1671 aserciones): `tests/Feature/Invoices` (`CreditNoteTest`, 2 nuevos, cada parte comprobada quitándola), `AllocationInvoiceTest` y `Seeders`; `CreditNoteTest` también sobre MySQL 8.4.3 local, en bases temporales (8, 344 aserciones); Pint sin pendientes | Sin corrida: el cambio no tocó el frontend | INT-04, número de nota de crédito único por timbrado (historial 2.150). Corrida local en la rama `fix/int-04-nc-unica-por-timbrado`, sin la suite completa. Sin revisión en navegador: las pantallas no cambian; solo el texto del 409 |
 | 2026-12-11 | 724 tests en verde, 10668 aserciones (antes de INT-04); Pint sin pendientes | Sin corrida: el cambio no tocó el frontend (la CI lo omite por rutas) | INT-03, recibos `REC-` con la serie de documentos (historial 2.149). Corrida de la CI sobre `main` (`b530271`), no local |
 | 2026-12-11 | Tests puntuales en verde (85 corridas, 2658 aserciones): `tests/Feature/Payments` (`PaymentTest`, 3 nuevos, cada parte comprobada quitándola), `Documents`, `Invoices`, `Seeders`, `Deliveries` y `AllocationInvoiceTest`; Pint sin pendientes | Sin corrida: el cambio no tocó el frontend | INT-03, recibos `REC-` con la serie de documentos (historial 2.149). Corrida local en la rama `fix/int-03-recibo-secuencia`, sin la suite completa. Sin revisión en navegador: las pantallas y el formato del recibo no cambian. La concurrencia en MySQL queda para INT-05 |
 | 2026-12-11 | 721 tests en verde, 10586 aserciones (antes de INT-03); Pint sin pendientes | Sin corrida: el cambio no tocó el frontend (la CI lo omite por rutas) | INT-01, nota de crédito de un reparto sustituido (historial 2.148). Corrida de la CI sobre `main` (`fbf6da1`), no local |

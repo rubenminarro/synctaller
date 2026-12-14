@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Models\WorkOrderAllocation;
 use App\Support\Decimal;
 use App\Support\Format;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -23,7 +24,8 @@ use Illuminate\Support\Facades\DB;
  * emitida (P10). Por línea y parcial: ninguna línea se acredita por más de lo que
  * le queda y la nota no supera el saldo pendiente (lo cobrado se acredita después
  * de anular el pago). Bajan el saldo; un registro mal cargado se anula con motivo,
- * salvo si el reparto de la factura ya fue sustituido (INT-01).
+ * salvo si el reparto de la factura ya fue sustituido (INT-01). El número es único
+ * por timbrado entre las vigentes (INT-04).
  * Orden de bloqueo: factura → nota de crédito → reparto.
  */
 class CreditNoteService
@@ -44,8 +46,15 @@ class CreditNoteService
                 throw new InvoiceException('La nota de crédito no puede ser anterior a la emisión de la factura.', 422, 'CREDIT_NOTE_DATE_BEFORE_INVOICE');
             }
 
-            if (InvoiceCreditNote::registered()->where('number', $data['number'])->exists()) {
-                throw new InvoiceException("Ya hay una nota de crédito vigente con el número {$data['number']}.", 409, 'CREDIT_NOTE_DUPLICATE_NUMBER');
+            // INT-04: único por timbrado entre las vigentes. Una nota anterior a V18 sin timbrado bloquea su número para
+            // cualquier timbrado (no se sabe cuál tenía).
+            $duplicate = InvoiceCreditNote::registered()
+                ->where('number', $data['number'])
+                ->where(fn ($q) => $q->where('stamp_number', $data['stamp_number'])->orWhereNull('stamp_number'))
+                ->exists();
+
+            if ($duplicate) {
+                throw $this->duplicateNumber($data);
             }
 
             $lines = $this->lines($invoice, $data['items']);
@@ -60,16 +69,26 @@ class CreditNoteService
                 );
             }
 
-            $creditNote = InvoiceCreditNote::create([
-                'invoice_id' => $invoice->id,
-                'number' => $data['number'],
-                'stamp_number' => $data['stamp_number'],
-                'issue_date' => $data['issue_date'],
-                'reason' => $data['reason'],
-                'status' => CreditNoteStatus::REGISTERED,
-                'registered_by' => $user->id,
-                ...$this->totals($lines, $total),
-            ]);
+            // El control de arriba bloquea solo esta factura: dos registros simultáneos sobre facturas distintas los
+            // frena el índice único (stamp_number, number, registered_key), con el mismo 409 y nunca un 500.
+            try {
+                $creditNote = InvoiceCreditNote::create([
+                    'invoice_id' => $invoice->id,
+                    'number' => $data['number'],
+                    'stamp_number' => $data['stamp_number'],
+                    'issue_date' => $data['issue_date'],
+                    'reason' => $data['reason'],
+                    'status' => CreditNoteStatus::REGISTERED,
+                    'registered_by' => $user->id,
+                    ...$this->totals($lines, $total),
+                ]);
+            } catch (UniqueConstraintViolationException $e) {
+                if (str_contains($e->getMessage(), 'registered_key')) {
+                    throw $this->duplicateNumber($data);
+                }
+
+                throw $e;
+            }
 
             $lines->each(fn (array $line) => $creditNote->items()->create($line));
 
@@ -110,6 +129,18 @@ class CreditNoteService
 
             return $this->load($creditNote);
         });
+    }
+
+    /**
+     * @param  array{number: string, stamp_number: string}  $data
+     */
+    private function duplicateNumber(array $data): InvoiceException
+    {
+        return new InvoiceException(
+            "Ya hay una nota de crédito vigente con el número {$data['number']} y el timbrado {$data['stamp_number']}.",
+            409,
+            'CREDIT_NOTE_DUPLICATE_NUMBER'
+        );
     }
 
     public function load(InvoiceCreditNote $creditNote): InvoiceCreditNote
