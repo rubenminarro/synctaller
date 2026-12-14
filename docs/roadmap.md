@@ -14,8 +14,8 @@ Ninguna entrega empieza sin autorización del usuario, y cada una con su plan ap
 Próxima línea: **FCS (Facturación, Cobros y Siniestros)**, con el plan aprobado el 2026-12-11 (historial 2.147). Su
 primera entrega es la Fase 0 (integridad y seguridad), en curso: INT-01 e INT-03 completadas el 2026-12-11 (historial
 2.148 y 2.149); INT-04, INT-02 (mitigación), SEG-01, SEG-02 y SEG-03 el 2026-12-14 (2.150 a 2.154; SEG-01 es la
-[matriz de permisos](matriz-permisos.md), aprobada: D-13). La siguiente, por el orden del plan, es SEG-04: D-15 resuelta y el
-[diseño](diseno-seg-04.md) aprobado el 2026-12-14 (historial 2.156); la implementación espera la autorización del usuario. Lo pendiente sin fase está en "Pendiente sin fase".
+[matriz de permisos](matriz-permisos.md), aprobada: D-13) y SEG-04 el mismo día ([diseño](diseno-seg-04.md), historial 2.156 y
+2.157). La siguiente, por el orden del plan, es INT-05; espera la autorización del usuario. Lo pendiente sin fase está en "Pendiente sin fase".
 
 ## Fases
 
@@ -71,7 +71,7 @@ Plan aprobado el 2026-12-11 (historial 2.147). Tareas, dependencias, criterios d
 
 | Fase | Contenido | Estado |
 |---|---|---|
-| 0 | Integridad y seguridad: INT-01 a INT-05, SEG-01 a SEG-04 | EN CURSO: INT-01 e INT-03 COMPLETADOS el 2026-12-11 (historial 2.148 y 2.149) e INT-04, INT-02 (mitigación), SEG-01, SEG-02 y SEG-03 el 2026-12-14 (2.150 a 2.154); el resto PENDIENTE; la regla definitiva de INT-02 espera N-1, y SEG-04 espera la autorización de la implementación (D-15 resuelta, historial 2.156) |
+| 0 | Integridad y seguridad: INT-01 a INT-05, SEG-01 a SEG-04 | EN CURSO: INT-01 e INT-03 COMPLETADOS el 2026-12-11 (historial 2.148 y 2.149) e INT-04, INT-02 (mitigación), SEG-01, SEG-02, SEG-03 y SEG-04 el 2026-12-14 (2.150 a 2.154 y 2.157); INT-05 PENDIENTE; la regla definitiva de INT-02 espera N-1 |
 | 1 | Consolidación de facturación: FAC-01 a FAC-07 | PENDIENTE. FAC-01 espera N-2 y D-06b |
 | 2A | Caja, estado de cuenta y cobranza: COB-01 a COB-06 | PENDIENTE |
 | 2B | Saldos del cliente y anticipos: COB-07 a COB-09 | PENDIENTE: espera la validación contable C-1 y C-2 |
@@ -140,6 +140,7 @@ Resultado de cada corrida de los tests: la local de cada entrega y la de la CI s
 
 | Fecha | Backend | Frontend | Notas |
 |---|---|---|---|
+| 2026-12-14 | Tests puntuales en verde (180, 4918 aserciones): `tests/Feature/OperationApprovals`, `Invoices`, `Payments`, `Access`, `Seeders`, `Audit`, `Notifications` y `Claims`; la autoaprobación y el umbral por monto comprobados quitándolos; Pint sin pendientes | Vitest (`features/operation-approvals`, `InvoiceDetailPage`), ESLint y build | SEG-04, autorización adicional de operaciones sensibles (historial 2.157). Corrida local en la rama `feature/seg-04-autorizacion-adicional`, sin la suite completa. Revisión en navegador (SQLite) con dos administradores (pedir, aprobar, rechazar y retirar) y el cajero (sin acceso) |
 | 2026-12-14 | 735 tests en verde, 12980 aserciones (antes de SEG-04); sobre MySQL 9.7.4, la suite `Feature`: 593 en verde, 10174 aserciones; Pint sin pendientes | Sin corrida en esta: el arreglo no tocó el frontend (la CI lo omite por rutas). El de SEG-03 pasó en la corrida de `4de43c2`: Vitest en verde (77), ESLint y build | SEG-03, trazabilidad uniforme de las anulaciones (historial 2.154), y la contraseña inicial mostrada tal como se guardó (2.155), que arregla la falla de la CI de `4de43c2`. Corrida de la CI sobre `main` (`9533490`), no local |
 | 2026-12-14 | Tests puntuales en verde: `CreateTenantCommandTest`, `SeedTenantsCommandTest` e `InitialPasswordTest` (27, 2197 aserciones); sin el escape fallan los tres que lo cubren; Pint sin pendientes | Sin cambios en el frontend | Contraseña inicial mostrada tal como se guardó (historial 2.155), arreglo de la falla de la CI sobre `main` después de SEG-03 (`4de43c2`), que queda sin registrar hasta la corrida de este arreglo. Corrida local en la rama `fix/contrasena-mostrada-tenants`, sin la suite completa. Sin pantallas: no hay revisión en navegador |
 | 2026-12-14 | Tests puntuales en verde (196, 5269 aserciones): `tests/Feature/Audit`, `Claims`, `Deliveries`, `Invoices`, `Payments`, `Purchases` y `Receptions`; cada parte comprobada quitándola; `CancellationTraceTest` y los de anulación de pagos, recepciones y siniestros también sobre MySQL 8.4.3 local, en bases temporales; Pint sin pendientes | Vitest (`ConfirmDialog`, `features/invoices`, `features/claims`: 20), ESLint y build | SEG-03, trazabilidad uniforme de las anulaciones (historial 2.154). Corrida local en la rama `feature/seg-03-trazabilidad-anulaciones`, sin la suite completa. Revisión en navegador (SQLite) con administrador (anular factura con tipo de motivo) y recepcionista (cancelar recepción sin tipo) |

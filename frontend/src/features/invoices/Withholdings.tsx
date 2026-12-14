@@ -14,7 +14,10 @@ import {
   type Withholding,
   type WithholdingTax,
 } from '@/features/invoices/api'
+import { cancellationMessage } from '@/features/operation-approvals/api'
+import { PendingApprovalNotice } from '@/features/operation-approvals/PendingApprovalNotice'
 import { formatDate, formatDateTime, formatGuarani, todayInput } from '@/lib/format'
+import { toast } from '@/lib/toast'
 import { useApiMutation } from '@/lib/useApiMutation'
 import { validationErrors } from '@/services/api'
 import { cancellationReasonText, type CancellationInput } from '@/lib/cancellation'
@@ -32,9 +35,12 @@ export function WithholdingsCard({ invoice }: { invoice: Invoice }) {
   const canRegister = withholdable && Number(invoice.payment_summary.balance) > 0 && can('invoice-withholdings.store')
 
   const cancel = useApiMutation((input: CancellationInput) => withholdingsApi.cancel(invoice.id, cancelling?.id ?? 0, input), {
-    invalidate: [['invoices'], ['work-orders'], ['payments']],
-    successMessage: 'Retención anulada.',
-    onSuccess: () => setCancelling(null),
+    invalidate: [['invoices'], ['work-orders'], ['payments'], ['operation-approvals']],
+    // Con la política de SEG-04 puede quedar pendiente de aprobación (202).
+    onSuccess: (outcome) => {
+      toast.success(cancellationMessage(outcome, 'Retención anulada.'))
+      setCancelling(null)
+    },
   })
 
   if (withholdings.length === 0 && !canRegister) return null
@@ -67,7 +73,7 @@ export function WithholdingsCard({ invoice }: { invoice: Invoice }) {
                 <span className="small text-secondary">{formatDate(withholding.withholding_date)}</span>
                 <StatusBadge value={withholding.status.value} map={WITHHOLDING_STATUS} />
                 <span className="ms-auto fw-bold">{formatGuarani(withholding.amount)}</span>
-                {withholding.status.value === 'registered' && can('invoice-withholdings.cancel') && (
+                {withholding.status.value === 'registered' && !withholding.pending_approval && can('invoice-withholdings.cancel') && (
                   <button type="button" className="btn btn-sm btn-ghost-danger" onClick={() => setCancelling(withholding)}>
                     <IconBan size={16} className="me-1" aria-hidden="true" />
                     Anular
@@ -78,6 +84,9 @@ export function WithholdingsCard({ invoice }: { invoice: Invoice }) {
                 Registrada {formatDateTime(withholding.created_at)}
                 {withholding.registered_by && ` por ${withholding.registered_by.name}`}
               </div>
+              {withholding.pending_approval && (
+                <PendingApprovalNotice pending={withholding.pending_approval} invalidate={[['invoices']]} compact />
+              )}
               {withholding.status.value === 'cancelled' && (
                 <div className="small text-red">
                   Anulada {formatDateTime(withholding.cancelled_at)}

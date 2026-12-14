@@ -505,7 +505,7 @@ diseño técnico listo, pero su implementación espera C-1 y C-2.
 | 0 | SEG-01 | COMPLETADO el 2026-12-14: [matriz](matriz-permisos.md) aprobada (D-13, historial 2.152) | — |
 | 0 | SEG-02 | COMPLETADO el 2026-12-14 (historial 2.153) | — |
 | 0 | SEG-03 | COMPLETADO el 2026-12-14 (historial 2.154) | — |
-| 0 | SEG-04 | PENDIENTE: D-15 resuelta y [diseño](diseno-seg-04.md) aprobado el 2026-12-14 (historial 2.156) | Autorización de la implementación |
+| 0 | SEG-04 | COMPLETADO el 2026-12-14 ([diseño](diseno-seg-04.md), historial 2.156 y 2.157) | — |
 | 1 | FAC-01 | PENDIENTE | N-2, D-06b |
 | 1 | FAC-02 a FAC-07 | PENDIENTE | Fase 0 |
 | 2A | COB-01 a COB-06 | PENDIENTE | Fase 1, D-07a a D-07d, D-16 |

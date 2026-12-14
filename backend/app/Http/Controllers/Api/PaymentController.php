@@ -10,18 +10,20 @@ use App\Http\Requests\StorePaymentRequest;
 use App\Http\Resources\PaymentResource;
 use App\Http\Resources\ShowPaymentResource;
 use App\Models\Invoice;
+use App\Models\OperationApproval;
 use App\Models\Payment;
 use App\Services\DocumentPdfService;
 use App\Services\PaymentService;
 use App\Traits\ApiResponse;
 use App\Traits\FileResponse;
+use App\Traits\PendingApprovalResponse;
 use Carbon\Carbon;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 
 class PaymentController extends Controller implements HasMiddleware
 {
-    use ApiResponse, FileResponse;
+    use ApiResponse, FileResponse, PendingApprovalResponse;
 
     public function __construct(
         protected PaymentService $paymentService
@@ -107,6 +109,10 @@ class PaymentController extends Controller implements HasMiddleware
     public function cancel(CancelPaymentRequest $request, Payment $payment)
     {
         $payment = $this->paymentService->cancel($payment, $request->validated('reason'), $request->user(), $request->reasonCode());
+
+        if ($payment instanceof OperationApproval) {
+            return $this->pendingApprovalResponse($payment);
+        }
 
         return $this->successResponse(
             'Pago anulado correctamente.',

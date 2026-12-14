@@ -8,8 +8,10 @@ use App\Http\Requests\StoreCreditNoteRequest;
 use App\Http\Resources\InvoiceCreditNoteResource;
 use App\Models\Invoice;
 use App\Models\InvoiceCreditNote;
+use App\Models\OperationApproval;
 use App\Services\CreditNoteService;
 use App\Traits\ApiResponse;
+use App\Traits\PendingApprovalResponse;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 
@@ -20,7 +22,7 @@ use Illuminate\Routing\Controllers\Middleware;
  */
 class InvoiceCreditNoteController extends Controller implements HasMiddleware
 {
-    use ApiResponse;
+    use ApiResponse, PendingApprovalResponse;
 
     public function __construct(
         protected CreditNoteService $creditNoteService
@@ -64,9 +66,15 @@ class InvoiceCreditNoteController extends Controller implements HasMiddleware
 
     public function cancel(CancelPaymentRequest $request, Invoice $invoice, InvoiceCreditNote $creditNote)
     {
+        $creditNote = $this->creditNoteService->cancel($creditNote, $request->validated()['reason'], $request->user(), $request->reasonCode());
+
+        if ($creditNote instanceof OperationApproval) {
+            return $this->pendingApprovalResponse($creditNote);
+        }
+
         return $this->successResponse(
             'Nota de crédito anulada correctamente.',
-            new InvoiceCreditNoteResource($this->creditNoteService->cancel($creditNote, $request->validated()['reason'], $request->user(), $request->reasonCode())),
+            new InvoiceCreditNoteResource($creditNote),
             200
         );
     }

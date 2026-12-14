@@ -45,6 +45,7 @@ la pantalla del módulo y que su suite pasa, no cada flujo.
 | Notificaciones por email | FASE 23 | COMPLETADO | 6.17 | [Postventa y reportes](#postventa-reportes-y-avisos) |
 | Exportación y comprobantes | FASE 24 | COMPLETADO | 6.18 | [Postventa y reportes](#postventa-reportes-y-avisos) |
 | Auditoría | FASE 25 | COMPLETADO | 6.19 | [Administración](#administración-del-sistema) |
+| Autorización adicional | FCS Fase 0 (SEG-04) | COMPLETADO | 6.40 | [Administración](#administración-del-sistema) |
 | Preferencias y logo | Extra | COMPLETADO | 6.21 | [Administración](#administración-del-sistema) |
 | Configuración del taller | T1 | COMPLETADO | 6.32 | [Infraestructura SaaS](#infraestructura-saas) |
 | **Aseguradoras y siniestros** | M1–M12, P10 | **COMPLETADO** | 6.22–6.31, 6.33, 6.39 | [Aseguradoras](#aseguradoras-y-siniestros) |
@@ -370,6 +371,18 @@ Todos **COMPLETADOS** según el [criterio](#criterio).
 | Depende de | Todos los modelos con datos sensibles |
 | Tests | `AuditLog` 6, `CancellationTrace` 2 |
 | Observaciones | Las actualizaciones masivas por query builder no se auditan |
+
+### Autorización adicional (SEG-04)
+
+| Campo | Detalle |
+|---|---|
+| Objetivo | Que una anulación sensible la apruebe otro usuario |
+| Implementado | Política por operación (`none` o `second_user`, con umbrales opcionales de monto y antigüedad) para anular factura, pago, nota de crédito y retención; solicitudes pendientes, bandeja para aprobar o rechazar, retiro por el solicitante y avisos internos |
+| Pendiente | Cierre de caja con diferencia, devolución de dinero y anulación de un saldo a favor: llegan con las Fases 2A y 2B |
+| Reglas | `reglas-de-negocio.md` 6.40 |
+| Depende de | Facturación, pagos, notificaciones internas |
+| Tests | `OperationApproval` 12 |
+| Observaciones | Todas las operaciones arrancan en `none`; `second_user` exige al menos dos usuarios que puedan aprobar (historial 2.156 y 2.157) |
 
 ### Preferencias y logo
 

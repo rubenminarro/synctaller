@@ -30,6 +30,8 @@ import { MaintenancePlansPage } from '@/features/maintenance/MaintenancePlansPag
 import { MechanicsPage } from '@/features/mechanics/MechanicsPage'
 import { ClientNotificationsPage } from '@/features/notifications/ClientNotificationsPage'
 import { NotificationsPage } from '@/features/notifications/NotificationsPage'
+import { OperationApprovalsPage } from '@/features/operation-approvals/OperationApprovalsPage'
+import { OperationPoliciesPage } from '@/features/operation-approvals/OperationPoliciesPage'
 import { PartCategoriesPage } from '@/features/parts/PartCategoriesPage'
 import { PartDetailPage } from '@/features/parts/PartDetailPage'
 import { PartsPage } from '@/features/parts/PartsPage'
@@ -77,6 +79,9 @@ const moduleRoutes: RouteObject[] = [
   guarded('invoices/:id', 'invoices.show', <InvoiceDetailPage />),
   guarded('payments', 'payments.index', <PaymentsPage />),
   guarded('cash-summary', 'payments.summary', <CashSummaryPage />),
+  // SEG-04: bandeja de aprobaciones y políticas por operación.
+  guarded('operation-approvals', 'operation-approvals.index', <OperationApprovalsPage />),
+  guarded('operation-policies', 'operation-policies.index', <OperationPoliciesPage />),
   guarded('invoice-stamps', 'invoice-stamps.index', <InvoiceStampsPage />),
   guarded('purchases', 'purchases.index', <PurchasesPage />),
   guarded('purchases/:id', 'purchases.show', <PurchaseDetailPage />),

@@ -1,11 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { invoicesApi, type Invoice } from '@/features/invoices/api'
 import { InvoiceDetailPage } from '@/features/invoices/InvoiceDetailPage'
+import type { OperationApproval } from '@/features/operation-approvals/api'
+import { toast } from '@/lib/toast'
 
-vi.mock('@/features/auth/useAuth', () => ({ useAuth: () => ({ can: () => true }) }))
+vi.mock('@/features/auth/useAuth', () => ({ useAuth: () => ({ can: () => true, user: { id: 1 } }) }))
 
 const issued: Invoice = {
   id: 7,
@@ -62,5 +65,45 @@ describe('anulación de la factura (V19)', () => {
 
     expect(await screen.findByText(/Emitida en un mes anterior: ya no se puede anular/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Anular' })).not.toBeInTheDocument()
+  })
+})
+
+describe('anulación pendiente de aprobación (SEG-04)', () => {
+  it('muestra la solicitud, no ofrece anular otra vez y deja retirarla a quien la pidió', async () => {
+    renderPage({
+      ...issued,
+      is_cancellable: true,
+      pending_approval: { id: 4, requested_by: { id: 1, name: 'Ana Admin' }, requested_at: '2026-11-25T12:00:00Z' },
+    })
+
+    expect(await screen.findByText('Anulación pendiente de aprobación.')).toBeInTheDocument()
+    expect(screen.getByText(/La pidió Ana Admin/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Retirar solicitud' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Anular' })).not.toBeInTheDocument()
+  })
+
+  it('la solicitud de otro usuario no se puede retirar', async () => {
+    renderPage({
+      ...issued,
+      is_cancellable: true,
+      pending_approval: { id: 4, requested_by: { id: 2, name: 'Beto Admin' }, requested_at: '2026-11-25T12:00:00Z' },
+    })
+
+    expect(await screen.findByText(/La pidió Beto Admin/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Retirar solicitud' })).not.toBeInTheDocument()
+  })
+
+  it('con 202 avisa que quedó pendiente en lugar de anulada', async () => {
+    renderPage({ ...issued, issue_date: '2026-11-25', is_cancellable: true })
+    const success = vi.spyOn(toast, 'success')
+    vi.spyOn(invoicesApi, 'cancel').mockResolvedValue({ pending: true, approval: { id: 4 } as OperationApproval })
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Anular' }))
+    await user.type(screen.getByLabelText(/Motivo/), 'Factura duplicada')
+    await user.click(screen.getByRole('button', { name: 'Anular factura' }))
+
+    expect(invoicesApi.cancel).toHaveBeenCalledWith(7, { reason: 'Factura duplicada', reason_code: null })
+    expect(success).toHaveBeenCalledWith(expect.stringMatching(/pendiente de aprobación/))
   })
 })

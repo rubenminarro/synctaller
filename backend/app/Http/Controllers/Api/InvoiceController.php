@@ -12,17 +12,19 @@ use App\Http\Resources\InvoiceResource;
 use App\Http\Resources\ShowInvoiceResource;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
+use App\Models\OperationApproval;
 use App\Models\WorkOrder;
 use App\Services\DocumentPdfService;
 use App\Services\InvoiceService;
 use App\Traits\ApiResponse;
 use App\Traits\FileResponse;
+use App\Traits\PendingApprovalResponse;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 
 class InvoiceController extends Controller implements HasMiddleware
 {
-    use ApiResponse, FileResponse;
+    use ApiResponse, FileResponse, PendingApprovalResponse;
 
     public function __construct(
         protected InvoiceService $invoiceService
@@ -148,6 +150,10 @@ class InvoiceController extends Controller implements HasMiddleware
     public function cancel(CancelInvoiceRequest $request, Invoice $invoice)
     {
         $invoice = $this->invoiceService->cancel($invoice, $request->validated('reason'), $request->user(), $request->reasonCode());
+
+        if ($invoice instanceof OperationApproval) {
+            return $this->pendingApprovalResponse($invoice);
+        }
 
         return $this->successResponse(
             'Factura anulada correctamente.',

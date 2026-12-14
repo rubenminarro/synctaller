@@ -77,6 +77,8 @@ class ShowInvoiceResource extends JsonResource
             'cancelled_by' => $this->cancelled_by,
             'cancellation_reason' => $this->cancellation_reason,
             'cancellation_reason_code' => CancellationReasonCode::present($this->cancellation_reason_code),
+            // SEG-04: la solicitud de anulación pendiente de aprobación, o null.
+            'pending_approval' => OperationApprovalResource::pending($this->pendingApproval),
             'created_by' => $this->created_by,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,

@@ -137,6 +137,12 @@ export async function postData<T>(url: string, body?: unknown): Promise<T> {
   return data.data
 }
 
+/** POST cuyo código de éxito importa (p. ej. `202` en una anulación que queda pendiente de aprobación, SEG-04). */
+export async function postWithStatus<T>(url: string, body?: unknown): Promise<{ status: number; data: T }> {
+  const response = await api.post<ApiEnvelope<T>>(url, body)
+  return { status: response.status, data: response.data.data }
+}
+
 /** POST cuyo `meta` trae algo que la pantalla muestra (p. ej. `meta.warnings` del alta de una aseguradora). */
 export async function postWithMeta<T, M>(url: string, body?: unknown): Promise<{ data: T; meta: M | null }> {
   const { data } = await api.post<ApiEnvelope<T, M>>(url, body)

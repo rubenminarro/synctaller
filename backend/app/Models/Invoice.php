@@ -13,6 +13,7 @@ use App\Enums\WithholdingTax;
 use App\Exceptions\InvoiceException;
 use App\Support\Decimal;
 use App\Traits\Auditable;
+use App\Traits\HasPendingApproval;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -23,7 +24,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Invoice extends Model
 {
-    use Auditable;
+    use Auditable, HasPendingApproval;
 
     /**
      * Campos que pueden cambiar una vez emitida (solo la anulación).

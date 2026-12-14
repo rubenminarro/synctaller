@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\SensitiveOperation;
 use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BrandController;
@@ -30,6 +31,8 @@ use App\Http\Controllers\Api\InvoiceWithholdingController;
 use App\Http\Controllers\Api\MaintenancePlanController;
 use App\Http\Controllers\Api\MechanicCommissionController;
 use App\Http\Controllers\Api\MechanicController;
+use App\Http\Controllers\Api\OperationApprovalController;
+use App\Http\Controllers\Api\OperationPolicyController;
 use App\Http\Controllers\Api\PartCategoryController;
 use App\Http\Controllers\Api\PartController;
 use App\Http\Controllers\Api\PartSupplierController;
@@ -262,6 +265,18 @@ Route::middleware('auth:sanctum')->scopeBindings()->group(function () {
     Route::get('payments/{payment}/receipt', [PaymentController::class, 'receipt'])->name('payments.receipt');
 
     Route::post('payments/{payment}/cancel', [PaymentController::class, 'cancel'])->name('payments.cancel');
+
+    // SEG-04: autorización adicional de operaciones sensibles.
+    Route::get('operation-policies', [OperationPolicyController::class, 'index'])->name('operation-policies.index');
+    Route::patch('operation-policies/{operation}', [OperationPolicyController::class, 'update'])
+        ->whereIn('operation', SensitiveOperation::values())
+        ->name('operation-policies.update');
+
+    Route::get('operation-approvals', [OperationApprovalController::class, 'index'])->name('operation-approvals.index');
+    Route::get('operation-approvals/{operationApproval}', [OperationApprovalController::class, 'show'])->name('operation-approvals.show');
+    Route::post('operation-approvals/{operationApproval}/approve', [OperationApprovalController::class, 'approve'])->name('operation-approvals.approve');
+    Route::post('operation-approvals/{operationApproval}/reject', [OperationApprovalController::class, 'reject'])->name('operation-approvals.reject');
+    Route::post('operation-approvals/{operationApproval}/withdraw', [OperationApprovalController::class, 'withdraw'])->name('operation-approvals.withdraw');
 
     Route::post('receptions/{reception}/delivery', [VehicleDeliveryController::class, 'store'])->name('receptions.delivery.store');
 

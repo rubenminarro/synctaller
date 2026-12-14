@@ -8,8 +8,10 @@ use App\Http\Requests\StoreInvoiceWithholdingRequest;
 use App\Http\Resources\InvoiceWithholdingResource;
 use App\Models\Invoice;
 use App\Models\InvoiceWithholding;
+use App\Models\OperationApproval;
 use App\Services\InvoiceWithholdingService;
 use App\Traits\ApiResponse;
+use App\Traits\PendingApprovalResponse;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 
@@ -20,7 +22,7 @@ use Illuminate\Routing\Controllers\Middleware;
  */
 class InvoiceWithholdingController extends Controller implements HasMiddleware
 {
-    use ApiResponse;
+    use ApiResponse, PendingApprovalResponse;
 
     public function __construct(
         protected InvoiceWithholdingService $withholdingService
@@ -64,9 +66,15 @@ class InvoiceWithholdingController extends Controller implements HasMiddleware
 
     public function cancel(CancelPaymentRequest $request, Invoice $invoice, InvoiceWithholding $withholding)
     {
+        $withholding = $this->withholdingService->cancel($withholding, $request->validated()['reason'], $request->user(), $request->reasonCode());
+
+        if ($withholding instanceof OperationApproval) {
+            return $this->pendingApprovalResponse($withholding);
+        }
+
         return $this->successResponse(
             'Retención anulada correctamente.',
-            new InvoiceWithholdingResource($this->withholdingService->cancel($withholding, $request->validated()['reason'], $request->user(), $request->reasonCode())),
+            new InvoiceWithholdingResource($withholding),
             200
         );
     }

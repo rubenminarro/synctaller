@@ -13,12 +13,15 @@ import { StatusBadge } from '@/components/ui/StatusBadge'
 import { useAuth } from '@/features/auth/useAuth'
 import { CUSTOMER_CONTACT_FIELDS, INVOICE_PAYMENT_STATUS, INVOICE_STATUS, invoicesApi, type Invoice, type InvoiceItem } from '@/features/invoices/api'
 import { CreditNotesCard } from '@/features/invoices/CreditNotes'
+import { cancellationMessage } from '@/features/operation-approvals/api'
+import { PendingApprovalNotice } from '@/features/operation-approvals/PendingApprovalNotice'
 import { WithholdingsCard } from '@/features/invoices/Withholdings'
 import { EditInvoiceModal, InvoiceItemModal, IssueInvoiceModal } from '@/features/invoices/InvoiceModals'
 import { PAYMENT_STATUS, type Payment } from '@/features/payments/api'
 import { PaymentDetailModal } from '@/features/payments/PaymentDetailModal'
 import { PaymentFormModal } from '@/features/payments/PaymentFormModal'
 import { formatDate, formatDateTime, formatGuarani, formatQuantity } from '@/lib/format'
+import { toast } from '@/lib/toast'
 import { useApiMutation } from '@/lib/useApiMutation'
 import { cancellationReasonText, type CancellationInput } from '@/lib/cancellation'
 
@@ -62,9 +65,12 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
 
   const cancel = useApiMutation((input: CancellationInput) => invoicesApi.cancel(invoice.id, input), {
     // La OT queda sin factura vigente: se puede volver a facturar.
-    invalidate: [['invoices'], ['work-orders']],
-    successMessage: 'Factura anulada.',
-    onSuccess: () => setDialog(null),
+    invalidate: [['invoices'], ['work-orders'], ['operation-approvals']],
+    // Con la política de SEG-04 puede quedar pendiente de aprobación (202).
+    onSuccess: (outcome) => {
+      toast.success(cancellationMessage(outcome, 'Factura anulada.'))
+      setDialog(null)
+    },
   })
 
   return (
@@ -98,7 +104,7 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
                 Emitir
               </button>
             )}
-            {invoice.is_cancellable && can('invoices.cancel') && (
+            {invoice.is_cancellable && !invoice.pending_approval && can('invoices.cancel') && (
               <button type="button" className="btn btn-outline-danger" onClick={() => setDialog('cancel')}>
                 <IconBan size={18} className="me-1" aria-hidden="true" />
                 Anular
@@ -115,6 +121,7 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
       />
       <PageBody>
         {draft && <MissingCustomerDataAlert invoice={invoice} />}
+        {invoice.pending_approval && <PendingApprovalNotice pending={invoice.pending_approval} invalidate={[['invoices']]} />}
         {issued && !invoice.is_cancellable && can('invoices.cancel') && (
           <div className="alert alert-info" role="status">
             Emitida en un mes anterior: ya no se puede anular. Para corregirla, registrar una nota de crédito.

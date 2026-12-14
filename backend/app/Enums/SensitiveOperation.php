@@ -1,0 +1,119 @@
+<?php
+
+namespace App\Enums;
+
+use App\Models\Invoice;
+use App\Models\InvoiceCreditNote;
+use App\Models\InvoiceWithholding;
+use App\Models\Payment;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Operaciones sensibles que pueden pedir la aprobación de otro usuario (SEG-04, historial 2.156). El catálogo tiene las
+ * 7 del plan; las 3 de la Fase 2 (caja y saldo a favor) todavía no existen y no se pueden configurar (`available()`).
+ */
+enum SensitiveOperation: string
+{
+    case INVOICE_CANCEL = 'invoice_cancel';
+    case PAYMENT_CANCEL = 'payment_cancel';
+    case CREDIT_NOTE_CANCEL = 'credit_note_cancel';
+    case WITHHOLDING_CANCEL = 'withholding_cancel';
+    case CASH_SESSION_DIFFERENCE = 'cash_session_difference';
+    case CLIENT_REFUND = 'client_refund';
+    case CLIENT_CREDIT_CANCEL = 'client_credit_cancel';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::INVOICE_CANCEL => 'Anular una factura',
+            self::PAYMENT_CANCEL => 'Anular un pago',
+            self::CREDIT_NOTE_CANCEL => 'Anular una nota de crédito',
+            self::WITHHOLDING_CANCEL => 'Anular una retención',
+            self::CASH_SESSION_DIFFERENCE => 'Cerrar la caja con diferencia',
+            self::CLIENT_REFUND => 'Devolver dinero',
+            self::CLIENT_CREDIT_CANCEL => 'Anular un saldo a favor',
+        };
+    }
+
+    /**
+     * ¿Existe ya la operación? Las de la Fase 2 se activan con su fase.
+     */
+    public function available(): bool
+    {
+        return $this->modelClass() !== null;
+    }
+
+    /**
+     * Permiso para aprobar la solicitud (matriz de permisos, sección "Fase 0, SEG-04").
+     */
+    public function approvePermission(): string
+    {
+        return match ($this) {
+            self::INVOICE_CANCEL => 'invoices.approve-cancel',
+            self::PAYMENT_CANCEL => 'payments.approve-cancel',
+            self::CREDIT_NOTE_CANCEL => 'invoice-credit-notes.approve-cancel',
+            self::WITHHOLDING_CANCEL => 'invoice-withholdings.approve-cancel',
+            self::CASH_SESSION_DIFFERENCE => 'cash-sessions.approve-difference',
+            self::CLIENT_REFUND => 'client-refunds.approve',
+            self::CLIENT_CREDIT_CANCEL => 'client-credits.approve-cancel',
+        };
+    }
+
+    /**
+     * Documento sobre el que se pide la operación, o `null` si todavía no existe.
+     *
+     * @return class-string<Model>|null
+     */
+    public function modelClass(): ?string
+    {
+        return match ($this) {
+            self::INVOICE_CANCEL => Invoice::class,
+            self::PAYMENT_CANCEL => Payment::class,
+            self::CREDIT_NOTE_CANCEL => InvoiceCreditNote::class,
+            self::WITHHOLDING_CANCEL => InvoiceWithholding::class,
+            default => null,
+        };
+    }
+
+    /**
+     * Monto del documento, para el umbral de monto.
+     */
+    public function amountOf(Model $document): string
+    {
+        return (string) match ($this) {
+            self::INVOICE_CANCEL, self::CREDIT_NOTE_CANCEL => $document->total,
+            default => $document->amount,
+        };
+    }
+
+    /**
+     * Fecha del documento, para el umbral de antigüedad.
+     */
+    public function dateOf(Model $document): ?string
+    {
+        $date = match ($this) {
+            self::INVOICE_CANCEL, self::CREDIT_NOTE_CANCEL => $document->issue_date,
+            self::PAYMENT_CANCEL => $document->payment_date,
+            self::WITHHOLDING_CANCEL => $document->withholding_date,
+            default => null,
+        };
+
+        return $date?->toDateString();
+    }
+
+    /**
+     * @return string[]
+     */
+    public static function values(): array
+    {
+        return array_column(self::cases(), 'value');
+    }
+
+    /**
+     * @return array{value: string, label: string}
+     */
+    public function present(): array
+    {
+        return ['value' => $this->value, 'label' => $this->label()];
+    }
+}

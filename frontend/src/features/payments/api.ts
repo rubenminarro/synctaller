@@ -1,5 +1,6 @@
 import type { StatusMap } from '@/components/ui/StatusBadge'
 import type { InvoicePaymentStatus } from '@/features/invoices/api'
+import { postCancellation, type CancellationOutcome, type PendingApproval } from '@/features/operation-approvals/api'
 import { downloadFile, getData, getPage, postData } from '@/services/api'
 import type { ListParams } from '@/types/api'
 import { type CancellationInput, type CancellationReasonCodeValue } from '@/lib/cancellation'
@@ -40,6 +41,8 @@ export interface Payment {
   cancelled_by?: number | null
   cancellation_reason?: string | null
   cancellation_reason_code?: CancellationReasonCodeValue | null
+  /** SEG-04: la solicitud de anulación pendiente de aprobación. Solo en `GET /payments/{id}`. */
+  pending_approval?: PendingApproval | null
   created_at: string
   updated_at?: string
 }
@@ -81,7 +84,7 @@ export const paymentsApi = {
   list: (params: ListParams) => getPage<Payment>('/payments', params),
   show: (id: number) => getData<Payment>(`/payments/${id}`),
   create: (invoiceId: number, body: PaymentInput) => postData<Payment>(`/invoices/${invoiceId}/payments`, body),
-  cancel: (id: number, input: CancellationInput) => postData<Payment>(`/payments/${id}/cancel`, input),
+  cancel: (id: number, input: CancellationInput): Promise<CancellationOutcome<Payment>> => postCancellation<Payment>(`/payments/${id}/cancel`, input),
   /** Sin fechas: el día de hoy. */
   summary: (params: ListParams) => getData<CashSummary>('/payments/summary', params),
   receipt: (payment: Pick<Payment, 'id' | 'receipt_number'>) =>

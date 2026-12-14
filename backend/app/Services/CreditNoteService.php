@@ -6,12 +6,14 @@ use App\Enums\AllocationStatus;
 use App\Enums\CancellationReasonCode;
 use App\Enums\CreditNoteStatus;
 use App\Enums\InvoiceStatus;
+use App\Enums\SensitiveOperation;
 use App\Enums\TaxRate;
 use App\Exceptions\InvoiceException;
 use App\Models\Invoice;
 use App\Models\InvoiceCreditNote;
 use App\Models\InvoiceCreditNoteItem;
 use App\Models\InvoiceItem;
+use App\Models\OperationApproval;
 use App\Models\User;
 use App\Models\WorkOrderAllocation;
 use App\Support\Decimal;
@@ -31,6 +33,10 @@ use Illuminate\Support\Facades\DB;
  */
 class CreditNoteService
 {
+    public function __construct(
+        protected OperationPolicyService $policies
+    ) {}
+
     /**
      * @param  array{number: string, stamp_number: string, issue_date: string, reason: string, items: array<int, array{invoice_item_id: int, amount: int|string}>}  $data
      */
@@ -97,9 +103,18 @@ class CreditNoteService
         });
     }
 
-    public function cancel(InvoiceCreditNote $creditNote, string $reason, User $user, ?CancellationReasonCode $reasonCode = null): InvoiceCreditNote
-    {
-        return DB::transaction(function () use ($creditNote, $reason, $user, $reasonCode) {
+    /**
+     * Anula la nota o, si la política lo pide (SEG-04), deja la solicitud pendiente y la devuelve. `$approved` es la
+     * solicitud ya aprobada que se ejecuta (`OperationApprovalService`).
+     */
+    public function cancel(
+        InvoiceCreditNote $creditNote,
+        string $reason,
+        User $user,
+        ?CancellationReasonCode $reasonCode = null,
+        ?OperationApproval $approved = null
+    ): InvoiceCreditNote|OperationApproval {
+        return DB::transaction(function () use ($creditNote, $reason, $user, $reasonCode, $approved) {
             $invoice = Invoice::whereKey($creditNote->invoice_id)->lockForUpdate()->first();
             $creditNote = InvoiceCreditNote::whereKey($creditNote->id)->lockForUpdate()->firstOrFail();
 
@@ -119,6 +134,11 @@ class CreditNoteService
                         'CREDIT_NOTE_ALLOCATION_SUPERSEDED'
                     );
                 }
+            }
+
+            if ($approved === null
+                && ($request = $this->policies->requestIfRequired(SensitiveOperation::CREDIT_NOTE_CANCEL, $creditNote, $reason, $reasonCode, $user))) {
+                return $request;
             }
 
             $creditNote->update([
