@@ -482,6 +482,10 @@ Cada cambio de regla actualiza este documento en la misma rama.
 * Un rol con usuarios no se elimina (`ROLE_IN_USE`, 409): primero se les asigna otro.
 * Los permisos los define `RolesAndPermissionsSeeder`; el ABM `permissions` existe, pero un permiso nuevo no habilita
   nada por sí solo (el frontend solo los asigna a roles).
+* **Registrar no es anular (SEG-02, historial 2.153):** cada anulación financiera exige su `*.cancel` (factura, nota de
+  crédito, retención, pago, pago a proveedor y compra), que por defecto solo tiene el administrador; el cajero y el
+  depósito registran y no anulan. Detalle por rol en la [matriz de permisos](matriz-permisos.md). La pantalla de roles
+  no impide volver a darle una anulación a otro rol (decisión del usuario).
 
 ## 6.21 Preferencias visuales y logo del sistema
 
@@ -758,7 +762,7 @@ talonario u otro sistema sobre la factura que corrige.
     V18) bloquea su número para cualquier timbrado. Dos registros simultáneos los frena el índice único
     `(stamp_number, number, registered_key)`, con el mismo 409 (INT-04, historial 2.150).
 * **Inmutable** (`CREDIT_NOTE_IMMUTABLE`, 409). Un registro mal cargado se anula con motivo
-  (`POST …/{creditNote}/cancel`, `invoice-credit-notes.cancel`; repetir → `CREDIT_NOTE_NOT_CANCELLABLE`, 422). No se
+  (`POST …/{creditNote}/cancel`, `invoice-credit-notes.cancel`, administrador; repetir → `CREDIT_NOTE_NOT_CANCELLABLE`, 422). No se
   anula la nota de una factura cuyo reparto ya fue sustituido por otra versión (`CREDIT_NOTE_ALLOCATION_SUPERSEDED`,
   409): devolvería facturado neto a la versión vieja y la porción quedaría facturada dos veces (INT-01, historial 2.148).
 * **Efectos:** el saldo de la factura descuenta lo acreditado (pagos, entrega al contado, recordatorios, cuentas por
@@ -941,7 +945,7 @@ historial 2.83 y 2.84; `InvoiceWithholdingService`). Migración `000072`.
   redondeado a guaraníes (`Invoice::vatWithholdingSuggestion`); `null` si la factura no admite retenciones. Es solo una
   ayuda: para la renta no hay sugerencia.
 * **Inmutable** (`INVOICE_WITHHOLDING_IMMUTABLE`, 409). Un registro mal cargado se anula con motivo
-  (`POST …/{withholding}/cancel`, `invoice-withholdings.cancel`; repetir → `INVOICE_WITHHOLDING_NOT_CANCELLABLE`, 422).
+  (`POST …/{withholding}/cancel`, `invoice-withholdings.cancel`, administrador; repetir → `INVOICE_WITHHOLDING_NOT_CANCELLABLE`, 422).
 * **Efectos:** el saldo de la factura descuenta lo retenido (pagos, nota de crédito hasta el saldo, recordatorios,
   cuentas por cobrar, historial y resumen del siniestro lo toman solos; donde se precarga `credited_total` se precarga
   `withheld_total`). Estado de cobro: una retención cuenta como un pago (`partial` con saldo, `paid` sin saldo);

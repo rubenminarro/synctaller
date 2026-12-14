@@ -352,6 +352,29 @@ class PaymentTest extends InvoiceTestCase
             ->assertJsonPath('error_code', 'VALIDATION_ERROR');
     }
 
+    /**
+     * SEG-02: el cajero cobra y emite, pero solo el administrador anula el pago y la factura.
+     */
+    public function test_the_cashier_registers_but_only_the_admin_cancels_payments_and_invoices(): void
+    {
+        $invoice = $this->issuedInvoice();
+
+        $this->actingAsRole('cajero');
+        $payment = $this->pay($invoice, 1000)->assertCreated()->json('data');
+        $this->postJson("/api/payments/{$payment['id']}/cancel", ['reason' => 'Cargado dos veces.'])
+            ->assertForbidden()->assertJsonPath('error_code', 'FORBIDDEN');
+
+        $this->actingAsAdmin();
+        $this->postJson("/api/payments/{$payment['id']}/cancel", ['reason' => 'Cargado dos veces.'])->assertOk();
+
+        $this->actingAsRole('cajero');
+        $this->postJson("/api/invoices/{$invoice['id']}/cancel", ['reason' => 'Se emitió por error.'])
+            ->assertForbidden()->assertJsonPath('error_code', 'FORBIDDEN');
+
+        $this->actingAsAdmin();
+        $this->postJson("/api/invoices/{$invoice['id']}/cancel", ['reason' => 'Se emitió por error.'])->assertOk();
+    }
+
     public function test_mechanic_cannot_manage_payments(): void
     {
         $invoice = $this->issuedInvoice();

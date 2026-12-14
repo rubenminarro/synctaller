@@ -1835,6 +1835,21 @@ facturas, notas de crédito, retenciones, pagos y pagos a proveedores, y el dep�
 | Alcance | Solo documentación: los roles no cambian hasta SEG-02 |
 | Aprobación | El usuario aprobó la matriz tal como está el 2026-12-14 (D-13): SEG-01 completada y SEG-02 sin bloqueo |
 
+### 2.153 Registrar no es anular: anulaciones financieras solo del administrador (SEG-02, 2026-12-14)
+
+Sexta tarea de la Fase 0 de la línea FCS (historial 2.147), autorizada por el usuario. Aplica la sección 2 de la
+[matriz de permisos](matriz-permisos.md) (D-13, 2.152). Los endpoints ya exigían su propio `*.cancel` y el frontend ya
+ocultaba "Anular" sin él: el cambio está en los roles.
+
+| Tema | Decisión |
+|---|---|
+| Roles | `RolesAndPermissionsSeeder` deja de asignar `invoices.cancel`, `invoice-credit-notes.cancel`, `invoice-withholdings.cancel`, `payments.cancel` y `supplier-payments.cancel` al cajero, y `purchases.cancel` al depósito. Los talleres nuevos ya nacen así |
+| Talleres existentes | Decisión del usuario: migración de taller `000078`, que quita solo esos permisos de esos roles (si existen) y limpia la cache de permisos; no toca nada más del rol ni lo que el taller agregó. Corre sola con `tenants:migrate` en el despliegue. Se descartó volver a correr el seeder (pisaría los ajustes de cada taller) y un paso manual en el runbook. `down()` los devuelve |
+| Pantalla de roles | Decisión del usuario: no impide darle otra vez una anulación a un rol que registra. La matriz es la asignación por defecto; el dueño puede delegar, y el control adicional es SEG-04 |
+| Contrato | Sin cambios en rutas, `error_code` ni códigos HTTP: el cajero y el depósito reciben el `403 FORBIDDEN` de siempre al anular. El frontend no cambia: "Anular" ya dependía del `*.cancel` |
+| Tests | Por endpoint, sobre documentos reales (la ruta resuelve el modelo antes del permiso): el cajero registra y recibe 403 al anular factura, pago, nota de crédito, retención y pago a proveedor; el depósito, al anular una compra; el administrador anula. `WorkshopRolesTest`: ningún rol del taller recibe una anulación, y la migración quita solo esas, respeta un permiso agregado por el taller, se revierte y se repite sin error. `WorkshopRolesTest` también sobre MySQL 8.4.3 local, en bases temporales |
+| Navegador | Revisión (SQLite): el cajero ve la factura emitida sin "Anular" y el depósito, la compra recibida sin "Anular"; el administrador ve "Anular" en las dos |
+
 ---
 
 ## 3. Frontend

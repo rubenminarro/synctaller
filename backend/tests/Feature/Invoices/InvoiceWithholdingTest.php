@@ -195,7 +195,7 @@ class InvoiceWithholdingTest extends InvoiceTestCase
         $this->get("/api/invoices/{$invoice['id']}/pdf")->assertOk();
     }
 
-    public function test_only_the_cashier_registers_and_cancels_withholdings(): void
+    public function test_the_cashier_registers_withholdings_and_only_the_admin_cancels_them(): void
     {
         $this->actingAsAdmin();
         $invoice = $this->issuedInvoice();
@@ -211,7 +211,12 @@ class InvoiceWithholdingTest extends InvoiceTestCase
         $this->postJson("/api/invoices/{$invoice['id']}/withholdings/{$withholding['id']}/cancel", ['reason' => 'Prueba.'])
             ->assertForbidden();
 
+        // SEG-02: el cajero registra, pero solo el administrador anula.
         $this->actingAsRole('cajero');
+        $this->postJson("/api/invoices/{$invoice['id']}/withholdings/{$withholding['id']}/cancel", ['reason' => 'Prueba.'])
+            ->assertForbidden()->assertJsonPath('error_code', 'FORBIDDEN');
+
+        $this->actingAsAdmin();
         $this->postJson("/api/invoices/{$invoice['id']}/withholdings/{$withholding['id']}/cancel", ['reason' => 'Prueba.'])
             ->assertOk();
     }

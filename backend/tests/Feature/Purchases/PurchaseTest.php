@@ -284,10 +284,14 @@ class PurchaseTest extends InventoryTestCase
     {
         $this->actingAsAdmin();
         $purchase = $this->createPurchase();
+        $received = $this->purchase($this->createPartViaApi()['id'], 1, 100)->assertOk()->json('data.id');
 
         $this->actingAsRole('deposito');
         $this->createPurchase();
         $this->postJson("/api/purchases/{$purchase['id']}/receive")->assertStatus(422)->assertJsonPath('error_code', 'PURCHASE_WITHOUT_ITEMS');
+        // SEG-02: el depósito registra, pero solo el administrador anula.
+        $this->postJson("/api/purchases/{$received}/cancel", ['reason' => 'No corresponde'])
+            ->assertForbidden()->assertJsonPath('error_code', 'FORBIDDEN');
 
         $this->actingAsRole('cajero');
         $this->getJson('/api/purchases')->assertOk();
@@ -298,6 +302,9 @@ class PurchaseTest extends InventoryTestCase
         $this->actingAsRole('jefe-taller');
         $this->getJson('/api/purchases')->assertOk();
         $this->postJson("/api/purchases/{$purchase['id']}/cancel", ['reason' => 'x x x'])->assertForbidden();
+
+        $this->actingAsAdmin();
+        $this->postJson("/api/purchases/{$received}/cancel", ['reason' => 'No corresponde'])->assertOk();
 
         $this->actingAsMechanic();
         $this->getJson('/api/purchases')->assertForbidden();

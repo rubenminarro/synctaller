@@ -257,7 +257,9 @@ class SupplierPaymentTest extends InventoryTestCase
         $this->getJson('/api/supplier-payments')->assertOk();
         $this->getJson('/api/supplier-payments/summary')->assertOk();
         $this->getJson('/api/accounts-payable')->assertOk();
-        $this->postJson("/api/supplier-payments/{$payment['id']}/cancel", ['reason' => 'Error de carga'])->assertOk();
+        // SEG-02: el cajero registra, pero solo el administrador anula.
+        $this->postJson("/api/supplier-payments/{$payment['id']}/cancel", ['reason' => 'Error de carga'])
+            ->assertForbidden()->assertJsonPath('error_code', 'FORBIDDEN');
 
         foreach (['deposito', 'jefe-taller'] as $role) {
             $this->actingAsRole($role);
@@ -269,6 +271,9 @@ class SupplierPaymentTest extends InventoryTestCase
             $this->postJson("/api/supplier-payments/{$payment['id']}/cancel", ['reason' => 'x x x'])->assertForbidden();
             $this->getJson('/api/supplier-payments/summary')->assertForbidden();
         }
+
+        $this->actingAsAdmin();
+        $this->postJson("/api/supplier-payments/{$payment['id']}/cancel", ['reason' => 'Error de carga'])->assertOk();
 
         $this->actingAsMechanic();
         $this->getJson('/api/supplier-payments')->assertForbidden();

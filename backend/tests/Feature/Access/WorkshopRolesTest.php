@@ -44,6 +44,62 @@ class WorkshopRolesTest extends PartsTestCase
         $this->assertSame(1, Role::where('name', 'cajero')->count());
     }
 
+    private const FINANCIAL_CANCELLATIONS = [
+        'cajero' => ['invoices.cancel', 'invoice-credit-notes.cancel', 'invoice-withholdings.cancel', 'payments.cancel', 'supplier-payments.cancel'],
+        'deposito' => ['purchases.cancel'],
+    ];
+
+    /**
+     * SEG-02 (matriz de permisos): el rol que registra no anula. Solo el administrador anula los documentos financieros.
+     */
+    public function test_workshop_roles_do_not_cancel_financial_documents(): void
+    {
+        $assigned = collect(RolesAndPermissionsSeeder::workshopRoles())
+            ->flatMap(fn (array $role) => $role['permissions']);
+
+        foreach (array_merge(...array_values(self::FINANCIAL_CANCELLATIONS)) as $permission) {
+            $this->assertNotContains($permission, $assigned, "Ningún rol del taller debe recibir {$permission}.");
+        }
+
+        $this->assertNotEmpty(array_intersect(['payments.store', 'purchases.store'], $assigned->all()));
+    }
+
+    /**
+     * SEG-02: la migración les quita las anulaciones a los roles de un taller ya creado y no toca nada más del rol
+     * (ni lo que el taller agregó). Se puede revertir y repetir.
+     */
+    public function test_the_migration_revokes_the_cancellations_from_existing_workshops(): void
+    {
+        $migration = require database_path('migrations/0001_01_01_000078_revoke_financial_cancellations_from_workshop_roles.php');
+        $permissions = fn (string $role) => Role::findByName($role, 'api')->fresh()->permissions->pluck('name')->all();
+
+        // Un taller creado antes de SEG-02, con un ajuste propio en el rol del cajero.
+        foreach (self::FINANCIAL_CANCELLATIONS as $role => $cancellations) {
+            Role::findByName($role, 'api')->givePermissionTo($cancellations);
+        }
+        Role::findByName('cajero', 'api')->givePermissionTo('reports.profitability');
+        $cashierBefore = $permissions('cajero');
+
+        $migration->up();
+
+        foreach (self::FINANCIAL_CANCELLATIONS as $role => $cancellations) {
+            $this->assertEmpty(array_intersect($cancellations, $permissions($role)), "El rol {$role} conserva una anulación.");
+        }
+        $this->assertEqualsCanonicalizing(
+            array_values(array_diff($cashierBefore, self::FINANCIAL_CANCELLATIONS['cajero'])),
+            $permissions('cajero')
+        );
+        $this->assertContains('purchases.store', $permissions('deposito'));
+
+        $migration->down();
+        $this->assertEqualsCanonicalizing($cashierBefore, $permissions('cajero'));
+        $this->assertContains('purchases.cancel', $permissions('deposito'));
+
+        $migration->up();
+        $migration->up();
+        $this->assertNotContains('payments.cancel', $permissions('cajero'));
+    }
+
     public function test_receptionist(): void
     {
         $this->actingAsRole('recepcionista');
