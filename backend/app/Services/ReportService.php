@@ -462,6 +462,50 @@ class ReportService
     }
 
     /**
+     * Documentos sin copia de los datos del emisor (FAC-01, historial 2.162): facturas emitidas o anuladas y notas de
+     * crédito registradas antes de FAC-01. No se completan con los datos actuales (D-06): su PDF los muestra con una
+     * leyenda (D-06b). Sin período: lista todos.
+     */
+    public function issuerSnapshots(): array
+    {
+        $invoices = Invoice::where('status', '!=', InvoiceStatus::DRAFT)
+            ->whereNull('issuer_snapshot')
+            ->orderBy('issue_date')->orderBy('id')
+            ->get()
+            ->map(fn (Invoice $invoice) => [
+                'invoice_id' => $invoice->id,
+                'number' => $invoice->number,
+                'issue_date' => $invoice->issue_date?->toDateString(),
+                'customer_name' => $invoice->customer_name,
+                'status' => $invoice->status->label(),
+                'total' => $invoice->total,
+            ]);
+
+        $creditNotes = InvoiceCreditNote::whereNull('issuer_snapshot')
+            ->with('invoice')
+            ->orderBy('issue_date')->orderBy('id')
+            ->get()
+            ->map(fn (InvoiceCreditNote $creditNote) => [
+                'credit_note_id' => $creditNote->id,
+                'number' => $creditNote->number,
+                'stamp_number' => $creditNote->stamp_number,
+                'issue_date' => $creditNote->issue_date?->toDateString(),
+                'invoice_number' => $creditNote->invoice?->number,
+                'status' => $creditNote->status->label(),
+                'total' => $creditNote->total,
+            ]);
+
+        return [
+            'totals' => [
+                'invoices_count' => $invoices->count(),
+                'credit_notes_count' => $creditNotes->count(),
+            ],
+            'invoices' => $invoices->values(),
+            'credit_notes' => $creditNotes->values(),
+        ];
+    }
+
+    /**
      * Cuentas por cobrar a hoy (M11), por tipo de destinatario: facturas emitidas con saldo (descontados pagos y notas
      * de crédito), con IVA. Vence en due_date (crédito) o en la fecha de emisión (contado), como las cuentas por pagar;
      * vencida si es anterior a hoy. Con client_id, además el detalle de sus facturas.

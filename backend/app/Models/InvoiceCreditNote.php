@@ -28,6 +28,7 @@ class InvoiceCreditNote extends Model
         'stamp_number',
         'issue_date',
         'reason',
+        'issuer_snapshot',
         'status',
         'total',
         'total_exempt',
@@ -47,6 +48,7 @@ class InvoiceCreditNote extends Model
         return [
             'status' => CreditNoteStatus::class,
             'issue_date' => 'date',
+            'issuer_snapshot' => 'array',
             'total' => 'decimal:2',
             'total_exempt' => 'decimal:2',
             'total_5' => 'decimal:2',

@@ -233,7 +233,34 @@ export interface ClaimsReport {
   claims: ClaimsReportRow[]
 }
 
-export type ReportKey = 'sales' | 'budgets' | 'profitability' | 'productivity' | 'inventory' | 'clients' | 'receivables' | 'claims'
+/** Documentos sin copia de los datos del emisor (FAC-01). Sin período: lista todos. */
+export interface IssuerSnapshotsReport {
+  totals: { invoices_count: number; credit_notes_count: number }
+  invoices: { invoice_id: number; number: string; issue_date: string; customer_name: string; status: string; total: string }[]
+  credit_notes: {
+    credit_note_id: number
+    number: string
+    stamp_number: string | null
+    issue_date: string
+    invoice_number: string | null
+    status: string
+    total: string
+  }[]
+}
+
+export type ReportKey =
+  | 'sales'
+  | 'budgets'
+  | 'profitability'
+  | 'productivity'
+  | 'inventory'
+  | 'clients'
+  | 'receivables'
+  | 'claims'
+  | 'issuer-snapshots'
+
+/** Reportes sin período: cuentas por cobrar es a hoy y los documentos sin copia del emisor, todos. */
+export const UNDATED_REPORTS: ReportKey[] = ['receivables', 'issuer-snapshots']
 
 /** Sin fechas, el backend toma el mes en curso. Cada reporte acepta solo sus filtros (`reportParams`). */
 export interface ReportParams {
@@ -263,7 +290,7 @@ export interface ReportFilters {
  */
 export function reportParams(report: ReportKey, filters: ReportFilters): ReportParams {
   const params: ReportParams = {}
-  if (report !== 'receivables') {
+  if (!UNDATED_REPORTS.includes(report)) {
     if (filters.date_from) params.date_from = filters.date_from
     if (filters.date_to) params.date_to = filters.date_to
   }
@@ -289,6 +316,7 @@ export const reportsApi = {
   clients: (params: ReportParams) => getData<ClientsReport>('/reports/clients', { ...params }),
   receivables: (params: ReportParams) => getData<ReceivablesReport>('/reports/receivables', { ...params }),
   claims: (params: ReportParams) => getData<ClaimsReport>('/reports/claims', { ...params }),
+  'issuer-snapshots': (params: ReportParams) => getData<IssuerSnapshotsReport>('/reports/issuer-snapshots', { ...params }),
   download: (report: ReportKey, format: 'csv' | 'pdf', params: ReportParams) =>
     downloadFile(`/reports/${report}`, `reporte-${report}.${format}`, { ...params, format }),
 }

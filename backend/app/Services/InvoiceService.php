@@ -25,6 +25,7 @@ use App\Models\WorkOrderAllocation;
 use App\Models\WorkOrderAllocationLine;
 use App\Support\Decimal;
 use App\Support\Format;
+use App\Support\IssuerSnapshot;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
@@ -300,7 +301,10 @@ class InvoiceService
                     'status' => InvoiceStatus::ISSUED,
                     'invoice_stamp_id' => $stamp->id,
                     'stamp_number' => $stamp->stamp_number,
+                    'stamp_valid_from' => $stamp->valid_from,
                     'stamp_valid_until' => $stamp->valid_until,
+                    // FAC-01: los datos del emisor quedan como estaban al emitir (N-2).
+                    'issuer_snapshot' => IssuerSnapshot::forInvoice(),
                     'number' => $number,
                     'issue_date' => $today,
                     'issued_at' => now(),

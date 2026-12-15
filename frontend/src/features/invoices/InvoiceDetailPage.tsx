@@ -122,6 +122,12 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
       <PageBody>
         {draft && <MissingCustomerDataAlert invoice={invoice} />}
         {invoice.pending_approval && <PendingApprovalNotice pending={invoice.pending_approval} invalidate={[['invoices']]} />}
+        {invoice.issuer_snapshot_available === false && (
+          <div className="alert alert-info" role="status">
+            Esta factura es anterior a la copia de los datos del emisor: su PDF muestra los datos actuales del taller, con
+            una leyenda que lo aclara.
+          </div>
+        )}
         {issued && !invoice.is_cancellable && can('invoices.cancel') && (
           <div className="alert alert-info" role="status">
             Emitida en un mes anterior: ya no se puede anular. Para corregirla, registrar una nota de crédito.

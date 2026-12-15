@@ -54,6 +54,19 @@ export interface InvoiceSummary {
   created_at: string
 }
 
+/** Copia de los datos del emisor en la factura (FAC-01). `establishment_address`: vacía hasta FAC-08. */
+export interface InvoiceIssuer {
+  name: string | null
+  legal_name: string | null
+  tax_id: string | null
+  activity: string | null
+  address: string | null
+  city: string | null
+  phone: string | null
+  email: string | null
+  establishment_address: string | null
+}
+
 /** `ShowInvoiceResource`: totales por tasa e IVA liquidado los calcula el backend. */
 export interface Invoice {
   id: number
@@ -62,7 +75,14 @@ export interface Invoice {
   work_order_id: number
   work_order_code?: string
   client_id: number
-  stamp: { id: number | null; stamp_number: string | null; valid_until: string | null }
+  stamp: { id: number | null; stamp_number: string | null; valid_from: string | null; valid_until: string | null }
+  /**
+   * FAC-01: si la factura tiene copia de los datos del emisor. `false` en una emitida antes de FAC-01 (su PDF muestra
+   * los datos actuales con una leyenda); `null` en un borrador.
+   */
+  issuer_snapshot_available: boolean | null
+  /** Datos del taller copiados al emitir (N-2); `null` sin copia. */
+  issuer: InvoiceIssuer | null
   /**
    * Datos del cliente copiados al crear el borrador. `missing`: los de contacto que faltan (V10); no bloquean la
    * emisión, solo se avisan. El RUC o CI no entra: su falta bloquea la emisión.
@@ -153,6 +173,9 @@ export interface CreditNote {
   stamp_number: string | null
   issue_date: string
   reason: string
+  /** FAC-01: si tiene copia de RUC y razón social del taller; `false` en una registrada antes de FAC-01. */
+  issuer_snapshot_available: boolean
+  issuer: { tax_id: string | null; legal_name: string | null } | null
   status: { value: CreditNoteStatus; label: string }
   total: string
   items?: { id: number; invoice_item_id: number; description: string; tax_rate: TaxRate; amount: string; base_amount: string }[]

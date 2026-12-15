@@ -330,6 +330,9 @@ Route::middleware('auth:sanctum')->scopeBindings()->group(function () {
 
     Route::get('reports/claims', [ReportController::class, 'claims'])->name('reports.claims');
 
+    // Documentos sin copia de los datos del emisor (FAC-01).
+    Route::get('reports/issuer-snapshots', [ReportController::class, 'issuerSnapshots'])->name('reports.issuer-snapshots');
+
     Route::get('service-categories', [ServiceCategoryController::class, 'index'])->name('service-categories.index');
 
     Route::apiResource('services', ServiceController::class)->except(['update']);
