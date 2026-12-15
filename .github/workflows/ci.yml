@@ -116,6 +116,21 @@ jobs:
           php artisan tenants:migrate
           php artisan migrate:status --database=central --path=database/migrations/central
           mysql -h 127.0.0.1 -u root -e "SELECT id, domain, status FROM synctaller_central.tenants; SELECT COUNT(*) AS tablas FROM information_schema.tables WHERE table_schema = 'synctaller_ci';"
+      # Concurrencia de facturación y cobros (INT-05, historial 2.158): procesos simultáneos sobre un taller de
+      # demostración propio. La suite no la prueba: corre en un solo proceso.
+      - name: Taller de demostración para la concurrencia
+        env:
+          QUEUE_CONNECTION: sync
+        run: >-
+          php artisan tenants:create "Taller INT-05" int05.synctaller.test synctaller_int05 --demo
+          --admin-email=admin.int05@synctaller.test --admin-username=adminint05
+          --admin-first-name=Admin --admin-last-name=Prueba
+          --company-name="Taller INT-05" --company-legal-name="Taller INT-05 S.A." --company-tax-id=80000000-0
+          --no-interaction
+      - name: Concurrencia de facturación y cobros
+        env:
+          QUEUE_CONNECTION: sync
+        run: php tests/Manual/billing_concurrency.php synctaller_int05 todos 8 2
 
   # La suite sobre el motor de producción (deuda #29): órdenes, comparación de textos, tipos y `lockForUpdate`, que
   # SQLite trata distinto o ignora. Corre la suite `Feature` de phpunit.xml; la `SQLite` (tests/Feature/Tenancy y

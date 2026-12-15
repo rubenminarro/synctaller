@@ -199,7 +199,7 @@ son métodos de test: PHPUnit informa 747 corridas, porque un test con data prov
 
 | Tema | Cómo se verifica |
 |---|---|
-| Concurrencia real | Solo en MySQL: `tests/Manual/document_sequence_concurrency.php` |
+| Concurrencia real | Solo en MySQL: `tests/Manual/document_sequence_concurrency.php` (una serie de códigos) y `tests/Manual/billing_concurrency.php` (emisión, pagos, recibos y reparto, sobre un taller de demostración propio; la CI lo corre en `backend-mysql`, historial 2.158) |
 | Migraciones en MySQL | A mano: los nombres de índices largos no fallan en SQLite |
 | Gráficos del frontend | `ChartCanvas.test.tsx` prueba la configuración con Chart.js simulado (jsdom no dibuja en canvas). El dibujo se revisa en un navegador; con Chrome headless, emulando `prefers-reduced-motion: reduce` (historial 2.121) |
 | Antivirus real (ClamAV) | La suite usa un `clamd` simulado (`tests/Fixtures/fake-clamd.php`). Con el real: `clamav/clamav` en Docker y el archivo EICAR (historial 2.119) |
