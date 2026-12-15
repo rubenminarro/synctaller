@@ -17,7 +17,6 @@ use App\Models\Client;
 use App\Models\Insurer;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
-use App\Models\InvoiceStamp;
 use App\Models\OperationApproval;
 use App\Models\User;
 use App\Models\WorkOrder;
@@ -40,7 +39,8 @@ class InvoiceService
         protected WorkOrderSaleBreakdown $saleBreakdown,
         protected OwnerShareService $ownerShare,
         protected AllocationBillingService $allocationBilling,
-        protected OperationPolicyService $policies
+        protected OperationPolicyService $policies,
+        protected FiscalIssuer $fiscalIssuer
     ) {}
 
     /**
@@ -279,33 +279,20 @@ class InvoiceService
                 );
             }
 
-            $stamp = $this->lockStamp($stampId, $today);
-
-            if ($stamp->next_number > InvoiceStamp::MAX_NUMBER) {
-                throw new InvoiceException(
-                    "El timbrado {$stamp->stamp_number} agotó su numeración.",
-                    422,
-                    'INVOICE_STAMP_EXHAUSTED'
-                );
-            }
-
-            $number = $stamp->formatNumber($stamp->next_number);
-
-            $stamp->update(['next_number' => $stamp->next_number + 1]);
+            // FAC-05: numeración y datos fiscales los pone la emisión fiscal (hoy, el timbrado), después de bloquear la
+            // factura.
+            $fiscal = $this->fiscalIssuer->assign($invoice, $stampId, $today);
 
             // INT-02: invoices.number es único sin el timbrado. Si el número ya lo usó otro timbrado (algo que el alta y la
             // reactivación del timbrado ya rechazan), 409 en lugar de 500; la transacción se revierte y el timbrado no
             // avanza, así que no queda un hueco en la numeración.
             try {
                 $invoice->update([
+                    ...$fiscal->attributes,
                     'status' => InvoiceStatus::ISSUED,
-                    'invoice_stamp_id' => $stamp->id,
-                    'stamp_number' => $stamp->stamp_number,
-                    'stamp_valid_from' => $stamp->valid_from,
-                    'stamp_valid_until' => $stamp->valid_until,
                     // FAC-01: los datos del emisor quedan como estaban al emitir (N-2).
                     'issuer_snapshot' => IssuerSnapshot::forInvoice(),
-                    'number' => $number,
+                    'number' => $fiscal->number,
                     'issue_date' => $today,
                     'issued_at' => now(),
                     'issued_by' => $user->id,
@@ -313,7 +300,7 @@ class InvoiceService
             } catch (UniqueConstraintViolationException $e) {
                 if (str_contains($e->getMessage(), 'invoices.number') || str_contains($e->getMessage(), 'invoices_number_unique')) {
                     throw new InvoiceException(
-                        "El número {$number} ya fue usado por otra factura. Desactive el timbrado {$stamp->stamp_number} y registre otro con un próximo número mayor.",
+                        $fiscal->numberConflictMessage,
                         409,
                         'INVOICE_NUMBER_CONFLICT'
                     );
@@ -507,34 +494,6 @@ class InvoiceService
         }
 
         return $invoice;
-    }
-
-    /**
-     * El timbrado indicado, o el único activo y vigente a la fecha.
-     */
-    private function lockStamp(?int $stampId, $date): InvoiceStamp
-    {
-        $query = InvoiceStamp::active()->validOn($date)->lockForUpdate();
-
-        $stamps = $stampId ? $query->whereKey($stampId)->get() : $query->get();
-
-        if ($stamps->isEmpty()) {
-            throw new InvoiceException(
-                'No hay un timbrado activo y vigente para emitir la factura.',
-                422,
-                'INVOICE_STAMP_NOT_AVAILABLE'
-            );
-        }
-
-        if ($stamps->count() > 1) {
-            throw new InvoiceException(
-                'Hay más de un timbrado vigente: indique invoice_stamp_id.',
-                422,
-                'INVOICE_STAMP_REQUIRED'
-            );
-        }
-
-        return $stamps->first();
     }
 
     private function load(Invoice $invoice): Invoice
