@@ -2001,6 +2001,23 @@ Tercera tarea de la Fase 1 de la línea FCS (historial 2.147), autorizada por el
 | Tests | `FiscalIssuerTest` (5): el contenedor resuelve `StampIssuer`; con un emisor fiscal de prueba la factura guarda su número y sus datos y el timbrado real no avanza; una factura que no se puede emitir no llega al emisor fiscal; el choque de número usa el mensaje de la asignación; `InvoiceService.php` no menciona `InvoiceStamp` ni `next_number`. `InvoiceIssueTest` sin cambios cubre el timbrado. Quitar el binding, los datos fiscales, el mensaje de la asignación o el orden de la delegación hace fallar su test |
 | Sin verificar | `billing_concurrency.php`, que también emite: prepararlo en local escribe en `backend/storage` y en la base central de desarrollo; lo corre el job `backend-mysql` de la CI |
 
+### 2.164 Control de timbrados (FAC-02, 2026-12-15)
+
+Cuarta tarea de la Fase 1 de la línea FCS (historial 2.147), autorizada por el usuario con su plan. D-04 (30 días y 80 %).
+Reglas 6.10, 6.17 y 6.32.
+
+| Tema | Decisión |
+|---|---|
+| Decisiones del usuario | Las tres recomendaciones: el porcentaje de uso se calcula contra un **número final opcional** del timbrado (no existía: solo el próximo número y el tope 9999999, contra el que el 80 % no llegaría nunca); el aviso va al **administrador y al cajero**; sale **una vez por umbral** y por timbrado, no todos los días |
+| Datos | Migración de taller `000084` sobre `invoice_stamps`: `first_number` (primer número del rango), `last_number` (número final, opcional) y las marcas `expiry_alerted_at` y `usage_alerted_at`. `first_number` hace falta porque por INT-02 un timbrado no siempre empieza en 1: en el alta es el próximo número, que después no se edita; en los timbrados anteriores la migración toma el menor número de sus facturas o, sin facturas, su próximo número. `last_number` no se completa |
+| Rango | `last_number` en el alta y en `PATCH invoice-stamps/{id}`, no menor al próximo número del alta ni al último usado (`INVOICE_STAMP_INVALID_RANGE`, 422, nuevo). `StampIssuer` (FAC-05) corta la emisión en el número final con `INVOICE_STAMP_EXHAUSTED`, como antes en el tope |
+| API | En `InvoiceStampResource`, solo campos nuevos: `first_number`, `last_number`, `last_used_number`, `available_numbers`, `usage_percent` (con un decimal), `days_to_expiry` y `alerts.expiry` y `alerts.usage`, que calcula el backend con los umbrales del taller. Los umbrales son campos de la configuración del taller (`invoice_stamp_alert_days`, `invoice_stamp_alert_usage_percent`), sin permisos nuevos (matriz de permisos, Fase 1) |
+| Aviso | Tipo `invoice_stamp_alert` ("Timbrado por vencer" o "Timbrado por agotarse", con enlace a Timbrados). Lo manda `NotificationReminderService::invoiceStampReminders`, dentro de la tarea diaria de cada taller, por timbrado activo con la fila bloqueada: vigente y a no más de los días del umbral, o con número final y en el porcentaje del umbral o más. La marca evita repetirlo; `InvoiceStampService` la borra al cambiar la vigencia o el número final. El resultado de la tarea suma `invoice_stamps` al log |
+| Frontend | Timbrados: columnas "Último usado" y "Disponibles"; "Vence en N días" bajo la vigencia y "N % usado" bajo los disponibles, con las marcas "Por vencer" y "Por agotarse"; "Número final" en el alta y la edición. Configuración del taller: sección "Avisos de timbrado". Bandeja: el tipo nuevo |
+| Hallazgos de la revisión | La tabla de timbrados con columnas propias para el % de uso y el vencimiento no entraba en el ancho de la pantalla (quedaban cortados la marca de vencimiento, el estado y la edición): pasaron a una segunda línea de las columnas existentes. Además, quitar el control de timbrado inactivo no hacía fallar ningún test porque la tarea ya recorre solo los activos; el test comprueba ahora la marca en la API |
+| Tests | `InvoiceStampUsageTest` (8): datos de uso de un rango que no empieza en 1 y sin número final; validaciones del número final; la emisión que se corta; el aviso de vencimiento una vez al administrador y al cajero (no a la recepcionista) y otra vez tras cambiar la vigencia; el aviso de uso desde el umbral, no en un inactivo, y habilitado de nuevo al cambiar el número final; los umbrales configurables; la migración. Quitar cada una de las diez protecciones hace fallar su test. En MySQL 8.4.3 local, con `InvoiceIssueTest`, en bases temporales borradas al terminar. Vitest de la tabla, la edición y los umbrales |
+| Navegador | Revisión (SQLite) con un timbrado bajo los dos umbrales. Administrador: la tabla con las dos marcas, el número final en el alta y la edición, los umbrales y los dos avisos en la bandeja. Cajero: la tabla sin edición, los mismos avisos y 403 en la configuración |
+
 ---
 
 ## 3. Frontend

@@ -9,7 +9,9 @@ use App\Enums\MaintenanceStatus;
 use App\Models\Client;
 use App\Models\Insurer;
 use App\Models\Invoice;
+use App\Models\InvoiceStamp;
 use App\Models\VehicleMaintenance;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Recordatorios de la tarea diaria (notifications:send-reminders). Las claves
@@ -25,7 +27,7 @@ class NotificationReminderService
     ) {}
 
     /**
-     * @return array{invoices: int, maintenances: int, accounts_payable: int}
+     * @return array{invoices: int, maintenances: int, accounts_payable: int, invoice_stamps: int}
      */
     public function run(): array
     {
@@ -33,6 +35,7 @@ class NotificationReminderService
             'invoices' => $this->invoiceReminders(),
             'maintenances' => $this->maintenanceReminders(),
             'accounts_payable' => $this->accountsPayableReminder(),
+            'invoice_stamps' => $this->invoiceStampReminders(),
         ];
     }
 
@@ -144,5 +147,41 @@ class NotificationReminderService
         $suppliers = collect($payable['suppliers'])->filter(fn (array $s) => bccomp($s['overdue'], '0', 2) > 0)->count();
 
         return $this->internalNotifications->accountsPayableOverdue($payable['overdue'], $suppliers);
+    }
+
+    /**
+     * FAC-02: un aviso interno por timbrado activo y por umbral (días al vencimiento y porcentaje de uso). La marca del
+     * timbrado evita repetirlo; cambiar la vigencia o el número final la borra (`InvoiceStampService`).
+     */
+    public function invoiceStampReminders(): int
+    {
+        $sent = 0;
+
+        foreach (InvoiceStamp::active()->pluck('id') as $id) {
+            $sent += DB::transaction(function () use ($id) {
+                $stamp = InvoiceStamp::whereKey($id)->lockForUpdate()->first();
+                $count = 0;
+
+                if ($stamp?->expiry_alerted_at === null && $stamp?->expiryAlertDue()) {
+                    $this->internalNotifications->invoiceStampAlert($stamp, 'expiry');
+                    $stamp->expiry_alerted_at = now();
+                    $count++;
+                }
+
+                if ($stamp?->usage_alerted_at === null && $stamp?->usageAlertDue()) {
+                    $this->internalNotifications->invoiceStampAlert($stamp, 'usage');
+                    $stamp->usage_alerted_at = now();
+                    $count++;
+                }
+
+                if ($count > 0) {
+                    $stamp->save();
+                }
+
+                return $count;
+            });
+        }
+
+        return $sent;
     }
 }

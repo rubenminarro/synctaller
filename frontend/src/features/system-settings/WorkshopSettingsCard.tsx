@@ -112,6 +112,22 @@ function WorkshopSettingsForm({ settings }: { settings: WorkshopSettings }) {
             {text('invoice_overdue_repeat_days', 'Repetir si está vencida', 'Cada cuántos días.', 'number')}
           </div>
         </div>
+
+        <h4>Avisos de timbrado</h4>
+        <div className="row">
+          <div className="col-md-6">
+            {text('invoice_stamp_alert_days', 'Avisar antes del vencimiento', 'Días antes de que venza el timbrado activo.', 'number')}
+          </div>
+          <div className="col-md-6">
+            {text(
+              'invoice_stamp_alert_usage_percent',
+              'Avisar al llegar al uso de',
+              'Porcentaje de la numeración usado (con número final cargado).',
+              'number',
+            )}
+          </div>
+        </div>
+        <p className="small text-secondary">Un aviso interno por timbrado y por umbral, al administrador y al cajero.</p>
       </div>
       <div className="card-footer text-end">
         <button type="submit" className="btn btn-primary" disabled={!hasChanges || mutation.isPending}>

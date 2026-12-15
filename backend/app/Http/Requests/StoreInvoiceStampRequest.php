@@ -27,6 +27,7 @@ class StoreInvoiceStampRequest extends FormRequest
             'valid_from' => ['required', 'date_format:Y-m-d'],
             'valid_until' => ['required', 'date_format:Y-m-d', 'after_or_equal:valid_from'],
             'next_number' => ['nullable', 'integer', 'min:1', 'max:9999999'],
+            'last_number' => ['nullable', 'integer', 'min:1', 'max:9999999'],
             'is_active' => ['nullable', 'boolean'],
         ];
     }
@@ -60,6 +61,11 @@ class StoreInvoiceStampRequest extends FormRequest
                 'integer' => 'El próximo número debe ser un número entero.',
                 'min' => 'El próximo número debe ser al menos 1.',
                 'max' => 'El próximo número no puede superar 9999999.',
+            ],
+            'last_number' => [
+                'integer' => 'El número final debe ser un número entero.',
+                'min' => 'El número final debe ser al menos 1.',
+                'max' => 'El número final no puede superar 9999999.',
             ],
             'is_active' => [
                 'boolean' => 'El campo activo debe ser verdadero o falso.',

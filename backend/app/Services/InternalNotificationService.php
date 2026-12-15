@@ -6,6 +6,7 @@ use App\Enums\BudgetStatus;
 use App\Enums\InternalNotificationType;
 use App\Enums\OperationApprovalStatus;
 use App\Models\Budget;
+use App\Models\InvoiceStamp;
 use App\Models\OperationApproval;
 use App\Models\Part;
 use App\Models\User;
@@ -102,6 +103,28 @@ class InternalNotificationService
         ));
 
         return $users->count();
+    }
+
+    /**
+     * FAC-02: timbrado activo que cruzó un umbral del taller (`expiry`: días al vencimiento; `usage`: porcentaje de uso).
+     */
+    public function invoiceStampAlert(InvoiceStamp $stamp, string $kind): void
+    {
+        $label = "{$stamp->stamp_number} ({$stamp->establishment}-{$stamp->expedition_point})";
+        $days = $stamp->daysToExpiry();
+
+        [$title, $message] = $kind === 'expiry'
+            ? ['Timbrado por vencer', "El timbrado {$label} vence el {$stamp->valid_until->format('d/m/Y')}: "
+                .($days === 0 ? 'hoy es su último día.' : "quedan {$days} día(s).")]
+            : ['Timbrado por agotarse', "El timbrado {$label} usó el ".str_replace('.', ',', (string) $stamp->usagePercent())
+                ." % de su numeración: quedan {$stamp->availableNumbers()} número(s)."];
+
+        $this->send(new WorkshopNotification(
+            InternalNotificationType::INVOICE_STAMP_ALERT,
+            $title,
+            $message,
+            ['type' => 'invoice_stamp', 'id' => $stamp->id, 'code' => $stamp->stamp_number]
+        ));
     }
 
     /**

@@ -280,6 +280,13 @@ Cada cambio de regla actualiza este documento en la misma rama.
   409; el mensaje dice el mínimo). Un timbrado inactivo no se controla hasta reactivarlo; el próximo número no se
   edita después del alta (se desactiva el timbrado y se crea otro). Si igual choca al emitir, `INVOICE_NUMBER_CONFLICT`
   (409, nunca 500): la emisión se revierte y el timbrado no avanza.
+* **Rango y control del timbrado (FAC-02, historial 2.164; D-04):** número final autorizado (`last_number`), opcional,
+  en el alta y en `PATCH invoice-stamps/{id}`: no menor al próximo número del alta ni al último usado
+  (`INVOICE_STAMP_INVALID_RANGE`, 422). El rango empieza en `first_number`, el próximo número del alta (en los timbrados
+  anteriores, el menor número de sus facturas o su próximo número; migración `000084`). La emisión se corta en el número
+  final (`INVOICE_STAMP_EXHAUSTED`; sin él, en 9999999). `InvoiceStampResource` agrega `first_number`, `last_number`,
+  `last_used_number`, `available_numbers` y `usage_percent` (los dos últimos en `null` sin número final),
+  `days_to_expiry` y `alerts.expiry|usage` según los umbrales del taller (6.32). El aviso interno, en 6.17.
 * **Plazo de anulación (V19, 2026-11-25):** una factura emitida se anula solo en el **mes de su emisión**
   (`issue_date`, en la zona de la aplicación, `America/Asuncion`): todavía no se declaró. Después corresponde una nota de
   crédito (6.28): `INVOICE_CANCELLATION_PERIOD_CLOSED`, 422. Sin excepciones por rol y para todas las facturas, también
@@ -424,10 +431,12 @@ Cada cambio de regla actualiza este documento en la misma rama.
   * OT completada → cajero y recepcionista;
   * repuesto sin stock al reservar → depósito y jefe-taller;
   * repuesto extra pendiente de aprobación del cliente → recepcionista y jefe-taller;
-  * cuentas por pagar vencidas → cajero, una vez por día.
+  * cuentas por pagar vencidas → cajero, una vez por día;
+  * timbrado por vencer o por agotarse → administrador y cajero (FAC-02, decisión del usuario): uno por timbrado activo
+    y por umbral (6.32). La marca del timbrado evita repetirlo; cambiar la vigencia o el número final lo vuelve a habilitar.
 
-  El administrador no recibe avisos internos salvo que se agregue su rol a la configuración.
-* **Tarea diaria:** `notifications:send-reminders` (facturas, mantenimientos y cuentas por pagar) se puede correr más de
+  El administrador recibe solo los avisos de timbrado; los demás, si se agrega su rol a la configuración.
+* **Tarea diaria:** `notifications:send-reminders` (facturas, mantenimientos, cuentas por pagar y timbrados) se puede correr más de
   una vez por día sin repetir avisos. Despacha a la cola un job por taller activo y sin mantenimiento, o por los de
   `--tenant={id}` (`SendTenantReminders`, desde T3, paso 5; historial 2.97); un taller que falla queda en el log y no
   frena a los demás (6.34).
@@ -928,7 +937,8 @@ Entrega T1 de `docs/especificacion-aseguradoras.html` (decisiones del 2026-11-01
 `AppSupportWorkshopSettings`). Sin migración: usa `system_settings`. Sirve también sin SaaS.
 
 * **Qué se guarda:** datos del taller (`company.*`), tasa de IVA por defecto, remitente (`mail.from.*`) y los horarios de
-  avisos (`notifications.reminders_at`, `invoice_due_soon_days`, `invoice_overdue_repeat_days`). Solo lo que se cambió: lo
+  avisos (`notifications.reminders_at`, `invoice_due_soon_days`, `invoice_overdue_repeat_days`) y los umbrales del
+  timbrado (`invoice_stamp_alert_days`, 30, e `invoice_stamp_alert_usage_percent`, de 1 a 100, 80; FAC-02, D-04). Solo lo que se cambió: lo
   demás sale del `.env` o del archivo de config.
 * **Campos vacíos** (deuda #24, historial 2.112): la actividad, la dirección, la ciudad, el teléfono y el correo del taller
   en `null` (o vacíos) se guardan vacíos, como los deja el alta (`tenants:create`). El nombre, la razón social y el RUC no se
