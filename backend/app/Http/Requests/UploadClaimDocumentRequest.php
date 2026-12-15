@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\ClaimDocumentType;
 use App\Http\Requests\Concerns\SanitizesImages;
 use App\Http\Requests\Concerns\ScansForViruses;
+use App\Http\Requests\Concerns\ValidatesFileExtension;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Enum;
@@ -18,7 +19,7 @@ use Illuminate\Validation\Validator;
  */
 class UploadClaimDocumentRequest extends FormRequest
 {
-    use SanitizesImages, ScansForViruses;
+    use SanitizesImages, ScansForViruses, ValidatesFileExtension;
 
     public const MAX_KB = 10240;
 
@@ -61,28 +62,23 @@ class UploadClaimDocumentRequest extends FormRequest
     /**
      * La extensión del nombre tiene que corresponder al contenido: un PNG llamado .pdf (o al revés) se rechaza.
      */
+    protected function fileExtensionTypes(): array
+    {
+        return [
+            'file' => [
+                'pdf' => 'application/pdf',
+                'jpg' => 'image/jpeg',
+                'jpeg' => 'image/jpeg',
+                'png' => 'image/png',
+                'webp' => 'image/webp',
+            ],
+        ];
+    }
+
     public function after(): array
     {
         return [
-            function (Validator $validator) {
-                $file = $this->file('file');
-
-                if ($validator->errors()->has('file') || ! $file) {
-                    return;
-                }
-
-                $expected = match (strtolower($file->getClientOriginalExtension())) {
-                    'pdf' => 'application/pdf',
-                    'jpg', 'jpeg' => 'image/jpeg',
-                    'png' => 'image/png',
-                    'webp' => 'image/webp',
-                    default => null,
-                };
-
-                if ($expected !== $file->getMimeType()) {
-                    $validator->errors()->add('file', 'La extensión del archivo no coincide con su contenido.');
-                }
-            },
+            fn (Validator $validator) => $this->validateFileExtensions($validator),
             // Último: solo se analiza un archivo que pasó todas las validaciones.
             fn (Validator $validator) => $this->scanForViruses($validator),
         ];

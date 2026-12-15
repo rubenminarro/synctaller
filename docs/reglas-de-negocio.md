@@ -588,8 +588,9 @@ Entrega M4 de `docs/especificacion-aseguradoras.html` (decisión E y decisiones 
 * **Almacenamiento:**
   * disco privado del taller `tenant_private` (`storage/app/tenants/{id}/private`, desde T4; antes `claim_documents`,
     historial 2.98), **sin `serve`** ni URL ni `temporaryUrl`;
-  * nombre interno UUID con la extensión según el contenido (`claims/{claim}/{uuid}.ext`, armado solo en
-    `ClaimDocumentService::pathFor`); el nombre original queda como dato;
+  * nombre interno UUID con la extensión según el contenido (`claims/{claim}/{uuid}.ext`: la carpeta la da
+    `ClaimDocumentService::directoryFor` y el nombre lo arma `SecureFileStorage`, el servicio común de FAC-04,
+    historial 2.161); el nombre original queda como dato;
   * se guardan `mime`, `size` y `sha256` del archivo guardado: una imagen se re-codifica antes (6.36), así que no
     coinciden con los del archivo subido. `path` nunca sale en la API ni en la auditoría.
 * **Subida** (`POST claims/{claim}/documents`, multipart: `file`, `type` `ClaimDocumentType`, `notes`). Tipos:
