@@ -1,0 +1,568 @@
+<?php
+
+/**
+ * Prueba manual de concurrencia de facturación y cobros (INT-05, línea FCS), contra MySQL. SQLite no reproduce el
+ * bloqueo de filas, por eso no está en la suite. Extiende `document_sequence_concurrency.php` a los flujos de dinero.
+ *
+ *   php tests/Manual/billing_concurrency.php <base del taller> [escenario|todos] [procesos] [rondas]
+ *
+ * Escenarios: emision, pagos, recibos, responsable, reparto. Cada ronda arma sus datos, lanza N procesos que arrancan
+ * en el mismo instante y verifica el resultado en la base. Una excepción sin `error_code` de negocio (un 500 para el
+ * usuario, incluido un deadlock) o un código no previsto es una falla. Sale con 0 si todo pasa.
+ *
+ * Escribe en la base: solo corre sobre un taller de demostración (`is_demo`) con base propia, nunca sobre `synctaller`.
+ * Preparación, en un MySQL descartable (los comandos de la CI, job `backend-mysql`):
+ *
+ *   php artisan migrate --force --database=central --path=database/migrations/central
+ *   php artisan tenants:create "INT-05" int05.<TENANT_BASE_DOMAIN> synctaller_int05 --demo --no-interaction \
+ *       --admin-email=… --admin-username=… --admin-first-name=… --admin-last-name=… \
+ *       --company-name=… --company-legal-name=… --company-tax-id=…
+ *   php tests/Manual/billing_concurrency.php synctaller_int05
+ *
+ * Usa los datos de la demo: el timbrado vigente, una factura emitida como molde de los borradores y el reparto de C05
+ * (OT con reparto confirmado, dos responsables y siniestro abierto). Con MAIL_MAILER=array y QUEUE_CONNECTION=sync no
+ * sale ningún email.
+ */
+
+use App\Enums\AllocationStatus;
+use App\Enums\InvoiceCondition;
+use App\Enums\InvoiceStatus;
+use App\Enums\PaymentMethod;
+use App\Exceptions\AppException;
+use App\Models\Invoice;
+use App\Models\InvoiceItem;
+use App\Models\InvoiceStamp;
+use App\Models\OperationApproval;
+use App\Models\Payment;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\WorkOrderAllocation;
+use App\Multitenancy\TenantRuntime;
+use App\Services\AllocationBillingService;
+use App\Services\AllocationService;
+use App\Services\CreditNoteService;
+use App\Services\InvoiceService;
+use App\Services\InvoiceWithholdingService;
+use App\Services\PaymentService;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+require __DIR__.'/../../vendor/autoload.php';
+
+$app = require __DIR__.'/../../bootstrap/app.php';
+$app->make(Kernel::class)->bootstrap();
+
+const CASHIER = 'caja1@mail.com.py';
+const ADMIN = 'admin@mail.com.py';
+const SCENARIOS = ['emision', 'pagos', 'recibos', 'responsable', 'reparto'];
+
+/**
+ * Activa el taller de la base indicada. Solo uno de demostración: el script escribe y anula documentos.
+ */
+function activateTenant(string $database): Tenant
+{
+    if (DB::connection()->getDriverName() !== 'mysql') {
+        fail('Esta prueba es para MySQL (conexión actual: '.DB::connection()->getDriverName().').');
+    }
+
+    if ($database === 'synctaller' || $database === config('database.connections.central.database')) {
+        fail("La base «{$database}» no se usa en esta prueba: crear un taller de demostración propio.");
+    }
+
+    $tenant = Tenant::where('database', $database)->first() ?? fail("Ningún taller registrado usa la base «{$database}».");
+
+    if (! $tenant->is_demo) {
+        fail("El taller #{$tenant->id} no es de demostración: la prueba escribe y anula documentos.");
+    }
+
+    $tenant->makeCurrent();
+    app(TenantRuntime::class)->ensureReady();
+
+    return $tenant;
+}
+
+function fail(string $message): never
+{
+    fwrite(STDERR, $message.PHP_EOL);
+    exit(1);
+}
+
+function user(string $email): User
+{
+    return User::where('email', $email)->first() ?? fail("Falta el usuario {$email} de la demo.");
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Proceso hijo: espera el instante de arranque y ejecuta sus operaciones en orden; una línea JSON por operación.
+// ---------------------------------------------------------------------------------------------------------------------
+
+if (($argv[1] ?? null) === '--child') {
+    activateTenant($argv[2]);
+    $startAt = (float) $argv[3];
+    $ops = json_decode(base64_decode($argv[4]), true, flags: JSON_THROW_ON_ERROR);
+    $cashier = user(CASHIER);
+    // Un proceso que llega después del arranque no compite con los demás: la ronda no prueba nada.
+    $late = microtime(true) > $startAt;
+
+    while (microtime(true) < $startAt) {
+        usleep(500);
+    }
+
+    foreach ($ops as $op) {
+        $result = ['op' => $op['op'], 'target' => $op['target'], 'late' => $late];
+        usleep(($op['delay_ms'] ?? 0) * 1000);
+
+        try {
+            $result['ok'] = match ($op['op']) {
+                'issue' => app(InvoiceService::class)->issue(Invoice::findOrFail($op['invoice']), $op['stamp'], $cashier)->number,
+                'pay' => app(PaymentService::class)->register(Invoice::findOrFail($op['invoice']), [
+                    'amount' => $op['amount'],
+                    'method' => PaymentMethod::TRANSFER->value,
+                    'reference' => 'INT-05',
+                    'bank' => 'Banco de prueba',
+                ], $cashier)->receipt_number ?? 'sin recibo',
+                'bill' => app(InvoiceService::class)->generateForAllocation(WorkOrderAllocation::findOrFail($op['allocation']), $op['client'], $cashier)->id,
+                'confirm' => app(AllocationService::class)->confirm(WorkOrderAllocation::findOrFail($op['allocation']), $cashier)->id,
+            };
+        } catch (AppException $e) {
+            $result['code'] = $e->getErrorCode() ?? 'SIN_CODIGO';
+            $result['status'] = $e->getStatus();
+        } catch (Throwable $e) {
+            $result['error'] = get_class($e).': '.Str::limit(strtok($e->getMessage(), "\n"), 300);
+        }
+
+        echo json_encode($result, JSON_UNESCAPED_UNICODE), PHP_EOL;
+    }
+
+    exit(0);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Proceso principal
+// ---------------------------------------------------------------------------------------------------------------------
+
+$database = $argv[1] ?? fail('Uso: php tests/Manual/billing_concurrency.php <base del taller> [escenario|todos] [procesos] [rondas]');
+$selected = ($argv[2] ?? 'todos') === 'todos' ? SCENARIOS : [$argv[2]];
+$processes = max(2, (int) ($argv[3] ?? 8));
+$rounds = max(1, (int) ($argv[4] ?? 3));
+
+if (array_diff($selected, SCENARIOS)) {
+    fail('Escenario desconocido. Opciones: '.implode(', ', SCENARIOS).' o todos.');
+}
+
+$tenant = activateTenant($database);
+$cashier = user(CASHIER);
+$admin = user(ADMIN);
+
+echo "Taller #{$tenant->id} ({$database}), MySQL ".DB::selectOne('SELECT VERSION() AS v')->v.": {$processes} procesos, {$rounds} rondas".PHP_EOL;
+
+/**
+ * Lanza un proceso por lista de operaciones, todos con el mismo instante de arranque, y junta los resultados.
+ *
+ * @param  list<list<array<string, mixed>>>  $opsPerChild
+ * @return list<array<string, mixed>>
+ */
+function launch(string $database, array $opsPerChild): array
+{
+    $startAt = microtime(true) + 2.0 + 0.15 * count($opsPerChild);
+    $children = [];
+
+    foreach ($opsPerChild as $ops) {
+        $stderr = tempnam(sys_get_temp_dir(), 'int05');
+        $process = proc_open(
+            [PHP_BINARY, __FILE__, '--child', $database, sprintf('%.6F', $startAt), base64_encode(json_encode($ops))],
+            [1 => ['pipe', 'w'], 2 => ['file', $stderr, 'w']],
+            $pipes
+        ) ?: throw new RuntimeException('No se pudo lanzar el proceso.');
+        $children[] = [$process, $pipes[1], $stderr, count($ops)];
+    }
+
+    $results = [];
+
+    foreach ($children as $i => [$process, $stdout, $stderr, $expected]) {
+        $lines = array_values(array_filter(explode("\n", str_replace("\r", '', stream_get_contents($stdout)))));
+        fclose($stdout);
+        proc_close($process);
+        $errorOutput = trim((string) file_get_contents($stderr));
+        unlink($stderr);
+
+        foreach ($lines as $line) {
+            $results[] = ['child' => $i, ...(json_decode($line, true) ?? ['op' => '?', 'target' => '?', 'error' => "Salida ilegible: {$line}"])];
+        }
+
+        if (count($lines) !== $expected || $errorOutput !== '') {
+            $results[] = ['child' => $i, 'op' => 'proceso', 'target' => '-', 'error' => 'Terminó con '.count($lines)." de {$expected} resultados. ".Str::limit($errorOutput, 500)];
+        }
+    }
+
+    return $results;
+}
+
+/**
+ * Clasifica los resultados: ok por destino, códigos permitidos y fallas (errores y códigos no previstos).
+ *
+ * @param  array<string, list<string>>  $allowed  códigos de negocio admitidos por operación
+ * @return array{ok: array<string, int>, codes: array<string, int>, failures: list<string>}
+ */
+function classify(array $results, array $allowed): array
+{
+    $summary = ['ok' => [], 'codes' => [], 'failures' => []];
+
+    $late = count(array_unique(array_column(array_filter($results, fn (array $r) => $r['late'] ?? false), 'child')));
+    $late === 0 || $summary['failures'][] = "{$late} procesos llegaron después del arranque: no hubo concurrencia real.";
+
+    foreach ($results as $r) {
+        $key = "{$r['op']} {$r['target']}";
+
+        if (array_key_exists('ok', $r)) {
+            $summary['ok'][$key] = ($summary['ok'][$key] ?? 0) + 1;
+        } elseif (isset($r['code']) && in_array($r['code'], $allowed[$r['op']] ?? [], true)) {
+            $summary['codes']["{$r['op']} {$r['code']}"] = ($summary['codes']["{$r['op']} {$r['code']}"] ?? 0) + 1;
+        } else {
+            $summary['failures'][] = "proceso {$r['child']}, {$key}: ".($r['error'] ?? "{$r['status']} {$r['code']} no previsto");
+        }
+    }
+
+    return $summary;
+}
+
+/**
+ * Borrador con una línea copiada de una factura emitida de la demo (sin reparto). La numeración no depende del
+ * contenido: el molde solo da una línea válida.
+ */
+function makeDraft(InvoiceCondition $condition, User $user): Invoice
+{
+    $template = Invoice::whereNull('allocation_id')->where('status', InvoiceStatus::ISSUED)
+        ->whereNotNull('customer_tax_id')->has('items')->orderBy('id')->first() ?? fail('La demo no tiene una factura emitida que sirva de molde.');
+    $line = $template->items()->orderBy('id')->first();
+
+    $invoice = Invoice::create([
+        'work_order_id' => $template->work_order_id,
+        'client_id' => $template->client_id,
+        'status' => InvoiceStatus::DRAFT,
+        'customer_name' => $template->customer_name,
+        'customer_tax_id' => $template->customer_tax_id,
+        'customer_address' => $template->customer_address,
+        'condition' => $condition,
+        'due_date' => $condition === InvoiceCondition::CREDIT ? now()->addDays(30)->toDateString() : null,
+        'created_by' => $user->id,
+    ]);
+
+    $item = new InvoiceItem([
+        ...$line->only(['source_type', 'source_id', 'description', 'quantity', 'base_unit_price', 'base_total', 'tax_rate']),
+        'discount' => '0',
+    ]);
+    $item->recalculate();
+    $invoice->items()->save($item);
+
+    // Sin cambios: solo recalcula los totales de la factura con el servicio.
+    return app(InvoiceService::class)->updateItem($invoice, $item, []);
+}
+
+function stampId(): int
+{
+    $stamps = InvoiceStamp::active()->validOn(now()->startOfDay())->get();
+
+    return $stamps->count() === 1 ? $stamps->first()->id : fail('La prueba necesita exactamente un timbrado activo y vigente.');
+}
+
+/**
+ * Deja la versión sin facturas vigentes: elimina los borradores y anula las emitidas (antes, sus pagos, notas de
+ * crédito y retenciones). Una emitida en otro mes se anula con el reloj en su mes de emisión: es solo preparación.
+ */
+function clearAllocation(WorkOrderAllocation $allocation, User $admin): void
+{
+    $invoices = Invoice::where('allocation_id', $allocation->id)->whereIn('status', InvoiceStatus::currentStatuses())->get();
+
+    foreach ($invoices as $invoice) {
+        if ($invoice->status === InvoiceStatus::DRAFT) {
+            app(InvoiceService::class)->delete($invoice);
+
+            continue;
+        }
+
+        $reason = 'Preparación de la prueba de concurrencia (INT-05)';
+        $done = fn ($result) => $result instanceof Model && ! $result instanceof OperationApproval
+            ? $result
+            : fail('Una anulación quedó pendiente de aprobación (SEG-04): la prueba necesita la política «none».');
+
+        foreach ($invoice->withholdings()->registered()->get() as $withholding) {
+            $done(app(InvoiceWithholdingService::class)->cancel($withholding, $reason, $admin));
+        }
+
+        foreach ($invoice->creditNotes()->registered()->get() as $creditNote) {
+            $done(app(CreditNoteService::class)->cancel($creditNote, $reason, $admin));
+        }
+
+        foreach ($invoice->payments()->registered()->get() as $payment) {
+            $done(app(PaymentService::class)->cancel($payment, $reason, $admin));
+        }
+
+        $issued = $invoice->refresh()->issue_date;
+
+        $issued->isSameMonth(now()) ? null : Carbon::setTestNow($issued->copy()->setTime(12, 0));
+
+        try {
+            $done(app(InvoiceService::class)->cancel($invoice, $reason, $admin));
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+}
+
+/**
+ * La OT de la demo con reparto confirmado de dos responsables (C05).
+ */
+function allocatedWorkOrderId(): int
+{
+    $allocation = WorkOrderAllocation::where('status', AllocationStatus::CONFIRMED)->get()
+        ->first(fn (WorkOrderAllocation $a) => $a->lines()->whereNotNull('client_id')->pluck('client_id')->unique()->count() >= 2);
+
+    return $allocation?->work_order_id ?? fail('La demo no tiene un reparto confirmado con dos responsables.');
+}
+
+/**
+ * @return list<int>
+ */
+function responsibleClients(WorkOrderAllocation $allocation): array
+{
+    return $allocation->lines()->whereNotNull('client_id')->pluck('client_id')->unique()->sort()->values()->all();
+}
+
+/**
+ * Esperas de bloqueo de filas de InnoDB en todo el servidor: la prueba de que los procesos compitieron. Otras bases
+ * del mismo servidor también las suman.
+ */
+function lockWaits(): int
+{
+    return (int) DB::selectOne("SHOW GLOBAL STATUS LIKE 'Innodb_row_lock_waits'")->Value;
+}
+
+function currentInvoices(int $allocationId, ?int $clientId = null): int
+{
+    return Invoice::where('allocation_id', $allocationId)->whereIn('status', InvoiceStatus::currentStatuses())
+        ->when($clientId, fn ($q) => $q->where('client_id', $clientId))->count();
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Escenarios. Cada uno devuelve la lista de fallas de la ronda y deja en $report lo observado.
+// ---------------------------------------------------------------------------------------------------------------------
+
+/**
+ * Emisión: N borradores emitidos a la vez con el mismo timbrado, más un borrador que todos intentan emitir.
+ */
+$scenarios['emision'] = function (int $round) use ($database, $processes, $cashier, &$report): array {
+    $stamp = stampId();
+    $start = InvoiceStamp::find($stamp)->next_number;
+    $shared = makeDraft(InvoiceCondition::CASH, $cashier);
+    $own = collect(range(1, $processes))->map(fn () => makeDraft(InvoiceCondition::CASH, $cashier));
+
+    $ops = $own->map(function (Invoice $invoice, int $i) use ($shared, $stamp) {
+        $pair = [
+            ['op' => 'issue', 'target' => 'compartido', 'invoice' => $shared->id, 'stamp' => $stamp],
+            ['op' => 'issue', 'target' => 'propio', 'invoice' => $invoice->id, 'stamp' => $stamp],
+        ];
+
+        return $i % 2 ? array_reverse($pair) : $pair;
+    })->all();
+
+    $summary = classify(launch($database, $ops), ['issue' => ['INVOICE_NOT_ISSUABLE']]);
+    $failures = $summary['failures'];
+
+    ($summary['ok']['issue compartido'] ?? 0) === 1 || $failures[] = 'El borrador compartido se emitió '.($summary['ok']['issue compartido'] ?? 0).' veces (esperada 1).';
+    ($summary['ok']['issue propio'] ?? 0) === $processes || $failures[] = 'Borradores propios emitidos: '.($summary['ok']['issue propio'] ?? 0)." de {$processes}.";
+
+    $ids = $own->pluck('id')->push($shared->id);
+    $numbers = Invoice::whereIn('id', $ids)->whereNotNull('number')->pluck('number');
+    $stampModel = InvoiceStamp::find($stamp);
+    $expected = collect(range($start, $start + $processes))->map(fn (int $n) => $stampModel->formatNumber($n));
+
+    $numbers->duplicates()->isEmpty() || $failures[] = 'Números repetidos: '.$numbers->duplicates()->implode(', ');
+    $numbers->sort()->values()->all() === $expected->all() || $failures[] = 'La numeración no es correlativa: '.$numbers->sort()->implode(', ');
+    $stampModel->next_number === $start + $processes + 1 || $failures[] = "El timbrado avanzó a {$stampModel->next_number} (esperado ".($start + $processes + 1).').';
+
+    $report = sprintf('%d emitidas (%s a %s), compartido: %d rechazos INVOICE_NOT_ISSUABLE', $numbers->count(), $expected->first(), $expected->last(), $summary['codes']['issue INVOICE_NOT_ISSUABLE'] ?? 0);
+
+    return $failures;
+};
+
+/**
+ * Pagos: N procesos pagan la misma factura a crédito con importes que juntos superan el saldo.
+ */
+$scenarios['pagos'] = function (int $round) use ($database, $processes, $cashier, &$report): array {
+    $invoice = app(InvoiceService::class)->issue(makeDraft(InvoiceCondition::CREDIT, $cashier), stampId(), $cashier);
+    $total = (int) $invoice->total;
+    $fits = max(2, intdiv($processes, 2));
+    // Entran $fits pagos y queda un resto menor que un pago: los demás reciben PAYMENT_EXCEEDS_BALANCE.
+    $amount = intdiv($total, $fits) - 1;
+
+    $ops = array_fill(0, $processes, [['op' => 'pay', 'target' => 'factura', 'invoice' => $invoice->id, 'amount' => $amount]]);
+    $summary = classify(launch($database, $ops), ['pay' => ['PAYMENT_EXCEEDS_BALANCE', 'INVOICE_ALREADY_PAID']]);
+    $failures = $summary['failures'];
+
+    $payments = Payment::where('invoice_id', $invoice->id)->registered()->get();
+    $paid = (int) $payments->sum(fn (Payment $p) => (int) $p->amount);
+
+    ($summary['ok']['pay factura'] ?? 0) === $fits || $failures[] = 'Pagos aceptados: '.($summary['ok']['pay factura'] ?? 0)." (esperados {$fits}).";
+    $paid <= $total || $failures[] = "Lo pagado ({$paid}) supera el total ({$total}).";
+    $paid === $fits * $amount || $failures[] = "Lo pagado ({$paid}) no coincide con los pagos aceptados ({$fits} × {$amount}).";
+    $payments->pluck('receipt_number')->duplicates()->isEmpty() || $failures[] = 'Recibos repetidos en la factura.';
+
+    $report = sprintf('total %d, %d pagos de %d aceptados, saldo %s, rechazos: %s', $total, $payments->count(), $amount, $invoice->refresh()->balance(), json_encode($summary['codes']));
+
+    return $failures;
+};
+
+/**
+ * Recibos: pagos simultáneos sobre varias facturas a crédito; todos comparten la serie REC-.
+ */
+$scenarios['recibos'] = function (int $round) use ($database, $processes, $cashier, &$report): array {
+    $stamp = stampId();
+    $invoices = collect(range(1, $processes))->map(fn () => app(InvoiceService::class)->issue(makeDraft(InvoiceCondition::CREDIT, $cashier), $stamp, $cashier));
+    $perProcess = 5;
+    $before = Payment::max('id') ?? 0;
+
+    $ops = collect(range(0, $processes - 1))->map(fn (int $i) => collect(range(0, $perProcess - 1))->map(fn (int $j) => [
+        'op' => 'pay', 'target' => 'recibo', 'invoice' => $invoices[($i + $j) % $processes]->id, 'amount' => 1000,
+    ])->all())->all();
+
+    $summary = classify(launch($database, $ops), []);
+    $failures = $summary['failures'];
+
+    $receipts = Payment::where('id', '>', $before)->whereIn('invoice_id', $invoices->pluck('id'))->pluck('receipt_number');
+
+    ($summary['ok']['pay recibo'] ?? 0) === $processes * $perProcess || $failures[] = 'Pagos aceptados: '.($summary['ok']['pay recibo'] ?? 0).' de '.($processes * $perProcess).'.';
+    $receipts->count() === $processes * $perProcess || $failures[] = "Recibos guardados: {$receipts->count()}.";
+    $receipts->contains(null) && $failures[] = 'Hay pagos a crédito sin recibo.';
+    $receipts->duplicates()->isEmpty() || $failures[] = 'Recibos repetidos: '.$receipts->duplicates()->implode(', ');
+
+    $sorted = $receipts->sort()->values();
+    $report = sprintf('%d recibos únicos (%s a %s)', $receipts->unique()->count(), $sorted->first(), $sorted->last());
+
+    return $failures;
+};
+
+/**
+ * Facturación por responsable: el mismo reparto y cliente facturados por todos a la vez; después, todos emiten esas
+ * facturas. Una vigente por cliente y versión, y ninguna porción facturada por más de su importe (R8).
+ */
+$scenarios['responsable'] = function (int $round) use ($database, $processes, $admin, &$report): array {
+    $allocation = WorkOrderAllocation::where('work_order_id', allocatedWorkOrderId())->where('status', AllocationStatus::CONFIRMED)->firstOrFail();
+    clearAllocation($allocation, $admin);
+    $clients = responsibleClients($allocation);
+
+    $ops = collect(range(0, $processes - 1))->map(function (int $i) use ($allocation, $clients) {
+        $pair = array_map(fn (int $client) => ['op' => 'bill', 'target' => "cliente {$client}", 'allocation' => $allocation->id, 'client' => $client], array_slice($clients, 0, 2));
+
+        return $i % 2 ? array_reverse($pair) : $pair;
+    })->all();
+
+    $billing = classify(launch($database, $ops), ['bill' => ['WORK_ORDER_ALREADY_INVOICED']]);
+    $failures = $billing['failures'];
+
+    foreach (array_slice($clients, 0, 2) as $client) {
+        ($billing['ok']["bill cliente {$client}"] ?? 0) === 1 || $failures[] = "Facturas generadas para el cliente {$client}: ".($billing['ok']["bill cliente {$client}"] ?? 0).' (esperada 1).';
+        currentInvoices($allocation->id, $client) === 1 || $failures[] = "Facturas vigentes del cliente {$client}: ".currentInvoices($allocation->id, $client).'.';
+    }
+
+    $drafts = Invoice::where('allocation_id', $allocation->id)->where('status', InvoiceStatus::DRAFT)->pluck('id');
+    $stamp = stampId();
+
+    $ops = collect(range(0, $processes - 1))->map(function (int $i) use ($drafts, $stamp) {
+        $pair = $drafts->map(fn (int $id) => ['op' => 'issue', 'target' => "factura {$id}", 'invoice' => $id, 'stamp' => $stamp])->all();
+
+        return $i % 2 ? array_reverse($pair) : $pair;
+    })->all();
+
+    $issuing = classify(launch($database, $ops), ['issue' => ['INVOICE_NOT_ISSUABLE']]);
+    $failures = [...$failures, ...$issuing['failures']];
+
+    foreach ($drafts as $id) {
+        ($issuing['ok']["issue factura {$id}"] ?? 0) === 1 || $failures[] = "La factura {$id} se emitió ".($issuing['ok']["issue factura {$id}"] ?? 0).' veces (esperada 1).';
+    }
+
+    $billed = app(AllocationBillingService::class)->billedByLine($allocation, issuedOnly: true);
+
+    foreach ($allocation->lines()->get() as $line) {
+        bccomp($billed[$line->id] ?? '0.00', (string) $line->amount, 2) <= 0 || $failures[] = "La porción {$line->id} quedó facturada por {$billed[$line->id]} (importe {$line->amount}).";
+    }
+
+    $report = sprintf('reparto %d: %d facturas, %s rechazos al facturar y %s al emitir', $allocation->id, $drafts->count(), $billing['codes']['bill WORK_ORDER_ALREADY_INVOICED'] ?? 0, $issuing['codes']['issue INVOICE_NOT_ISSUABLE'] ?? 0);
+
+    return $failures;
+};
+
+/**
+ * Confirmación del reparto: la mitad de los procesos confirma el borrador nuevo y la otra mitad factura la versión
+ * confirmada. Nunca queda una versión sustituida con factura vigente (R-1) ni dos versiones confirmadas.
+ */
+$scenarios['reparto'] = function (int $round) use ($database, $processes, $admin, $cashier, &$report): array {
+    $workOrderId = allocatedWorkOrderId();
+    $confirmed = WorkOrderAllocation::where('work_order_id', $workOrderId)->where('status', AllocationStatus::CONFIRMED)->firstOrFail();
+    clearAllocation($confirmed, $admin);
+    $draft = WorkOrderAllocation::where('work_order_id', $workOrderId)->where('status', AllocationStatus::DRAFT)->first()
+        ?? app(AllocationService::class)->generate($confirmed->workOrder, $cashier);
+    $clients = responsibleClients($confirmed);
+
+    // Para que gane cada lado en alguna ronda: en las impares la facturación sale 50 ms tarde; en las pares, la
+    // confirmación. Siguen compitiendo: el que llega después espera el bloqueo del siniestro.
+    $billDelay = $round % 2 ? 50 : 0;
+    $confirmDelay = $round % 2 ? 0 : 50;
+
+    $ops = collect(range(0, $processes - 1))->map(fn (int $i) => [$i % 2
+        ? ['op' => 'bill', 'target' => "versión {$confirmed->version}", 'allocation' => $confirmed->id, 'client' => $clients[intdiv($i, 2) % count($clients)], 'delay_ms' => $billDelay]
+        : ['op' => 'confirm', 'target' => "versión {$draft->version}", 'allocation' => $draft->id, 'delay_ms' => $confirmDelay],
+    ])->all();
+
+    $summary = classify(launch($database, $ops), [
+        'confirm' => ['ALLOCATION_HAS_INVOICES', 'ALLOCATION_NOT_EDITABLE'],
+        'bill' => ['ALLOCATION_NOT_CONFIRMED', 'WORK_ORDER_ALREADY_INVOICED'],
+    ]);
+    $failures = $summary['failures'];
+
+    $versions = WorkOrderAllocation::where('work_order_id', $workOrderId)->get();
+    $confirmedCount = $versions->where('status', AllocationStatus::CONFIRMED)->count();
+    $confirmations = $summary['ok']["confirm versión {$draft->version}"] ?? 0;
+
+    $confirmedCount === 1 || $failures[] = "Versiones confirmadas: {$confirmedCount}.";
+    $versions->where('status', AllocationStatus::DRAFT)->count() <= 1 || $failures[] = 'Más de un borrador del reparto.';
+    $confirmations <= 1 || $failures[] = "El borrador se confirmó {$confirmations} veces.";
+
+    foreach ($versions->where('status', AllocationStatus::SUPERSEDED) as $superseded) {
+        currentInvoices($superseded->id) === 0 || $failures[] = "La versión sustituida {$superseded->version} tiene ".currentInvoices($superseded->id).' facturas vigentes (R-1).';
+    }
+
+    $report = sprintf(
+        'versión %d contra %d: %s; facturas de la %d: %d; %s',
+        $draft->version, $confirmed->version, $confirmations ? 'ganó la confirmación' : 'ganó la facturación',
+        $confirmed->version, Invoice::where('allocation_id', $confirmed->id)->whereIn('status', InvoiceStatus::currentStatuses())->count(),
+        json_encode($summary['codes'], JSON_UNESCAPED_UNICODE)
+    );
+
+    return $failures;
+};
+
+$allFailures = 0;
+
+foreach ($selected as $name) {
+    for ($round = 1; $round <= $rounds; $round++) {
+        $report = '';
+        $started = microtime(true);
+        $waits = lockWaits();
+        $failures = $scenarios[$name]($round);
+        $allFailures += count($failures);
+
+        printf('%-12s ronda %d: %s (%.1f s, %d esperas de bloqueo) — %s%s', $name, $round, $failures ? 'FALLA' : 'ok', microtime(true) - $started, lockWaits() - $waits, $report, PHP_EOL);
+
+        foreach (array_slice($failures, 0, 10) as $failure) {
+            echo "    {$failure}".PHP_EOL;
+        }
+    }
+}
+
+echo $allFailures === 0 ? 'OK'.PHP_EOL : "FALLA: {$allFailures} problemas".PHP_EOL;
+
+exit($allFailures === 0 ? 0 : 1);
