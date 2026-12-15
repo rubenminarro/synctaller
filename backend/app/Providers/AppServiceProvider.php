@@ -13,6 +13,8 @@ use App\Models\WorkOrderItem;
 use App\Models\WorkOrderPart;
 use App\Multitenancy\RequireTenantForQueuedJobs;
 use App\Multitenancy\TenantStorage;
+use App\Services\FiscalIssuer;
+use App\Services\StampIssuer;
 use App\Services\WorkshopSettingService;
 use App\Support\Antivirus\ClamdScanner;
 use App\Support\Antivirus\DisabledScanner;
@@ -34,6 +36,9 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(WorkshopSettingService::class);
+
+        // Emisión fiscal de la factura (FAC-05): hoy, con timbrado.
+        $this->app->bind(FiscalIssuer::class, StampIssuer::class);
 
         // Antivirus de los PDF subidos (C2, historial 2.119). `none` solo fuera de producción: en producción rechaza.
         $this->app->bind(VirusScanner::class, fn ($app) => config('antivirus.driver') === 'none'

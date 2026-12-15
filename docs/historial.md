@@ -1987,6 +1987,20 @@ Segunda tarea de la Fase 1 de la línea FCS (historial 2.147), autorizada por el
 | Navegador | Revisión (SQLite) con el administrador: factura con copia sin aviso, factura sin copia con el aviso y su nota con la marca, y el reporte con 1 factura y 1 nota, más su CSV y PDF. El cajero no ve la pestaña y la API le responde `403 FORBIDDEN` |
 | MySQL | La primera corrida de la CI falló en `backend-tests-mysql`: MySQL guarda las claves de una columna JSON reordenadas (por largo y después alfabéticamente) y el test comparaba la copia con `assertSame`, que exige el orden. El orden no es parte del contrato: el test compara claves, valores y tipos sin orden. `IssuerSnapshotTest` en verde sobre MySQL 8.4.3 local, en bases temporales borradas al terminar, con las dos migraciones nuevas |
 
+### 2.163 Separación comercial y fiscal (FAC-05, 2026-12-15)
+
+Tercera tarea de la Fase 1 de la línea FCS (historial 2.147), autorizada por el usuario con su plan. Regla 6.10.
+
+| Tema | Decisión |
+|---|---|
+| Objetivo | Sacar de `InvoiceService::issue` la numeración y el timbrado (A1 del plan), para que una emisión electrónica futura sea otra implementación y no un cambio en la facturación comercial. Sin campos de SIFEN |
+| Diseño | Interfaz `App\Services\FiscalIssuer` con un método, `assign(Invoice, ?int $stampId, fecha)`, que devuelve un `App\Support\FiscalAssignment` inmutable: número, columnas fiscales que la factura guarda (`invoice_stamp_id`, `stamp_number`, `stamp_valid_from`, `stamp_valid_until`) y el mensaje del choque de número. `StampIssuer` la implementa con lo que antes hacía `issue` (bloquear el timbrado activo y vigente, controlar que no esté agotado, numerar y avanzar `next_number`). `AppServiceProvider` liga la interfaz, como `VirusScanner` |
+| `InvoiceService::issue` | Bloquea la factura, valida (estado, reparto, RUC, vencimiento), delega en `FiscalIssuer` en el mismo punto que antes y guarda el estado, la copia del emisor (FAC-01) y lo asignado. Sigue convirtiendo el choque de número en 409 `INVOICE_NUMBER_CONFLICT`, con el mensaje de la asignación. No referencia `InvoiceStamp` (aceptación del plan) |
+| Sin cambios | Rutas, Requests, Resources, códigos HTTP, `error_code` y mensajes; el parámetro `invoice_stamp_id`; el orden de bloqueo factura → timbrado (INT-05) |
+| Decisión del usuario | Con el plan: `FiscalIssuer` y `StampIssuer` en `app/Services` sin subcarpeta, como `SecureFileStorage` en FAC-04; el plan proponía `app/Services/Fiscal/`. El conteo de `backend/CLAUDE.md` pasa a 55 services: incluye la interfaz |
+| Tests | `FiscalIssuerTest` (5): el contenedor resuelve `StampIssuer`; con un emisor fiscal de prueba la factura guarda su número y sus datos y el timbrado real no avanza; una factura que no se puede emitir no llega al emisor fiscal; el choque de número usa el mensaje de la asignación; `InvoiceService.php` no menciona `InvoiceStamp` ni `next_number`. `InvoiceIssueTest` sin cambios cubre el timbrado. Quitar el binding, los datos fiscales, el mensaje de la asignación o el orden de la delegación hace fallar su test |
+| Sin verificar | `billing_concurrency.php`, que también emite: prepararlo en local escribe en `backend/storage` y en la base central de desarrollo; lo corre el job `backend-mysql` de la CI |
+
 ---
 
 ## 3. Frontend

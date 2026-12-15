@@ -269,6 +269,11 @@ Cada cambio de regla actualiza este documento en la misma rama.
   y al fin de vigencia). Un cambio posterior en la configuración del taller no la altera. Las emitidas antes no se
   completan (D-06): la API las marca con `issuer_snapshot_available: false` (`null` en borrador) y el reporte de 6.14
   las lista.
+* **Emisión fiscal (FAC-05, historial 2.163):** la numeración y los datos del timbrado los asigna `FiscalIssuer`
+  (hoy `StampIssuer`, ligado en `AppServiceProvider`), después de las validaciones de la factura y con la factura ya
+  bloqueada: el orden de bloqueo sigue siendo factura → timbrado. `InvoiceService` no conoce el timbrado. Mismos
+  mensajes y `error_code` (`INVOICE_STAMP_NOT_AVAILABLE`, `INVOICE_STAMP_REQUIRED`, `INVOICE_STAMP_EXHAUSTED`,
+  `INVOICE_NUMBER_CONFLICT`).
 * **Numeración entre timbrados (INT-02, mitigación hasta N-1; historial 2.151):** el número de factura es único sin el
   timbrado. Al crear un timbrado activo o reactivar uno, su próximo número debe ser **mayor al último usado** en su
   establecimiento y punto, por cualquier timbrado y contando las facturas anuladas (`INVOICE_STAMP_NUMBER_CONFLICT`,
