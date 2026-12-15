@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Enums\CancellationReasonCode;
 use App\Enums\InvoiceStatus;
+use App\Support\IssuerSnapshot;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -26,8 +27,12 @@ class ShowInvoiceResource extends JsonResource
             'stamp' => [
                 'id' => $this->invoice_stamp_id,
                 'stamp_number' => $this->stamp_number,
+                'valid_from' => $this->stamp_valid_from?->toDateString(),
                 'valid_until' => $this->stamp_valid_until?->toDateString(),
             ],
+            // FAC-01: datos del emisor copiados al emitir; `false` en una emitida antes de FAC-01 (D-06), `null` en borrador.
+            'issuer_snapshot_available' => IssuerSnapshot::available($this->issuer_snapshot, $this->status !== InvoiceStatus::DRAFT),
+            'issuer' => $this->issuer_snapshot,
             'customer' => [
                 'name' => $this->customer_name,
                 'tax_id' => $this->customer_tax_id,

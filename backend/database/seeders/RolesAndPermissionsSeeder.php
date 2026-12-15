@@ -318,6 +318,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'reports.clients',
             'reports.receivables',
             'reports.claims',
+            'reports.issuer-snapshots',
 
             /* inventory permissions */
             'inventory.index',

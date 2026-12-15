@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Models\WorkOrderAllocation;
 use App\Support\Decimal;
 use App\Support\Format;
+use App\Support\IssuerSnapshot;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -85,6 +86,8 @@ class CreditNoteService
                     'stamp_number' => $data['stamp_number'],
                     'issue_date' => $data['issue_date'],
                     'reason' => $data['reason'],
+                    // FAC-01: RUC y razón social del taller al registrarla (N-2.5).
+                    'issuer_snapshot' => IssuerSnapshot::forCreditNote(),
                     'status' => CreditNoteStatus::REGISTERED,
                     'registered_by' => $user->id,
                     ...$this->totals($lines, $total),

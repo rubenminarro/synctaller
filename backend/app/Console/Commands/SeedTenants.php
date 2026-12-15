@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Enums\TenantStatus;
 use App\Models\Tenant;
+use App\Multitenancy\TenantRuntime;
 use App\Support\InitialPassword;
 use Database\Seeders\CatalogSeeder;
 use Database\Seeders\DemoSeeder;
@@ -114,6 +115,12 @@ class SeedTenants extends Command
         $password = null;
 
         if ($demo) {
+            // Las facturas de ejemplo copian los datos del emisor (FAC-01): con la configuración del taller, no la del
+            // .env de la instalación. En el alta, la configuración se acaba de escribir.
+            if (Tenant::current() !== null) {
+                app(TenantRuntime::class)->ensureReady();
+            }
+
             $password = InitialPassword::generate();
             config(['seeding.demo_password' => $password]);
 

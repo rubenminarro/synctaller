@@ -24,6 +24,8 @@ function note(status: 'registered' | 'cancelled', lines: [number, string][]): Cr
     stamp_number: null,
     issue_date: '2026-10-30',
     reason: 'Ajuste',
+    issuer_snapshot_available: true,
+    issuer: null,
     status: { value: status, label: status },
     total: '0',
     items: lines.map(([invoiceItemId, amount], index) => ({

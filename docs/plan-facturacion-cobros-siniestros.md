@@ -514,10 +514,11 @@ diseño técnico listo, pero su implementación espera C-1 y C-2.
 | 0 | SEG-02 | COMPLETADO el 2026-12-14 (historial 2.153) | — |
 | 0 | SEG-03 | COMPLETADO el 2026-12-14 (historial 2.154) | — |
 | 0 | SEG-04 | COMPLETADO el 2026-12-14 ([diseño](diseno-seg-04.md), historial 2.156 y 2.157) | — |
-| 1 | FAC-01 | PENDIENTE | — (D-06b y N-2 resueltas el 2026-12-15, historial 2.159 y 2.160) |
+| 1 | FAC-01 | COMPLETADO el 2026-12-15 (historial 2.162) | — |
 | 1 | FAC-04 | COMPLETADO el 2026-12-15 (historial 2.161) | — |
-| 1 | FAC-02, FAC-03, FAC-05 a FAC-07 | PENDIENTE | — (Fase 0 completa el 2026-12-15) |
-| 1 | FAC-08 | PENDIENTE | FAC-01 |
+| 1 | FAC-05 | COMPLETADO el 2026-12-15 (historial 2.163) | — |
+| 1 | FAC-02, FAC-03, FAC-06, FAC-07 | PENDIENTE | — (Fase 0 completa el 2026-12-15) |
+| 1 | FAC-08 | PENDIENTE | — (FAC-01 completada el 2026-12-15, historial 2.162) |
 | 2A | COB-01 a COB-06 | PENDIENTE | Fase 1, D-07a a D-07d, D-16 |
 | 2B | COB-07 a COB-09 | PENDIENTE | C-1, C-2 |
 | 3 | CON-01 a CON-05 | PENDIENTE | Fase 2A, C-3, C-4 |

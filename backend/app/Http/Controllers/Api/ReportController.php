@@ -54,6 +54,7 @@ class ReportController extends Controller implements HasMiddleware
             new Middleware('permission:reports.clients', only: ['clients']),
             new Middleware('permission:reports.receivables', only: ['receivables']),
             new Middleware('permission:reports.claims', only: ['claims']),
+            new Middleware('permission:reports.issuer-snapshots', only: ['issuerSnapshots']),
         ];
     }
 
@@ -127,6 +128,14 @@ class ReportController extends Controller implements HasMiddleware
             $request->filled('insurer_id') ? (int) $request->insurer_id : null,
             $request->status()
         ));
+    }
+
+    /**
+     * Facturas y notas de crédito sin copia de los datos del emisor (FAC-01). Sin período.
+     */
+    public function issuerSnapshots(ReportRequest $request)
+    {
+        return $this->report($request, 'documentos-sin-copia-del-emisor', 'Documentos sin copia del emisor', $this->reportService->issuerSnapshots());
     }
 
     private function report(ReportRequest $request, string $name, string $title, array $data)

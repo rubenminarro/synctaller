@@ -144,6 +144,14 @@ class CreateTenantCommandTest extends TestCase
         $tenant->makeCurrent();
         $this->assertGreaterThan(0, DB::table('invoices')->count());
         $this->assertSame(1, DB::table('invoice_stamps')->count());
+
+        // FAC-01: las facturas de ejemplo copian los datos del taller, no los del .env de la instalación.
+        $issuers = DB::table('invoices')->whereNotNull('issuer_snapshot')->pluck('issuer_snapshot')->map(fn ($json) => json_decode($json, true));
+        $this->assertNotEmpty($issuers);
+        foreach ($issuers as $issuer) {
+            $this->assertSame('Taller Muestra S.A.', $issuer['legal_name']);
+            $this->assertSame('80012345-6', $issuer['tax_id']);
+        }
         $this->assertTrue(User::where('email', 'admin@muestra.com.py')->sole()->hasRole('administrador'));
     }
 

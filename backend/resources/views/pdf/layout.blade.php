@@ -51,6 +51,8 @@
             @if ($company['phone'] || $company['email'])
                 <div>{{ collect([$company['phone'], $company['email']])->filter()->implode(' · ') }}</div>
             @endif
+            {{-- Factura emitida sin copia de los datos del emisor (FAC-01, D-06b). --}}
+            @if ($issuerLegend ?? null)<div class="muted">{{ $issuerLegend }}</div>@endif
         </td>
         <td style="width: 40%;" class="box">
             @if ($company['tax_id'])<div><span class="strong">RUC:</span> {{ $company['tax_id'] }}</div>@endif

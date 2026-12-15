@@ -62,6 +62,11 @@ export function CreditNotesCard({ invoice }: { invoice: Invoice }) {
                 {note.stamp_number && <span className="small text-secondary">timbrado {note.stamp_number}</span>}
                 <span className="small text-secondary">{formatDate(note.issue_date)}</span>
                 <StatusBadge value={note.status.value} map={CREDIT_NOTE_STATUS} />
+                {!note.issuer_snapshot_available && (
+                  <span className="badge bg-secondary-lt" title="Registrada antes de que el sistema copiara RUC y razón social del emisor">
+                    Sin copia del emisor
+                  </span>
+                )}
                 <span className="ms-auto fw-bold">{formatGuarani(note.total)}</span>
                 {note.status.value === 'registered' && !note.pending_approval && can('invoice-credit-notes.cancel') && (
                   <button type="button" className="btn btn-sm btn-ghost-danger" onClick={() => setCancelling(note)}>
