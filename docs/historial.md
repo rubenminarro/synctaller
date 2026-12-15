@@ -1925,6 +1925,34 @@ probaba, y solo sobre una serie aislada. No cambia código de la aplicación.
 | CI | Dos pasos nuevos en el job `backend-mysql` (MySQL 9.7): alta de un segundo taller con `--demo` y el script con 8 procesos y 2 rondas. Queda como regresión de la concurrencia, que SIN-05 y VAL-02 vuelven a pedir. Suma el tiempo de la siembra de la demo (unos 3 minutos en local) y del script (unos 50 s) |
 | Fuera de alcance | Dos numeraciones calculan el siguiente con `max() + 1` bajo bloqueo, el patrón que INT-03 sacó de los recibos: la entrega (`delivery_sequence`) y el pago a proveedor (`PAG-`, desde el `id`). No estaban en INT-05; quedan en la deuda técnica (#33) |
 
+### 2.159 PDF de un documento sin copia del emisor (D-06b, 2026-12-15)
+
+Decisión del usuario sobre D-06b del plan FCS (historial 2.147), con la recomendación propuesta. Completa lo que FAC-01
+necesita del usuario; la tarea sigue esperando N-2 (qué datos del emisor se copian).
+
+| Tema | Decisión |
+|---|---|
+| Contexto | Por D-06, las facturas y notas de crédito anteriores a FAC-01 no se completan con datos actuales: la API las marca (`issuer_snapshot_available: false`) y un reporte las lista. Faltaba decidir qué muestra su PDF, que hoy arma el encabezado con los datos vigentes del taller (`DocumentPdfService`, claves `company.*` de la configuración del taller) |
+| Decisión | El PDF sigue mostrando los datos actuales del taller y agrega una leyenda: son los vigentes al reimprimir, no los de la emisión. En la base no se guarda nada, así que D-06 se mantiene |
+| Descartado | Solo la leyenda, sin datos del taller: más estricto, pero deja el comprobante sin nombre ni RUC del emisor y le sirve menos al cliente |
+| Para FAC-01 | El texto exacto de la leyenda se define con la implementación. Los documentos con copia muestran la copia, sin leyenda |
+
+### 2.160 Datos del emisor que se conservan en factura y nota de crédito (N-2, 2026-12-15)
+
+Validación normativa N-2 del plan FCS (historial 2.147), respondida por la contadora el 2026-12-15 con referencia al
+Decreto 6539/2005 (arts. 11, 18, 19 y 23), la RG DNIT 06/2024 (arts. 6 a 8) y la Ley 6380/2019 (art. 92). Con D-06b
+(2.159), FAC-01 queda sin bloqueos. Decisiones del usuario sobre el alcance: las dos con la recomendación propuesta.
+
+| Tema | Respuesta y decisión |
+|---|---|
+| Datos de la factura (N-2.1) | Obligatorios: razón social, RUC con dígito verificador, actividad económica, domicilio principal, dirección del establecimiento emisor cuando es distinta y número de timbrado con su vigencia. Opcionales: nombre de fantasía, teléfono y email. La ciudad se muestra expresamente |
+| Qué se conserva (N-2.2) | Todos los datos del emisor tal como estaban al emitir; una reimpresión muestra los originales y la configuración del taller nunca los actualiza. Es la copia de FAC-01: datos del taller y del timbrado (número, inicio y fin de vigencia, establecimiento y punto de expedición). Hoy la factura copia número y fin de vigencia del timbrado, no el inicio |
+| Establecimientos (N-2.3) | La factura identifica el establecimiento desde donde se expide y, si es distinto de la casa matriz, su dirección. Hoy cada taller tiene una sola dirección. **Decisión del usuario:** tarea aparte, FAC-08 (establecimientos con dirección propia), después de FAC-01; FAC-01 deja la dirección del establecimiento vacía. Descartado: incluirlo en FAC-01 |
+| Inicio de vigencia (N-2.4) | No es obligatorio en el comprobante preimpreso tradicional; sí en el KuDE electrónico, cuyo timbrado no tiene fin de vigencia. **Decisión del usuario:** distinguir timbrado tradicional y electrónico queda con SIFEN (N-4, proyecto futuro); FAC-01 copia igual el inicio de vigencia. Descartado: el tipo de timbrado ahora |
+| Nota de crédito (N-2.5) | Registrada después de emitida fuera del sistema (P10), no hace falta copiar todos los datos del emisor si se conserva el documento original: basta RUC y razón social, además de sus datos propios (número, fecha, timbrado, factura original, motivo, importes e IVA). Adjunto y motivo tipificado ya están en FAC-03 |
+| El PDF (N-2.6) | Sin emisión autorizada que lo respalde, el PDF del sistema no es comprobante tributario. Ya se cumple: la factura en PDF lleva la leyenda "no válido como documento fiscal" (reglas 6.18) |
+| Fuera de alcance | Configuración fiscal con varias actividades económicas, DTE y KuDE (N-4) |
+
 ---
 
 ## 3. Frontend

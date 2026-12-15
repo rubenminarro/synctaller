@@ -243,8 +243,11 @@ Validaciones proporcionales: en cada tarea, los tests del módulo tocado; la sui
    timbrado; nota de crédito sin adjuntos ni verificación.
 4. **Tareas:**
    * **FAC-01: copia de los datos del emisor** en la factura y la nota de crédito, al emitir o registrar. Las anteriores
-     no se completan (D-06): la API las marca (`issuer_snapshot_available: false`) y un reporte las lista. Los campos
-     dependen de N-2; el PDF sin copia, de D-06b.
+     no se completan (D-06): la API las marca (`issuer_snapshot_available: false`) y un reporte las lista. Campos según N-2
+     (historial 2.160): en la factura, razón social, nombre de fantasía, RUC, actividad, domicilio principal y ciudad,
+     dirección del establecimiento (vacía hasta FAC-08), teléfono y email, y del timbrado número, inicio y fin de
+     vigencia, establecimiento y punto de expedición; en la nota de crédito, RUC y razón social. El PDF sin copia muestra
+     los datos actuales con una leyenda (D-06b).
    * **FAC-02: control de timbrados.** Último número usado, próximo, disponibles, porcentaje de uso y días al
      vencimiento; aviso interno con umbrales configurables por taller (iniciales: 30 días y 80 %), desde una tarea
      programada por taller.
@@ -257,6 +260,9 @@ Validaciones proporcionales: en cada tarea, los tests del módulo tocado; la sui
    * **FAC-06: historial del documento** desde `audit_logs`, con un permiso de lectura propio.
    * **FAC-07: `FinancialLedgerQuery`.** Movimientos por cliente y período (factura, pago, nota de crédito, retención) con
      saldo acumulado.
+   * **FAC-08: establecimientos con dirección propia** (N-2.3, historial 2.160). La factura emitida desde un
+     establecimiento distinto de la casa matriz muestra su dirección: se registra por establecimiento y FAC-01 la copia
+     al emitir. Diseño de datos a definir en su plan.
 5. **Funciones existentes que cambian:** `InvoiceService::issue`, `CreditNoteService`, `ClaimDocumentService`,
    `DocumentPdfService`, `InvoiceStampResource`.
 6. **Archivos y componentes:** `app/Services/Fiscal/`, `app/Services/Finance/`, `app/Services/Files/`; en el frontend,
@@ -267,13 +273,14 @@ Validaciones proporcionales: en cada tarea, los tests del módulo tocado; la sui
    `GET invoices/{i}/history`.
 9. **Frontend:** panel del timbrado, verificación y adjuntos de la nota, pestaña de historial, aviso de documento sin
    copia del emisor.
-10. **Dependencias:** Fase 0; N-2 para FAC-01; N-3 para el borrado de adjuntos.
+10. **Dependencias:** Fase 0; N-3 para el borrado de adjuntos; FAC-01 para FAC-08. N-2 respondida el 2026-12-15
+    (historial 2.160).
 11. **Riesgos:** el refactor de `ClaimDocumentService` (se cubre con `ClaimDocumentTest` sin cambios).
 12. **Pruebas:** cambiar el RUC del taller no altera una factura emitida; `ClaimDocumentTest` en verde; aviso de
     timbrado por taller; el estado de cuenta cuadra con la suma de `balance()`.
 13. **Aceptación:** contratos sin cambios (solo campos nuevos); `InvoiceService` no referencia `InvoiceStamp`; los
     documentos sin copia quedan identificados y no se completan.
-14. **Orden:** FAC-04 → FAC-01 → FAC-05 → FAC-02 → FAC-03 → FAC-06 → FAC-07.
+14. **Orden:** FAC-04 → FAC-01 → FAC-05 → FAC-02 → FAC-03 → FAC-06 → FAC-07 → FAC-08.
 
 ### Fase 2: Evolución de cobros
 
@@ -443,6 +450,7 @@ diseño técnico listo, pero su implementación espera C-1 y C-2.
 | D-04 | Alertas de timbrado configurables; iniciales: 30 días y 80 % de uso | FAC-02 |
 | D-05 | Tabla propia para los documentos de notas de crédito y servicio común de almacenamiento seguro | FAC-03, FAC-04 |
 | D-06 | Las copias históricas no se completan con datos actuales; se identifican los documentos sin ellas | FAC-01 |
+| D-06b | El PDF de un documento sin copia del emisor muestra los datos actuales del taller con una leyenda que lo aclara (aprobada el 2026-12-15, historial 2.159) | FAC-01 |
 | D-07 | Caja por puesto o terminal, con responsable de apertura, usuarios autorizados y responsable de cierre | COB-01 a COB-04 |
 | D-10 | Permisos diferenciados para registrar y anular, con controles adicionales según la operación | SEG-02, SEG-04 |
 | D-11 | Requisitos de las aseguradoras solo informativos | SIN-03 |
@@ -455,7 +463,7 @@ diseño técnico listo, pero su implementación espera C-1 y C-2.
 | # | Pendiente | Bloquea |
 |---|---|---|
 | D-01b | Procedimiento correctivo autorizado para notas de crédito de repartos sustituidos | Nada de la Fase 0 |
-| D-06b | Qué muestra el PDF de un documento sin copia del emisor (datos actuales con leyenda, o solo la leyenda) | FAC-01 |
+| D-06b | Qué muestra el PDF de un documento sin copia del emisor | Nada: resuelta el 2026-12-15 (historial 2.159), datos actuales con leyenda; pasa a §6.1 |
 | D-07a | ¿Cobrar en efectivo exige sesión abierta, o es una política por taller? | COB-02 |
 | D-07b | ¿Los cheques entran en el arqueo? | COB-04 |
 | D-07c | Usuario autorizado en varias cajas abiertas: ¿elige la caja en cada cobro? | COB-03 |
@@ -478,7 +486,7 @@ diseño técnico listo, pero su implementación espera C-1 y C-2.
 | # | Cuestión | Decisión | Bloquea |
 |---|---|---|---|
 | N-1 | Numeración al cambiar de timbrado en el mismo establecimiento y punto | D-02 | INT-02 definitiva |
-| N-2 | Datos del emisor que deben constar y conservarse en factura y nota de crédito | — | FAC-01 (campos) |
+| N-2 | Datos del emisor que deben constar y conservarse en factura y nota de crédito | Respondida por la contadora el 2026-12-15 (historial 2.160) | Nada |
 | N-3 | Plazo de conservación de documentos y adjuntos fiscales (G10) | — | FAC-03 (borrado de adjuntos) |
 | N-4 | Requisitos y calendario de SIFEN para el taller | — | Proyecto futuro |
 
@@ -506,8 +514,9 @@ diseño técnico listo, pero su implementación espera C-1 y C-2.
 | 0 | SEG-02 | COMPLETADO el 2026-12-14 (historial 2.153) | — |
 | 0 | SEG-03 | COMPLETADO el 2026-12-14 (historial 2.154) | — |
 | 0 | SEG-04 | COMPLETADO el 2026-12-14 ([diseño](diseno-seg-04.md), historial 2.156 y 2.157) | — |
-| 1 | FAC-01 | PENDIENTE | N-2, D-06b |
+| 1 | FAC-01 | PENDIENTE | — (D-06b y N-2 resueltas el 2026-12-15, historial 2.159 y 2.160) |
 | 1 | FAC-02 a FAC-07 | PENDIENTE | — (Fase 0 completa el 2026-12-15) |
+| 1 | FAC-08 | PENDIENTE | FAC-01 |
 | 2A | COB-01 a COB-06 | PENDIENTE | Fase 1, D-07a a D-07d, D-16 |
 | 2B | COB-07 a COB-09 | PENDIENTE | C-1, C-2 |
 | 3 | CON-01 a CON-05 | PENDIENTE | Fase 2A, C-3, C-4 |
