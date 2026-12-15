@@ -441,7 +441,10 @@ Cada cambio de regla actualiza este documento en la misma rama.
   `RECHAZADO`, `CANCELADO`, `ANULADA`/`ANULADO`).
 * **Factura en PDF:** es una representación con la leyenda "no válido como documento fiscal". Con notas de crédito
   registradas, las lista con el saldo (6.28).
-* **Datos del taller:** se leen de `config/company.php` (variables `COMPANY_*` del `.env`).
+* **Datos del taller:** se leen de `config('company')`, con lo guardado en la configuración del taller (`company.*` en
+  `system_settings`, 6.32) y, lo que no esté guardado, de las variables `COMPANY_*` del `.env`. Son los vigentes al
+  generar el PDF: la factura todavía no guarda una copia del emisor (FAC-01; los documentos sin copia los mostrarán con
+  una leyenda, D-06b, historial 2.159).
 * **Reportes:** el mismo endpoint con `?format=csv|pdf` (mismo permiso `reports.*`). Sin `format` responde el JSON de
   siempre. `ReportExportService` no recalcula: convierte el array del reporte en secciones (resumen + tablas).
   * CSV para Excel en español: BOM, `;`, coma decimal.
