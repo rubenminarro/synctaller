@@ -1969,6 +1969,24 @@ un refactor: no cambia el comportamiento ni el contrato.
 | Tests | `SecureFileStorageTest` (7, nuevo): nombre interno y datos, extensión según el contenido, archivo y registro revertidos ante una falla después de escribir, nada guardado ante una falla antes, descarga auditada con nombre saneado, archivo faltante sin auditoría y nombre de descarga. `ClaimDocumentTest` (12) en verde sin cambios, como pedía el plan. Quitar el borrado del archivo, la transacción, la auditoría de la descarga o el cruce de extensión y contenido hace fallar su test |
 | Fuera de alcance | Fotos de recepción y diagnóstico, firma de la entrega y logo: son imágenes con su propio flujo (C1, P8). Si los adjuntos de las notas de crédito aceptan XML se decide en FAC-03 |
 
+### 2.162 Copia de los datos del emisor (FAC-01, 2026-12-15)
+
+Segunda tarea de la Fase 1 de la línea FCS (historial 2.147), autorizada por el usuario con su plan, después de D-06b
+(2.159) y N-2 (2.160). Reglas 6.10, 6.14, 6.18 y 6.28.
+
+| Tema | Decisión |
+|---|---|
+| Datos | Migración de taller `000082`: `invoices.issuer_snapshot` (JSON) y `invoices.stamp_valid_from`; `invoice_credit_notes.issuer_snapshot` (JSON). Los documentos anteriores quedan en `null` (D-06). `000083`: permiso `reports.issuer-snapshots`, dado al `administrador` de los talleres existentes (`down()` lo quita), y en `RolesAndPermissionsSeeder` |
+| Copia | `App\Support\IssuerSnapshot`. Al emitir (`InvoiceService::issue`), las claves de `config('company')` que muestra el PDF (nombre, razón social, RUC, actividad, dirección, ciudad, teléfono y correo) más `establishment_address`, vacía hasta FAC-08; los vacíos quedan en `null`. Al registrar la nota (`CreditNoteService::register`), RUC y razón social (N-2.5) |
+| Decisiones del usuario | Con el plan, las tres recomendaciones: el inicio de vigencia como columna propia, junto a `stamp_number` y `stamp_valid_until`, no dentro del JSON; la nota copia los datos vigentes al registrarla, no los de la copia de su factura; el reporte entra completo (API, exportación y pantalla) |
+| PDF | Con copia, el encabezado sale de la copia. Emitida o anulada sin copia: los datos vigentes y la leyenda "Datos del emisor vigentes al reimprimir: el documento es anterior a la copia de los datos de su emisión" (D-06b). Borrador: los vigentes sin leyenda. El logo, el inicio de vigencia (N-2.4: no hace falta en el timbrado tradicional) y los demás comprobantes no cambian |
+| API | Campos nuevos: en el detalle de la factura `issuer_snapshot_available` (`null` en borrador), `issuer` y `stamp.valid_from` (dentro de `stamp`, junto a `valid_until`; el plan lo llamaba `stamp_valid_from`); en la nota, `issuer_snapshot_available` e `issuer`. `GET reports/issuer-snapshots`: facturas emitidas o anuladas y notas sin copia, con CSV y PDF por el exportador común; sin período |
+| Frontend | Aviso en el detalle de una factura sin copia, marca "Sin copia del emisor" en la nota y la pestaña "Sin copia del emisor" en Reportes (sin filtro de fechas, como cuentas por cobrar), con el permiso en la ruta y el menú |
+| Hallazgo en la revisión | Al sembrar la demo (`tenants:create --demo`, `tenants:seed --demo`) la configuración del taller todavía no estaba aplicada: las facturas de ejemplo copiaban los datos del `.env` de la instalación. `SeedTenants::seedCurrent` llama a `TenantRuntime::ensureReady()` antes de la demo, como pide la regla 6.32 para un proceso fuera de los caminos de siempre. `CreateTenantCommandTest` lo comprueba |
+| Tests | `IssuerSnapshotTest` (7): la copia al emitir y que un cambio posterior del taller no la altera (API, datos del PDF y HTML); sin copia, los datos vigentes con la leyenda, también anulada; el borrador sin marca ni leyenda; la copia de la nota; el reporte (JSON, CSV y PDF); 403 para los otros cinco roles; la migración del permiso. Quitar la copia al emitir, el uso de la copia en el PDF, la leyenda, la copia de la nota, el filtro del reporte, el permiso o la preparación del taller antes de la demo hace fallar su test. Vitest del aviso y de los parámetros del reporte |
+| Navegador | Revisión (SQLite) con el administrador: factura con copia sin aviso, factura sin copia con el aviso y su nota con la marca, y el reporte con 1 factura y 1 nota, más su CSV y PDF. El cajero no ve la pestaña y la API le responde `403 FORBIDDEN` |
+| Sin verificar | Las migraciones nuevas (columna JSON y permiso) solo corrieron sobre SQLite en esta entrega; la CI las corre sobre MySQL |
+
 ---
 
 ## 3. Frontend

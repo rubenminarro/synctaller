@@ -263,6 +263,12 @@ Cada cambio de regla actualiza este documento en la misma rama.
   activo y vigente con `lockForUpdate` (`001-001-0000001`); números no se reutilizan. Emitida es inmutable
   (`INVOICE_NOT_EDITABLE`). Con pagos vigentes no se anula (`INVOICE_HAS_PAYMENTS`), ni con notas de crédito
   vigentes (`INVOICE_HAS_CREDIT_NOTES`, 6.28), ni con retenciones vigentes (`INVOICE_HAS_WITHHOLDINGS`, 6.33).
+* **Copia del emisor (FAC-01, historial 2.162; N-2, 2.160):** al emitir, la factura copia los datos del taller vigentes
+  (`issuer_snapshot`: nombre, razón social, RUC, actividad, dirección, ciudad, teléfono y correo, más
+  `establishment_address`, vacía hasta FAC-08) y el inicio de vigencia del timbrado (`stamp_valid_from`, junto al número
+  y al fin de vigencia). Un cambio posterior en la configuración del taller no la altera. Las emitidas antes no se
+  completan (D-06): la API las marca con `issuer_snapshot_available: false` (`null` en borrador) y el reporte de 6.14
+  las lista.
 * **Numeración entre timbrados (INT-02, mitigación hasta N-1; historial 2.151):** el número de factura es único sin el
   timbrado. Al crear un timbrado activo o reactivar uno, su próximo número debe ser **mayor al último usado** en su
   establecimiento y punto, por cualquier timbrado y contando las facturas anuladas (`INVOICE_STAMP_NUMBER_CONFLICT`,
@@ -332,8 +338,11 @@ Cada cambio de regla actualiza este documento en la misma rama.
 
 * Solo lectura, JSON. Período por defecto: mes en curso. Ventas y clientes por fecha de emisión (con IVA);
   rentabilidad y productividad por cierre de la OT (sin IVA).
-* Permiso por reporte (`reports.sales|budgets|profitability|productivity|inventory|clients|receivables|claims`); el
+* Permiso por reporte (`reports.sales|budgets|profitability|productivity|inventory|clients|receivables|claims|issuer-snapshots`); el
   dashboard (`dashboard.view`) muestra solo los bloques permitidos. Cuentas por cobrar y siniestros: 6.30.
+* **Documentos sin copia del emisor** (`GET reports/issuer-snapshots`, permiso `reports.issuer-snapshots`, solo
+  administrador; FAC-01, historial 2.162): sin período, lista las facturas emitidas o anuladas y las notas de crédito sin
+  copia de los datos del emisor (6.10, 6.28), con sus totales; se exporta con `?format=csv|pdf`.
 
 ## 6.15 Compras
 
@@ -443,8 +452,9 @@ Cada cambio de regla actualiza este documento en la misma rama.
   registradas, las lista con el saldo (6.28).
 * **Datos del taller:** se leen de `config('company')`, con lo guardado en la configuración del taller (`company.*` en
   `system_settings`, 6.32) y, lo que no esté guardado, de las variables `COMPANY_*` del `.env`. Son los vigentes al
-  generar el PDF: la factura todavía no guarda una copia del emisor (FAC-01; los documentos sin copia los mostrarán con
-  una leyenda, D-06b, historial 2.159).
+  generar el PDF, salvo en la factura emitida: muestra la copia del emisor (6.10, FAC-01). Una emitida o anulada sin
+  copia muestra los vigentes con la leyenda "Datos del emisor vigentes al reimprimir…" (D-06b, historial 2.159); el
+  borrador, los vigentes sin leyenda. El logo y los demás comprobantes usan siempre los vigentes.
 * **Reportes:** el mismo endpoint con `?format=csv|pdf` (mismo permiso `reports.*`). Sin `format` responde el JSON de
   siempre. `ReportExportService` no recalcula: convierte el array del reporte en secciones (resumen + tablas).
   * CSV para Excel en español: BOM, `;`, coma decimal.
@@ -769,6 +779,9 @@ talonario u otro sistema sobre la factura que corrige.
     ejercicio» es una recomendación de la contadora; no se valida ni se avisa (historial 2.87);
   * timbrado (`stamp_number`) **obligatorio** desde V18 (`VALIDATION_ERROR`, 422). Las notas registradas antes pueden
     tenerlo vacío: la columna sigue admitiendo nulo;
+  * copia del emisor (FAC-01, historial 2.162; N-2.5): al registrarla guarda RUC y razón social del taller vigentes
+    (`issuer_snapshot`). Las registradas antes no se completan: `issuer_snapshot_available: false` y figuran en el
+    reporte de 6.14;
   * número (letras, números, guiones, barras y puntos, ≤ 30) único **por timbrado** entre las vigentes, en cualquier
     factura (`CREDIT_NOTE_DUPLICATE_NUMBER`, 409). Una nota anulada libera su número. Una nota sin timbrado (anterior a
     V18) bloquea su número para cualquier timbrado. Dos registros simultáneos los frena el índice único

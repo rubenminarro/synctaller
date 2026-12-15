@@ -36,3 +36,9 @@ describe('reportParams', () => {
     expect(reportParams('budgets', all)).toEqual({ date_from: '2026-10-01', date_to: '2026-10-30' })
   })
 })
+
+describe('reportParams de los documentos sin copia del emisor (FAC-01)', () => {
+  it('no tiene período ni filtros', () => {
+    expect(reportParams('issuer-snapshots', all)).toEqual({})
+  })
+})

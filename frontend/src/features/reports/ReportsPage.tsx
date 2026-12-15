@@ -5,11 +5,12 @@ import { DownloadButton } from '@/components/ui/DownloadButton'
 import { PageBody, PageHeader } from '@/components/ui/Page'
 import { useAuth } from '@/features/auth/useAuth'
 import { insurersApi } from '@/features/insurers/api'
-import { reportParams, reportsApi, type ReportFilters, type ReportKey, type ReportParams } from '@/features/reports/api'
+import { reportParams, reportsApi, UNDATED_REPORTS, type ReportFilters, type ReportKey, type ReportParams } from '@/features/reports/api'
 import { BudgetsReportView } from '@/features/reports/BudgetsReportView'
 import { ClaimsReportView } from '@/features/reports/ClaimsReportView'
 import { ClientsReportView } from '@/features/reports/ClientsReportView'
 import { InventoryReportView } from '@/features/reports/InventoryReportView'
+import { IssuerSnapshotsReportView } from '@/features/reports/IssuerSnapshotsReportView'
 import { ProductivityReportView } from '@/features/reports/ProductivityReportView'
 import { ProfitabilityReportView } from '@/features/reports/ProfitabilityReportView'
 import { ReceivablesReportView } from '@/features/reports/ReceivablesReportView'
@@ -32,6 +33,7 @@ const REPORTS: { key: ReportKey; label: string; view: ComponentType<ReportViewPr
   { key: 'clients', label: 'Clientes', view: ClientsReportView },
   { key: 'receivables', label: 'Cuentas por cobrar', view: ReceivablesReportView },
   { key: 'claims', label: 'Siniestros', view: ClaimsReportView },
+  { key: 'issuer-snapshots', label: 'Sin copia del emisor', view: IssuerSnapshotsReportView },
 ]
 
 const INITIAL_FILTERS: ReportFilters = {
@@ -71,8 +73,8 @@ export function ReportsPage() {
         title="Reportes"
         actions={
           <div className="d-flex flex-wrap gap-2">
-            {/* Cuentas por cobrar es a hoy: sin período. */}
-            {active.key !== 'receivables' && (
+            {/* Cuentas por cobrar es a hoy y los documentos sin copia del emisor, todos: sin período. */}
+            {!UNDATED_REPORTS.includes(active.key) && (
               <>
                 <input
                   type="date"

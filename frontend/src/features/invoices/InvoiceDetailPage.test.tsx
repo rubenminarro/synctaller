@@ -16,7 +16,9 @@ const issued: Invoice = {
   status: { value: 'issued', label: 'Emitida' },
   work_order_id: 1,
   client_id: 1,
-  stamp: { id: 1, stamp_number: '12345678', valid_until: null },
+  stamp: { id: 1, stamp_number: '12345678', valid_from: null, valid_until: null },
+  issuer_snapshot_available: true,
+  issuer: null,
   customer: { name: 'Ana Gomez', tax_id: '1234567', address: null, phone: null, email: null, missing: ['address', 'phone', 'email'] },
   condition: { value: 'cash', label: 'Contado' },
   issue_date: '2026-10-31',
@@ -105,5 +107,20 @@ describe('anulación pendiente de aprobación (SEG-04)', () => {
 
     expect(invoicesApi.cancel).toHaveBeenCalledWith(7, { reason: 'Factura duplicada', reason_code: null })
     expect(success).toHaveBeenCalledWith(expect.stringMatching(/pendiente de aprobación/))
+  })
+})
+
+describe('copia de los datos del emisor (FAC-01)', () => {
+  it('una factura sin copia avisa que su PDF muestra los datos actuales', async () => {
+    renderPage({ ...issued, issuer_snapshot_available: false })
+
+    expect(await screen.findByText(/anterior a la copia de los datos del emisor/)).toBeInTheDocument()
+  })
+
+  it('con copia, o en borrador, no avisa', async () => {
+    renderPage(issued)
+
+    expect(await screen.findByText(/Emitida en un mes anterior/)).toBeInTheDocument()
+    expect(screen.queryByText(/anterior a la copia de los datos del emisor/)).not.toBeInTheDocument()
   })
 })

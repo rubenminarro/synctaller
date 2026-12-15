@@ -120,6 +120,7 @@ const moduleRoutes: RouteObject[] = [
       'reports.clients',
       'reports.receivables',
       'reports.claims',
+      'reports.issuer-snapshots',
     ],
     <ReportsPage />,
   ),

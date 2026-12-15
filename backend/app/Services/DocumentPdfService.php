@@ -17,6 +17,7 @@ use App\Models\Payment;
 use App\Models\Vehicle;
 use App\Models\VehicleDelivery;
 use App\Support\Format;
+use App\Support\IssuerSnapshot;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Storage;
 
@@ -69,7 +70,12 @@ class DocumentPdfService
 
         $number = $invoice->number ?? "borrador-{$invoice->id}";
 
+        // FAC-01: el emisor como estaba al emitir; sin copia, el actual con la leyenda (D-06b).
+        $issuer = IssuerSnapshot::forInvoicePdf($invoice);
+
         return $this->render('pdf.invoice', "factura-{$number}.pdf", [
+            'company' => $issuer['company'],
+            'issuerLegend' => $issuer['legend'],
             'title' => $invoice->number ? "Factura {$invoice->number}" : 'Factura (borrador)',
             'watermark' => match ($invoice->status) {
                 InvoiceStatus::DRAFT => 'BORRADOR',

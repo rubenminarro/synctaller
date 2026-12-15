@@ -114,6 +114,11 @@ class ReportExportService
         'max_days_overdue' => 'Máximo de días vencido',
         'invoices' => 'Facturas',
         'invoice_id' => 'ID factura',
+        // Documentos sin copia del emisor (FAC-01).
+        'credit_note_id' => 'ID nota de crédito',
+        'customer_name' => 'Cliente',
+        'stamp_number' => 'Timbrado',
+        'invoice_number' => 'Factura',
         'number' => 'Número',
         'issue_date' => 'Emisión',
         'due_date' => 'Vencimiento',

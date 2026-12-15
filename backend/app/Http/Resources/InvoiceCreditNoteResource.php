@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Enums\CancellationReasonCode;
+use App\Support\IssuerSnapshot;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -21,6 +22,9 @@ class InvoiceCreditNoteResource extends JsonResource
             'stamp_number' => $this->stamp_number,
             'issue_date' => $this->issue_date?->format('Y-m-d'),
             'reason' => $this->reason,
+            // FAC-01: RUC y razón social del taller al registrarla; `false` en una registrada antes de FAC-01 (D-06).
+            'issuer_snapshot_available' => IssuerSnapshot::available($this->issuer_snapshot, true),
+            'issuer' => $this->issuer_snapshot,
             'status' => [
                 'value' => $this->status->value,
                 'label' => $this->status->label(),

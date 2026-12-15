@@ -114,6 +114,7 @@ export const navigation: NavSection[] = [
           'reports.clients',
           'reports.receivables',
           'reports.claims',
+          'reports.issuer-snapshots',
         ],
       },
       { label: 'Comisiones', to: '/commissions', icon: IconCoin, permission: 'mechanic-commissions.index' },
