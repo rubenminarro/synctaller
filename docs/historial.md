@@ -1953,6 +1953,22 @@ Decreto 6539/2005 (arts. 11, 18, 19 y 23), la RG DNIT 06/2024 (arts. 6 a 8) y la
 | El PDF (N-2.6) | Sin emisión autorizada que lo respalde, el PDF del sistema no es comprobante tributario. Ya se cumple: la factura en PDF lleva la leyenda "no válido como documento fiscal" (reglas 6.18) |
 | Fuera de alcance | Configuración fiscal con varias actividades económicas, DTE y KuDE (N-4) |
 
+### 2.161 Servicio común de almacenamiento seguro (FAC-04, 2026-12-15)
+
+Primera tarea de la Fase 1 de la línea FCS (historial 2.147), autorizada por el usuario con su plan. Extrae de los
+documentos de siniestros (M4, reglas 6.24) lo que FAC-03 necesita para los adjuntos de las notas de crédito (D-05). Es
+un refactor: no cambia el comportamiento ni el contrato.
+
+| Tema | Decisión |
+|---|---|
+| Servicio | `SecureFileStorage` (`app/Services`). `store(archivo, carpeta, $persist)` abre la transacción; `$persist` es del módulo: hace sus bloqueos y comprobaciones, llama a `$write()` (escribe el archivo con nombre UUID y la extensión del contenido, y devuelve `original_name`, `path`, `mime`, `size` y `sha256`) y crea el registro. Si algo falla después de escribir, borra el archivo. `download(registro, usuario, excepción 404 del módulo, datos de auditoría)` y `safeFileName` |
+| Validación | `ValidatesFileExtension` (`Http/Requests/Concerns`): la extensión del nombre tiene que corresponder al contenido; cada Form Request declara por campo las extensiones aceptadas y su tipo MIME. Se suma a `SanitizesImages` (C1) y `ScansForViruses` (C2), que ya eran comunes |
+| Decisiones del usuario | Con el plan: el servicio va en `app/Services` sin subcarpeta, como todos (el plan proponía `app/Services/Files/`), y la validación de la extensión se separa ahora, no con FAC-03 |
+| Siniestros | `ClaimDocumentService` delega en el servicio y conserva las reglas del siniestro (`CLAIM_NOT_EDITABLE`), la carpeta (`directoryFor`, reemplaza a `pathFor`) y la baja lógica. Sin cambios en rutas, permisos, mensajes, `error_code`, códigos HTTP, rutas de los archivos (`claims/{id}/<uuid>.<ext>`) ni datos de la auditoría |
+| Diferencia | `size` y `sha256` se calculan sobre el contenido que se escribe, no sobre el archivo subido: es lo que la regla 6.24 ya decía (en una imagen re-codificada son los del archivo guardado) |
+| Tests | `SecureFileStorageTest` (7, nuevo): nombre interno y datos, extensión según el contenido, archivo y registro revertidos ante una falla después de escribir, nada guardado ante una falla antes, descarga auditada con nombre saneado, archivo faltante sin auditoría y nombre de descarga. `ClaimDocumentTest` (12) en verde sin cambios, como pedía el plan. Quitar el borrado del archivo, la transacción, la auditoría de la descarga o el cruce de extensión y contenido hace fallar su test |
+| Fuera de alcance | Fotos de recepción y diagnóstico, firma de la entrega y logo: son imágenes con su propio flujo (C1, P8). Si los adjuntos de las notas de crédito aceptan XML se decide en FAC-03 |
+
 ---
 
 ## 3. Frontend
