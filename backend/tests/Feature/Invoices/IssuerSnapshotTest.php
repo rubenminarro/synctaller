@@ -82,6 +82,18 @@ class IssuerSnapshotTest extends InvoiceTestCase
     }
 
     /**
+     * Mismas claves y valores, con sus tipos. MySQL guarda las claves de una columna JSON reordenadas (por largo y
+     * después alfabéticamente); SQLite, como llegan. El orden no es parte del contrato.
+     */
+    private function assertSameIgnoringKeyOrder(array $expected, ?array $actual): void
+    {
+        $this->assertNotNull($actual);
+        ksort($expected);
+        ksort($actual);
+        $this->assertSame($expected, $actual);
+    }
+
+    /**
      * Simula un documento anterior a FAC-01: sin copia del emisor.
      */
     private function withoutSnapshot(string $table, int $id): void
@@ -95,7 +107,7 @@ class IssuerSnapshotTest extends InvoiceTestCase
         $invoice = $this->issuedInvoice();
 
         $this->assertTrue($invoice['issuer_snapshot_available']);
-        $this->assertSame([
+        $this->assertSameIgnoringKeyOrder([
             'name' => 'Taller Centro',
             'legal_name' => 'Taller Centro S.A.',
             'tax_id' => '80000001-1',
@@ -163,7 +175,7 @@ class IssuerSnapshotTest extends InvoiceTestCase
         $creditNote = $this->creditNote($this->issuedInvoice());
 
         $this->assertTrue($creditNote['issuer_snapshot_available']);
-        $this->assertSame(['tax_id' => '80000001-1', 'legal_name' => 'Taller Centro S.A.'], $creditNote['issuer']);
+        $this->assertSameIgnoringKeyOrder(['tax_id' => '80000001-1', 'legal_name' => 'Taller Centro S.A.'], $creditNote['issuer']);
 
         $this->withoutSnapshot('invoice_credit_notes', $creditNote['id']);
         $listed = $this->getJson("/api/invoices/{$creditNote['invoice_id']}/credit-notes")->assertOk()->json('data.0');
