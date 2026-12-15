@@ -13,6 +13,7 @@ enum InternalNotificationType: string
     case PART_OUT_OF_STOCK = 'part_out_of_stock';
     case EXTRA_PART_AWAITING_APPROVAL = 'extra_part_awaiting_approval';
     case ACCOUNTS_PAYABLE_OVERDUE = 'accounts_payable_overdue';
+    case INVOICE_STAMP_ALERT = 'invoice_stamp_alert';
     // SEG-04: van por permiso (quien puede aprobar) y al solicitante, no por rol.
     case OPERATION_APPROVAL_REQUESTED = 'operation_approval_requested';
     case OPERATION_APPROVAL_DECIDED = 'operation_approval_decided';
@@ -28,6 +29,7 @@ enum InternalNotificationType: string
             self::PART_OUT_OF_STOCK => 'Repuesto sin stock',
             self::EXTRA_PART_AWAITING_APPROVAL => 'Repuesto extra pendiente de aprobación',
             self::ACCOUNTS_PAYABLE_OVERDUE => 'Cuentas por pagar vencidas',
+            self::INVOICE_STAMP_ALERT => 'Timbrado por vencer o agotarse',
         };
     }
 

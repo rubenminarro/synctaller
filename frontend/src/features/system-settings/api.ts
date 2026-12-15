@@ -30,11 +30,20 @@ export interface WorkshopSettings {
   reminders_at: string
   invoice_due_soon_days: number
   invoice_overdue_repeat_days: number
+  /** FAC-02: aviso interno del timbrado a tantos días del vencimiento y al llegar a ese porcentaje de uso. */
+  invoice_stamp_alert_days: number
+  invoice_stamp_alert_usage_percent: number
 }
 
 export type WorkshopSettingsValues = Record<keyof WorkshopSettings, string>
 
-const NUMERIC_SETTINGS: (keyof WorkshopSettings)[] = ['default_tax_rate', 'invoice_due_soon_days', 'invoice_overdue_repeat_days']
+const NUMERIC_SETTINGS: (keyof WorkshopSettings)[] = [
+  'default_tax_rate',
+  'invoice_due_soon_days',
+  'invoice_overdue_repeat_days',
+  'invoice_stamp_alert_days',
+  'invoice_stamp_alert_usage_percent',
+]
 
 export function workshopSettingsValues(settings: WorkshopSettings): WorkshopSettingsValues {
   const entries = Object.entries(settings).map(([key, value]) => [key, value === null ? '' : String(value)])

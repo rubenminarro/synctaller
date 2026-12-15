@@ -18,7 +18,8 @@ class StampIssuer implements FiscalIssuer
     {
         $stamp = $this->lockStamp($stampId, $date);
 
-        if ($stamp->next_number > InvoiceStamp::MAX_NUMBER) {
+        // FAC-02: hasta el número final autorizado, si lo tiene; si no, hasta el tope de la numeración.
+        if ($stamp->isExhausted()) {
             throw new InvoiceException(
                 "El timbrado {$stamp->stamp_number} agotó su numeración.",
                 422,

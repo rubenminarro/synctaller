@@ -27,12 +27,20 @@ final class WorkshopSettings
         'reminders_at' => 'notifications.reminders_at',
         'invoice_due_soon_days' => 'notifications.invoice_due_soon_days',
         'invoice_overdue_repeat_days' => 'notifications.invoice_overdue_repeat_days',
+        'invoice_stamp_alert_days' => 'notifications.invoice_stamp_alert_days',
+        'invoice_stamp_alert_usage_percent' => 'notifications.invoice_stamp_alert_usage_percent',
     ];
 
     /**
      * Campos numéricos: system_settings guarda texto.
      */
-    public const INTEGERS = ['default_tax_rate', 'invoice_due_soon_days', 'invoice_overdue_repeat_days'];
+    public const INTEGERS = [
+        'default_tax_rate',
+        'invoice_due_soon_days',
+        'invoice_overdue_repeat_days',
+        'invoice_stamp_alert_days',
+        'invoice_stamp_alert_usage_percent',
+    ];
 
     /**
      * Datos de la empresa que se pueden dejar vacíos: un campo vacío se guarda vacío, como en el alta

@@ -35,6 +35,8 @@ class UpdateWorkshopSettingsRequest extends FormRequest
             'reminders_at' => ['sometimes', 'nullable', 'date_format:H:i'],
             'invoice_due_soon_days' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:365'],
             'invoice_overdue_repeat_days' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:365'],
+            'invoice_stamp_alert_days' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:365'],
+            'invoice_stamp_alert_usage_percent' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100'],
         ];
     }
 

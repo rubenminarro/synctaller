@@ -17,7 +17,7 @@ primera entrega, la Fase 0 (integridad y seguridad), quedó completa el 2026-12-
 [matriz de permisos](matriz-permisos.md), aprobada: D-13), SEG-04 el mismo día ([diseño](diseno-seg-04.md), historial 2.156 y
 2.157) e INT-05 el 2026-12-15 (2.158). Con la Fase 0 completa quedan sin bloqueo FAC-01 a FAC-07 y SIN-01 a SIN-05 (D-06b y N-2,
 que esperaba FAC-01, se resolvieron el 2026-12-15, historial 2.159 y 2.160); FAC-08, nueva, quedó sin bloqueo con FAC-01. La Fase 1
-empezó con FAC-04, FAC-01 y FAC-05 el 2026-12-15 (historial 2.161 a 2.163); según su orden sigue FAC-02. La siguiente entrega espera la autorización del usuario. Lo pendiente sin fase está en "Pendiente sin fase".
+empezó con FAC-04, FAC-01, FAC-05 y FAC-02 el 2026-12-15 (historial 2.161 a 2.164); según su orden sigue FAC-03. La siguiente entrega espera la autorización del usuario. Lo pendiente sin fase está en "Pendiente sin fase".
 
 ## Fases
 
@@ -74,7 +74,7 @@ Plan aprobado el 2026-12-11 (historial 2.147). Tareas, dependencias, criterios d
 | Fase | Contenido | Estado |
 |---|---|---|
 | 0 | Integridad y seguridad: INT-01 a INT-05, SEG-01 a SEG-04 | COMPLETADO el 2026-12-15: INT-01 e INT-03 el 2026-12-11 (historial 2.148 y 2.149), INT-04, INT-02 (mitigación), SEG-01, SEG-02, SEG-03 y SEG-04 el 2026-12-14 (2.150 a 2.154 y 2.157) e INT-05 el 2026-12-15 (2.158); la regla definitiva de INT-02 espera N-1 |
-| 1 | Consolidación de facturación: FAC-01 a FAC-08 | PENDIENTE. FAC-04, FAC-01 y FAC-05 completadas el 2026-12-15 (historial 2.161 a 2.163) |
+| 1 | Consolidación de facturación: FAC-01 a FAC-08 | PENDIENTE. FAC-04, FAC-01, FAC-05 y FAC-02 completadas el 2026-12-15 (historial 2.161 a 2.164) |
 | 2A | Caja, estado de cuenta y cobranza: COB-01 a COB-06 | PENDIENTE |
 | 2B | Saldos del cliente y anticipos: COB-07 a COB-09 | PENDIENTE: espera la validación contable C-1 y C-2 |
 | 3 | Conciliación financiera: CON-01 a CON-05 | PENDIENTE |
@@ -142,6 +142,7 @@ Resultado de cada corrida de los tests: la local de cada entrega y la de la CI s
 
 | Fecha | Backend | Frontend | Notas |
 |---|---|---|---|
+| 2026-12-15 | Tests puntuales en verde: `InvoiceStampUsageTest` (8 nuevos, 193 aserciones); `tests/Feature/Invoices`, `Notifications`, `Settings`, `Access`, `Seeders` y `Tenancy` (273, 5623 aserciones); `InvoiceStampUsageTest` e `InvoiceIssueTest` sobre MySQL 8.4.3 local (18, 644 aserciones); cada protección comprobada quitándola; Pint sin pendientes | Vitest (`features/invoice-stamps` y `features/system-settings`: 9), ESLint y build | FAC-02, control de timbrados (historial 2.164). Corrida local en la rama `feature/fac-02-control-timbrados`, sin la suite completa. Revisión en navegador (SQLite) con administrador (timbrados con las marcas, número final, umbrales y avisos) y cajero (timbrados sin editar, avisos y 403 en la configuración) |
 | 2026-12-15 | 766 tests en verde, 13679 aserciones (antes de FAC-02); sobre MySQL 9.7.4, la suite `Feature`: 624 en verde, 10836 aserciones, y `billing_concurrency.php` en verde (5 escenarios × 2 rondas, 8 procesos); Pint sin pendientes | Sin corrida: el cambio no tocó el frontend (la CI lo omite por rutas) | FAC-05, separación comercial y fiscal (historial 2.163). Corrida de la CI sobre `main` (`1a06ced`), no local |
 | 2026-12-15 | Tests puntuales en verde: `FiscalIssuerTest` (5 nuevos, 96 aserciones); `tests/Feature/Invoices` (con `InvoiceIssueTest` sin cambios), `Payments`, `Claims`, `Documents` y `Reports` (144, 4846 aserciones); `OperationApprovals`, `Seeders` y `Tenancy` (161, 3350 aserciones); cada protección comprobada quitándola; Pint sin pendientes | Sin cambios en el frontend | FAC-05, separación comercial y fiscal (historial 2.163). Corrida local en la rama `feature/fac-05-separacion-fiscal`, sin la suite completa ni `billing_concurrency.php`. Sin revisión en navegador: las pantallas no cambian |
 | 2026-12-15 | 761 tests en verde, 13583 aserciones (antes de FAC-05); sobre MySQL 9.7.4, la suite `Feature`: 619 en verde, 10740 aserciones, y `billing_concurrency.php` en verde (5 escenarios × 2 rondas, 8 procesos); Pint sin pendientes | Vitest en verde (87), ESLint y build | FAC-01, copia de los datos del emisor (historial 2.162). Corrida de la CI sobre `main` (`ddc025f`), no local |

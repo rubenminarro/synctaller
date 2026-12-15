@@ -26,6 +26,11 @@ class InvoiceStampService
                 'is_active' => $data['is_active'] ?? true,
             ]);
 
+            // FAC-02: el rango empieza en el próximo número del alta, que después no se edita.
+            $stamp->first_number = $stamp->next_number;
+
+            $this->ensureValidRange($stamp);
+
             $this->ensureSingleActive($stamp);
             $this->ensureNumberAvailable($stamp);
 
@@ -51,7 +56,17 @@ class InvoiceStampService
                 );
             }
 
+            $this->ensureValidRange($stamp);
             $this->ensureSingleActive($stamp);
+
+            // FAC-02: cambiar la vigencia o el número final vuelve a habilitar su aviso.
+            if ($stamp->isDirty('valid_until')) {
+                $stamp->expiry_alerted_at = null;
+            }
+
+            if ($stamp->isDirty('last_number')) {
+                $stamp->usage_alerted_at = null;
+            }
 
             // Solo al reactivarlo: un timbrado activo ya avanzó sobre sus propios números.
             if ($stamp->isDirty('is_active')) {
@@ -90,6 +105,27 @@ class InvoiceStampService
                 ."{$stamp->establishment}-{$stamp->expedition_point} es {$last}. El próximo número debe ser mayor a {$lastSequence}.",
                 409,
                 'INVOICE_STAMP_NUMBER_CONFLICT'
+            );
+        }
+    }
+
+    /**
+     * FAC-02: el número final no puede quedar antes del próximo número del alta ni del último usado.
+     */
+    private function ensureValidRange(InvoiceStamp $stamp): void
+    {
+        if ($stamp->last_number === null) {
+            return;
+        }
+
+        $minimum = $stamp->exists ? max($stamp->first_number, $stamp->next_number - 1) : $stamp->next_number;
+
+        if ($stamp->last_number < $minimum) {
+            throw new InvoiceException(
+                "El número final del timbrado no puede ser menor a {$minimum}: "
+                .($stamp->exists ? 'es el último número usado o el inicio del rango.' : 'es el próximo número del timbrado.'),
+                422,
+                'INVOICE_STAMP_INVALID_RANGE'
             );
         }
     }

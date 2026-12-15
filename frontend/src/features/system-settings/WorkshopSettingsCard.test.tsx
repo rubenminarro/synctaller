@@ -25,6 +25,8 @@ const settings: WorkshopSettings = {
   reminders_at: '08:00',
   invoice_due_soon_days: 3,
   invoice_overdue_repeat_days: 7,
+  invoice_stamp_alert_days: 30,
+  invoice_stamp_alert_usage_percent: 80,
 }
 
 function renderCard() {
@@ -51,6 +53,13 @@ describe('changedWorkshopSettings', () => {
   it('un campo vaciado va en null y la tasa exenta va como 0', () => {
     expect(changedWorkshopSettings(initial, { ...initial, company_name: '' })).toEqual({ company_name: null })
     expect(changedWorkshopSettings(initial, { ...initial, default_tax_rate: '0' })).toEqual({ default_tax_rate: 0 })
+  })
+
+  it('los umbrales del timbrado van como números (FAC-02)', () => {
+    expect(changedWorkshopSettings(initial, { ...initial, invoice_stamp_alert_days: '15', invoice_stamp_alert_usage_percent: '90' })).toEqual({
+      invoice_stamp_alert_days: 15,
+      invoice_stamp_alert_usage_percent: 90,
+    })
   })
 })
 

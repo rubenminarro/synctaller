@@ -52,7 +52,7 @@ class ReminderCommandTest extends TestCase
             ->andReturnUsing(function () {
                 $this->runs[] = Tenant::current()?->id;
 
-                return ['invoices' => 0, 'maintenances' => 0, 'accounts_payable' => 0];
+                return ['invoices' => 0, 'maintenances' => 0, 'accounts_payable' => 0, 'invoice_stamps' => 0];
             });
     }
 

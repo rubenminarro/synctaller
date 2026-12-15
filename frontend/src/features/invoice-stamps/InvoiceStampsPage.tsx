@@ -7,8 +7,8 @@ import { IconButton } from '@/components/ui/IconButton'
 import { PageBody, PageHeader } from '@/components/ui/Page'
 import { SwitchField, TextField } from '@/components/ui/FormField'
 import { useAuth } from '@/features/auth/useAuth'
-import { invoiceStampsApi, type InvoiceStamp } from '@/features/invoice-stamps/api'
-import { formatDate } from '@/lib/format'
+import { expiryText, invoiceStampsApi, type InvoiceStamp } from '@/features/invoice-stamps/api'
+import { formatDate, formatPercent, formatQuantity } from '@/lib/format'
 import { toNumber } from '@/lib/forms'
 import { useApiMutation } from '@/lib/useApiMutation'
 import { validationErrors } from '@/services/api'
@@ -31,9 +31,34 @@ export function InvoiceStampsPage() {
       key: 'validity',
       header: 'Vigencia',
       className: 'text-nowrap',
-      render: (stamp) => `${formatDate(stamp.valid_from)} al ${formatDate(stamp.valid_until)}`,
+      render: (stamp) => (
+        <>
+          {formatDate(stamp.valid_from)} al {formatDate(stamp.valid_until)}
+          <AlertValue alert={stamp.alerts.expiry} label="Por vencer" value={expiryText(stamp.days_to_expiry)} />
+        </>
+      ),
     },
     { key: 'next', header: 'Próximo número', className: 'text-nowrap', render: (stamp) => stamp.next_invoice_number },
+    {
+      key: 'used',
+      header: 'Último usado',
+      className: 'text-nowrap text-end',
+      render: (stamp) => formatQuantity(stamp.last_used_number),
+    },
+    {
+      key: 'available',
+      header: 'Disponibles',
+      className: 'text-nowrap text-end',
+      render: (stamp) =>
+        stamp.last_number === null ? (
+          <span className="text-secondary">Sin número final</span>
+        ) : (
+          <>
+            {formatQuantity(stamp.available_numbers)}
+            <AlertValue alert={stamp.alerts.usage} label="Por agotarse" value={`${formatPercent(stamp.usage_percent)} usado`} />
+          </>
+        ),
+    },
     {
       key: 'status',
       header: 'Estado',
@@ -83,7 +108,8 @@ export function InvoiceStampsPage() {
           emptyMessage="No hay timbrados: registre uno para poder emitir facturas."
         />
         <div className="small text-secondary mt-2">
-          Al emitir una factura se usa el timbrado activo y vigente de ese día; si hay más de uno, se elige al emitir.
+          Al emitir una factura se usa el timbrado activo y vigente de ese día; si hay más de uno, se elige al emitir. Las
+          marcas "Por vencer" y "Por agotarse" siguen los umbrales de la configuración del taller.
         </div>
       </PageBody>
       {editing === 'new' && <CreateStampModal onClose={() => setEditing(null)} />}
@@ -100,6 +126,7 @@ function CreateStampModal({ onClose }: { onClose: () => void }) {
     valid_from: '',
     valid_until: '',
     next_number: '',
+    last_number: '',
   })
   const [isActive, setIsActive] = useState(true)
   const set = (field: keyof typeof form) => (event: ChangeEvent<HTMLInputElement>) => setForm({ ...form, [field]: event.target.value })
@@ -113,6 +140,7 @@ function CreateStampModal({ onClose }: { onClose: () => void }) {
         valid_from: form.valid_from,
         valid_until: form.valid_until,
         next_number: toNumber(form.next_number),
+        last_number: toNumber(form.last_number),
         is_active: isActive,
       }),
     { invalidate: [['invoice-stamps']], successMessage: 'Timbrado registrado.', onSuccess: onClose },
@@ -187,6 +215,7 @@ function CreateStampModal({ onClose }: { onClose: () => void }) {
         errors={errors}
         hint="Vacío: empieza en 1. Debe ser mayor al último número emitido en este establecimiento y punto, por cualquier timbrado."
       />
+      <LastNumberField value={form.last_number} onChange={set('last_number')} errors={errors} />
       <SwitchField
         label="Activo"
         name="is_active"
@@ -202,8 +231,10 @@ function CreateStampModal({ onClose }: { onClose: () => void }) {
 function EditStampModal({ stamp, onClose }: { stamp: InvoiceStamp; onClose: () => void }) {
   const [validUntil, setValidUntil] = useState(stamp.valid_until)
   const [isActive, setIsActive] = useState(stamp.is_active)
+  const [lastNumber, setLastNumber] = useState(stamp.last_number === null ? '' : String(stamp.last_number))
 
-  const mutation = useApiMutation(() => invoiceStampsApi.update(stamp.id, { valid_until: validUntil, is_active: isActive }), {
+  const body = { valid_until: validUntil, last_number: toNumber(lastNumber), is_active: isActive }
+  const mutation = useApiMutation(() => invoiceStampsApi.update(stamp.id, body), {
     invalidate: [['invoice-stamps']],
     successMessage: 'Timbrado actualizado.',
     onSuccess: onClose,
@@ -226,7 +257,44 @@ function EditStampModal({ stamp, onClose }: { stamp: InvoiceStamp; onClose: () =
         onChange={(event) => setValidUntil(event.target.value)}
         errors={errors}
       />
+      <LastNumberField value={lastNumber} onChange={(event) => setLastNumber(event.target.value)} errors={errors} />
       <SwitchField label="Activo" name="is_active" checked={isActive} onChange={setIsActive} errors={errors} />
     </FormModal>
+  )
+}
+
+/** Segunda línea de una celda, con la marca de su umbral si lo cruzó. */
+function AlertValue({ alert, label, value }: { alert: boolean; label: string; value: string }) {
+  return (
+    <div className="small text-secondary">
+      {value}
+      {alert && <span className="badge bg-orange-lt ms-2">{label}</span>}
+    </div>
+  )
+}
+
+function LastNumberField({
+  value,
+  onChange,
+  errors,
+}: {
+  value: string
+  onChange: (event: ChangeEvent<HTMLInputElement>) => void
+  errors: ReturnType<typeof validationErrors>
+}) {
+  return (
+    <TextField
+      label="Número final"
+      name="last_number"
+      type="number"
+      inputMode="numeric"
+      min={1}
+      max={9999999}
+      step={1}
+      value={value}
+      onChange={onChange}
+      errors={errors}
+      hint="Último número autorizado del rango. Opcional: sin él no se calculan los disponibles ni el % de uso, y la numeración llega hasta 9999999."
+    />
   )
 }
