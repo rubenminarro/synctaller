@@ -19,7 +19,7 @@ primera entrega, la Fase 0 (integridad y seguridad), quedó completa el 2026-12-
 que esperaba FAC-01, se resolvieron el 2026-12-15, historial 2.159 y 2.160); FAC-08, nueva, quedó sin bloqueo con FAC-01. La Fase 1
 empezó con FAC-04, FAC-01, FAC-05 y FAC-02 el 2026-12-15 (historial 2.161 a 2.164) y se completó con FAC-03, FAC-06, FAC-07 y
 FAC-08 el 2026-12-16 (2.165 a 2.168, FAC-08 con su [diseño](diseno-fac-08.md); el borrado físico de los adjuntos de FAC-03 espera
-N-3). Con la Fase 1 completa quedan sin bloqueo la Fase 2A (COB-01 a COB-06) y la Fase 4 (SIN-01 a SIN-05). La siguiente entrega
+N-3). Con la Fase 1 completa (FAC-08 en `main`, `becb8ed`, con la CI en verde) quedan sin bloqueo la Fase 2A (COB-01 a COB-06) y la Fase 4 (SIN-01 a SIN-05). La siguiente entrega
 espera la autorización del usuario. Lo pendiente sin fase está en "Pendiente sin fase".
 
 ## Fases
@@ -145,6 +145,7 @@ Resultado de cada corrida de los tests: la local de cada entrega y la de la CI s
 
 | Fecha | Backend | Frontend | Notas |
 |---|---|---|---|
+| 2026-12-16 | 802 tests en verde, 14845 aserciones (antes de la Fase 2A y la Fase 4); sobre MySQL 9.7.4, la suite `Feature`: 660 en verde, 12002 aserciones, y `billing_concurrency.php` en verde (5 escenarios × 2 rondas, 8 procesos); Pint sin pendientes | Vitest en verde (107), ESLint y build | FAC-08, establecimientos con dirección propia (historial 2.168). Corrida de la CI sobre `main` (`becb8ed`), no local. Fase 1 completa |
 | 2026-12-16 | Tests puntuales en verde: `tests/Feature/Invoices` (79, 2775 aserciones, con `EstablishmentTest`, 6 nuevos); `EstablishmentTest` e `IssuerSnapshotTest` también sobre MySQL 8.4.3 local, en bases temporales borradas al terminar (13, 328 aserciones); la búsqueda del establecimiento al emitir y el código fijo comprobados quitándolos; Pint sin pendientes | Vitest (`features/invoice-stamps` y `features/invoices`: 32, con `EstablishmentsCard.test.tsx` nuevo), ESLint y build | FAC-08, establecimientos con dirección propia (historial 2.168). Corrida local en la rama `feature/fac-08-establecimientos`, sin la suite completa. Revisión en navegador (SQLite) con administrador (alta, edición, timbrado 002, emisión y PDF), cajero (solo lista) y recepcionista (403) |
 | 2026-12-16 | 796 tests en verde, 14726 aserciones (antes de FAC-08); sobre MySQL 9.7.4, la suite `Feature`: 654 en verde, 11883 aserciones, y `billing_concurrency.php` en verde (5 escenarios × 2 rondas, 8 procesos); Pint sin pendientes | Sin corrida: el cambio no tocó el frontend (la CI lo omite por rutas) | FAC-07, movimientos financieros del cliente (historial 2.167). Corrida de la CI sobre `main` (`c1bd4c4`), no local |
 | 2026-12-16 | Tests puntuales en verde: `FinancialLedgerQueryTest` (4 nuevos, 215 aserciones), también sobre MySQL 8.4.3 local en bases temporales borradas al terminar; el contramovimiento de los pagos anulados y el filtro por cliente comprobados quitándolos; Pint sin pendientes | ESLint (sin cambios en el frontend) | FAC-07, movimientos financieros del cliente (historial 2.167). Corrida local en la rama `feature/fac-07-movimientos-financieros`, sin la suite completa. Sin revisión en navegador: la entrega no tiene pantalla |
