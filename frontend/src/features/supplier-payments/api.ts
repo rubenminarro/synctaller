@@ -2,7 +2,8 @@ import type { InvoiceCondition, InvoicePaymentStatus } from '@/features/invoices
 import type { PaymentMethod, PaymentStatus } from '@/features/payments/api'
 import { getData, getPage, postData } from '@/services/api'
 import type { ListParams } from '@/types/api'
-import { type CancellationInput, type CancellationReasonCodeValue } from '@/lib/cancellation'
+import type { CashCancellationInput, CashSessionRef } from '@/features/cash-sessions/api'
+import type { CancellationReasonCodeValue } from '@/lib/cancellation'
 
 /** `SupplierPaymentResource`; el detalle (`ShowSupplierPaymentResource`) suma banco, recibo, notas, compra y anulación. */
 export interface SupplierPayment {
@@ -38,6 +39,9 @@ export interface SupplierPayment {
   cancelled_by?: number | null
   cancellation_reason?: string | null
   cancellation_reason_code?: CancellationReasonCodeValue | null
+  /** COB-03: la caja del registro y la de la anulación, o `null` (fuera de caja). */
+  cash_session?: CashSessionRef | null
+  cancel_cash_session?: CashSessionRef | null
   created_at: string
   updated_at?: string
 }
@@ -51,6 +55,8 @@ export interface SupplierPaymentInput {
   bank: string | null
   supplier_receipt_number: string | null
   notes: string | null
+  /** COB-03: la caja, cuando el usuario tiene varias abiertas. */
+  cash_session_id?: number | null
 }
 
 /** Egresos a proveedores por medio de pago (sin vuelto ni efectivo recibido, a diferencia del resumen de caja). */
@@ -66,7 +72,7 @@ export const supplierPaymentsApi = {
   list: (params: ListParams) => getPage<SupplierPayment>('/supplier-payments', params),
   show: (id: number) => getData<SupplierPayment>(`/supplier-payments/${id}`),
   create: (purchaseId: number, body: SupplierPaymentInput) => postData<SupplierPayment>(`/purchases/${purchaseId}/payments`, body),
-  cancel: (id: number, input: CancellationInput) => postData<SupplierPayment>(`/supplier-payments/${id}/cancel`, input),
+  cancel: (id: number, input: CashCancellationInput) => postData<SupplierPayment>(`/supplier-payments/${id}/cancel`, input),
   /** Sin fechas: el día de hoy. */
   summary: (params: ListParams) => getData<SupplierPaymentSummary>('/supplier-payments/summary', params),
 }

@@ -21,8 +21,8 @@ empezó con FAC-04, FAC-01, FAC-05 y FAC-02 el 2026-12-15 (historial 2.161 a 2.1
 FAC-08 el 2026-12-16 (2.165 a 2.168, FAC-08 con su [diseño](diseno-fac-08.md); el borrado físico de los adjuntos de FAC-03 espera
 N-3). Con la Fase 1 completa (FAC-08 en `main`, `becb8ed`, con la CI en verde) queda sin bloqueo la Fase 4 (SIN-01 a SIN-05). La Fase 2A (COB-01 a COB-06) esperaba además D-07a a D-07d y
 D-16, que el usuario resolvió el 2026-12-16 (historial 2.169); su [diseño de COB-01 a COB-04](diseno-cob-caja.md) se
-aprobó ese día y COB-01 (cajas y usuarios autorizados) se completó el 2026-12-16 (historial 2.170); siguen COB-02 a COB-04
-juntas y después el diseño de COB-05 y COB-06. La siguiente entrega espera la autorización del usuario. Lo pendiente sin fase está en "Pendiente sin fase".
+aprobó ese día y COB-01 (cajas y usuarios autorizados) se completó el 2026-12-16 (historial 2.170), y COB-02 a COB-04
+(sesiones, operaciones y cierre con arqueo) el mismo día (2.171). Sigue el diseño de COB-05 y COB-06. La siguiente entrega espera la autorización del usuario. Lo pendiente sin fase está en "Pendiente sin fase".
 
 ## Fases
 
@@ -80,7 +80,7 @@ Plan aprobado el 2026-12-11 (historial 2.147). Tareas, dependencias, criterios d
 |---|---|---|
 | 0 | Integridad y seguridad: INT-01 a INT-05, SEG-01 a SEG-04 | COMPLETADO el 2026-12-15: INT-01 e INT-03 el 2026-12-11 (historial 2.148 y 2.149), INT-04, INT-02 (mitigación), SEG-01, SEG-02, SEG-03 y SEG-04 el 2026-12-14 (2.150 a 2.154 y 2.157) e INT-05 el 2026-12-15 (2.158); la regla definitiva de INT-02 espera N-1 |
 | 1 | Consolidación de facturación: FAC-01 a FAC-08 | COMPLETADO el 2026-12-16: FAC-04, FAC-01, FAC-05 y FAC-02 el 2026-12-15 (historial 2.161 a 2.164), FAC-03, FAC-06, FAC-07 y FAC-08 el 2026-12-16 (2.165 a 2.168); el borrado físico de los adjuntos de FAC-03 espera N-3 |
-| 2A | Caja, estado de cuenta y cobranza: COB-01 a COB-06 | EN CURSO: [diseño de COB-01 a COB-04](diseno-cob-caja.md) aprobado el 2026-12-16; COB-01 COMPLETADO el 2026-12-16 (historial 2.170) |
+| 2A | Caja, estado de cuenta y cobranza: COB-01 a COB-06 | EN CURSO: [diseño de COB-01 a COB-04](diseno-cob-caja.md) aprobado el 2026-12-16; COB-01 COMPLETADO el 2026-12-16 (historial 2.170); COB-02 a COB-04 COMPLETADO el 2026-12-16 (historial 2.171) |
 | 2B | Saldos del cliente y anticipos: COB-07 a COB-09 | PENDIENTE: espera la validación contable C-1 y C-2 |
 | 3 | Conciliación financiera: CON-01 a CON-05 | PENDIENTE |
 | 4 | Evolución operativa de siniestros: SIN-01 a SIN-05 | PENDIENTE |
@@ -147,6 +147,7 @@ Resultado de cada corrida de los tests: la local de cada entrega y la de la CI s
 
 | Fecha | Backend | Frontend | Notas |
 |---|---|---|---|
+| 2026-12-16 | Tests puntuales en verde (234 en verde, 5468 aserciones): `Cash`, `Payments`, `Purchases`, `OperationApprovals`, `Invoices`, `Access`, `Seeders`, `Roles`, `Audit`, `Settings` y `Notifications`, con una falla (`CancellationTraceTest`, la tabla nueva `cash_movements`) corregida y repetida junto con la carpeta `Cash` (20 en verde, 492 aserciones), también sobre MySQL 8.4.3 local; `billing_concurrency.php` en verde (escenarios nuevos `apertura` y `cierre`); Pint sin pendientes | Vitest (`cash-sessions`, `cash-registers`, `system-settings`, `payments`, `supplier-payments`, `operation-approvals`, `ConfirmDialog`: 21 en verde), ESLint y build | COB-02 a COB-04, sesiones, operaciones y cierre con arqueo (historial 2.171). Corrida local en la rama `feature/cob-02-04-sesiones-caja`, sin la suite completa. Revisión en navegador (SQLite) con cajera, administrador, segundo administrador y recepcionista (403) |
 | 2026-12-16 | 808 tests en verde, 14922 aserciones (antes de COB-02 a COB-04); sobre MySQL 9.7.4, la suite `Feature`: 666 en verde, 12079 aserciones, y `billing_concurrency.php` en verde (8 procesos, 2 rondas); Pint sin pendientes | Vitest en verde (111), ESLint y build | COB-01, cajas y usuarios autorizados (historial 2.170). Corrida de la CI sobre `main` (`ce0aede`), no local |
 | 2026-12-16 | Tests puntuales en verde: `CashRegisterTest` (6, 77 aserciones, nuevos), también sobre MySQL 8.4.3 local en bases temporales borradas al terminar; `Seeders`, `Roles`, `Access` y `Audit` (43, 490 aserciones) y `Tenancy` (137, 2830 aserciones); la auditoría de los autorizados y el permiso del cajero en la migración comprobados quitándolos; Pint sin pendientes | Vitest (`features/cash-registers`: 4, nuevos), ESLint y build | COB-01, cajas y usuarios autorizados (historial 2.170). Corrida local en la rama `feature/cob-01-cajas`, sin la suite completa. Revisión en navegador (SQLite) con administrador (alta, edición, desactivación, baja y auditoría), cajero (solo lista) y recepcionista (403) |
 | 2026-12-16 | 802 tests en verde, 14845 aserciones (antes de la Fase 2A y la Fase 4); sobre MySQL 9.7.4, la suite `Feature`: 660 en verde, 12002 aserciones, y `billing_concurrency.php` en verde (5 escenarios × 2 rondas, 8 procesos); Pint sin pendientes | Vitest en verde (107), ESLint y build | FAC-08, establecimientos con dirección propia (historial 2.168). Corrida de la CI sobre `main` (`becb8ed`), no local. Fase 1 completa |

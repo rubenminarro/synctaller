@@ -2121,6 +2121,27 @@ COB-04](diseno-cob-caja.md) con las cinco propuestas, y con él esta entrega. Re
 | MySQL | En MySQL 8.4.3 local, en bases temporales borradas al terminar: `CashRegisterTest` en verde (6, 77 aserciones), con las migraciones nuevas |
 | Navegador | Revisión (SQLite) con el administrador (alta de "Caja mostrador" con una cajera autorizada, edición con un autorizado más y desactivación, alta y baja de otra caja, auditoría), la cajera (lista sin botones, ítem "Cajas" en el menú) y la recepcionista (403 y sin el ítem) |
 
+### 2.171 Sesiones de caja, operaciones y cierre con arqueo (COB-02 a COB-04, 2026-12-16)
+
+Segunda entrega de la Fase 2A, con las tres tareas juntas (P-1), según el [diseño](diseno-cob-caja.md). El usuario aprobó
+el plan el 2026-12-16, con tres decisiones nuevas según la propuesta. Regla 6.41.
+
+| Tema | Decisión |
+|---|---|
+| Decisiones del usuario | P-6: anular un pago cuya sesión está en `closing` → `409 CASH_SESSION_NOT_OPEN` (la sesión espera su cierre y no admite cambios). P-7: una anulación con SEG-04 guarda la sesión resuelta al pedirla; si al aprobar ya no está abierta, 409 y la solicitud sigue pendiente (se retira y se vuelve a pedir). P-8: un cobro en efectivo con `payment_date` pasada se acepta; la sesión se toma por el momento del registro |
+| Datos | Migraciones de taller `000091` (`cash_sessions`, con `open_register_id` único: el id de la caja mientras no cierra, `null` al cerrar; así la base admite una sola sesión sin cerrar por caja), `000092` (`cash_movements`), `000093` (`cash_session_id` y `cancel_cash_session_id` en `payments` y `supplier_payments`; `cash_session_id` en `operation_approvals`) |
+| Permisos | Migración `000094`: `cash-sessions.index`, `.show`, `.open`, `.close` y `cash-movements.store` (administrador y cajero); `cash-movements.cancel` y `cash-sessions.approve-difference` (administrador), según la matriz. También en `RolesAndPermissionsSeeder` |
+| Inmutabilidad | Sesión cerrada sin cambios ni baja, y movimiento sin cambios salvo su anulación, protegidos en el modelo además del servicio |
+| Ajuste D-07a | `cash_session_required` en los datos del taller (booleano, apagado por defecto, `config/cash.php`); `GET cash-sessions/current` lo informa en `meta.session_required` para el aviso del formulario |
+| SEG-04 | `cash_session_difference` pasa a disponible: monto = la diferencia en valor absoluto, fecha = la apertura. Aprobar cierra; rechazar o retirar vuelve a `open` y borra el conteo. Los avisos y la bandeja dicen "cerrar con diferencia" en lugar de "anular" |
+| Concurrencia (cambia la regla 20 del diseño) | El diseño ordenaba caja → sesión → documento → pago. Con `billing_concurrency.php` en MySQL, el escenario de pagos simultáneos sobrepagó la factura: leer la sesión antes de bloquear la factura fija la instantánea de REPEATABLE READ, y la lectura posterior ve el saldo viejo. Orden final: documento (con la primera consulta de la transacción) → pago → sesión → serie de recibos; abrir bloquea la caja |
+| Pruebas de concurrencia | Escenarios nuevos `apertura` (8 procesos abren la misma caja: una sesión, el resto 409) y `cierre` (cobros contra el cierre: los que entran antes suman al esperado, el resto 409). Sin el bloqueo de la sesión, `cierre` falla (4 cierres y un esperado que no suma los cobros) |
+| Frontend | Pantalla `/cash-sessions` ("Sesiones de caja", menú Caja): mis cajas abiertas con "Movimiento" y "Cerrar caja", historial con filtros y detalle con el esperado y su desglose, los totales por medio, los cheques y los movimientos (anular, solo administrador). Apertura con el fondo sugerido (P-3); cierre con la diferencia de referencia y la justificación. Selector de caja (`CashSessionPicker`) en el cobro, el pago a proveedor y sus anulaciones; caja del pago en su detalle; sesión actual en `/cash-registers`; interruptor del ajuste en los datos del taller; textos del cierre en la bandeja de aprobaciones |
+| Fuera de alcance | Lo del diseño (sección 8): COB-05, COB-06, Fase 2B, conciliación y asignar a una sesión los pagos anteriores |
+| Tests | `CashSessionTest` (8) y `CashOperationsTest` (4), nuevos; `OperationApprovalTest` cuenta la operación nueva y `CancellationTraceTest` suma `cash_movements` a las tablas con traza de anulación. Quitar la comprobación de autorizado, la regla P-6 o, a la vez, la comprobación de sesión abierta y el índice único hace fallar algún test. Vitest: `CashSessionForms.test.tsx` (4, selector de caja y cierre) y el interruptor del ajuste en `WorkshopSettingsCard` |
+| MySQL | En MySQL 8.4.3 local, en bases temporales borradas al terminar: `tests/Feature/Cash` y `CancellationTraceTest` en verde (20, 492 aserciones) y `billing_concurrency.php` en verde en todos los escenarios (8 procesos) |
+| Navegador | Revisión (SQLite) con la cajera (apertura, cobro en efectivo con vuelto, retiro, detalle con el esperado de 130.000 y cierre sin diferencia), el administrador (fondo sugerido, dos cajas abiertas con el selector obligatorio, anulación en la sesión del pago, cierre con faltante pendiente de aprobación y el ajuste), un segundo administrador (aprueba el cierre) y la recepcionista (403 y sin ítems de caja). Con el ajuste encendido, la cajera cobra en la caja que abrió el administrador, porque la sesión es de la caja (regla 8) |
+
 ---
 
 ## 3. Frontend

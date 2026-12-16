@@ -29,6 +29,7 @@ final class WorkshopSettings
         'invoice_overdue_repeat_days' => 'notifications.invoice_overdue_repeat_days',
         'invoice_stamp_alert_days' => 'notifications.invoice_stamp_alert_days',
         'invoice_stamp_alert_usage_percent' => 'notifications.invoice_stamp_alert_usage_percent',
+        'cash_session_required' => 'cash.session_required',
     ];
 
     /**
@@ -40,6 +41,13 @@ final class WorkshopSettings
         'invoice_overdue_repeat_days',
         'invoice_stamp_alert_days',
         'invoice_stamp_alert_usage_percent',
+    ];
+
+    /**
+     * Interruptores: system_settings guarda «1» o «0».
+     */
+    public const BOOLEANS = [
+        'cash_session_required',
     ];
 
     /**

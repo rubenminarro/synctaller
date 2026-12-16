@@ -19,6 +19,8 @@ interface ConfirmDialogProps {
     withCode?: boolean
   }
   isLoading?: boolean
+  /** Campos extra entre el mensaje y el motivo (p. ej. la caja de una anulación, COB-03). */
+  children?: ReactNode
   /** Error de la mutación, para mostrar el 422 del motivo. */
   error?: unknown
   onConfirm: (reason?: string, reasonCode?: CancellationReasonCode | null) => void
@@ -37,6 +39,7 @@ function ConfirmDialogContent({
   confirmLabel = 'Confirmar',
   variant = 'primary',
   reason,
+  children,
   isLoading,
   error,
   onConfirm,
@@ -76,6 +79,7 @@ function ConfirmDialogContent({
       }
     >
       <div className="mb-3">{message}</div>
+      {children}
       {reason?.withCode && (
         <SelectField
           label="Tipo de motivo"

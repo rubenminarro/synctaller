@@ -38,7 +38,7 @@ class CashRegisterController extends Controller implements HasMiddleware
     public function index()
     {
         $registers = CashRegister::query()
-            ->with(['users' => fn ($query) => $query->orderBy('first_name')->orderBy('last_name')])
+            ->with(CashRegisterService::relations())
             ->orderBy('name')
             ->get();
 

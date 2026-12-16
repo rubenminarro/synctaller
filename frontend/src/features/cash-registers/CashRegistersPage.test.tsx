@@ -16,6 +16,7 @@ const counter: CashRegister = {
   name: 'Caja mostrador',
   is_active: true,
   users: [{ id: 7, name: 'caja1', full_name: 'Ana Caja' }],
+  current_session: null,
   created_at: '2026-12-16T10:00:00-03:00',
   updated_at: '2026-12-16T10:00:00-03:00',
 }

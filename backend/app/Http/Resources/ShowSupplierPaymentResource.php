@@ -48,6 +48,9 @@ class ShowSupplierPaymentResource extends JsonResource
             'cancelled_by' => $this->cancelled_by,
             'cancellation_reason' => $this->cancellation_reason,
             'cancellation_reason_code' => CancellationReasonCode::present($this->cancellation_reason_code),
+            // COB-03: la caja del registro y de la anulación, o null (fuera de caja).
+            'cash_session' => CashSessionResource::brief($this->cashSession),
+            'cancel_cash_session' => CashSessionResource::brief($this->cancelCashSession),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

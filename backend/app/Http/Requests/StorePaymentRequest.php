@@ -43,12 +43,15 @@ class StorePaymentRequest extends FormRequest
                 'regex:/^[\pL\pN\s.,\-&()]*$/u',
             ],
             'notes' => ['nullable', 'string', 'max:1000'],
+            // COB-03: la caja, cuando el usuario tiene varias abiertas.
+            'cash_session_id' => CashSessionField::RULES,
         ];
     }
 
     public function messages(): array
     {
         return [
+            ...CashSessionField::MESSAGES,
             'amount' => [
                 'required' => 'El monto es obligatorio.',
                 'integer' => 'El monto debe ser un número entero (guaraníes, sin decimales).',

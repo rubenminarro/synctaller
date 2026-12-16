@@ -33,6 +33,8 @@ export interface WorkshopSettings {
   /** FAC-02: aviso interno del timbrado a tantos días del vencimiento y al llegar a ese porcentaje de uso. */
   invoice_stamp_alert_days: number
   invoice_stamp_alert_usage_percent: number
+  /** COB-03 (D-07a): exigir una caja abierta para cobrar o pagar en efectivo. */
+  cash_session_required: boolean
 }
 
 export type WorkshopSettingsValues = Record<keyof WorkshopSettings, string>
@@ -44,6 +46,9 @@ const NUMERIC_SETTINGS: (keyof WorkshopSettings)[] = [
   'invoice_stamp_alert_days',
   'invoice_stamp_alert_usage_percent',
 ]
+
+/** Booleanos: en el formulario van como "true"/"false" y a la API como `true`/`false`. */
+const BOOLEAN_SETTINGS: (keyof WorkshopSettings)[] = ['cash_session_required']
 
 export function workshopSettingsValues(settings: WorkshopSettings): WorkshopSettingsValues {
   const entries = Object.entries(settings).map(([key, value]) => [key, value === null ? '' : String(value)])
@@ -64,9 +69,11 @@ export function changedWorkshopSettings(initial: WorkshopSettingsValues, values:
       const value = values[key].trim()
       if (value === '') return [key, null]
 
+      if (BOOLEAN_SETTINGS.includes(key)) return [key, value === 'true']
+
       return [key, NUMERIC_SETTINGS.includes(key) ? Number(value) : value]
     }),
-  ) as Partial<Record<keyof WorkshopSettings, string | number | null>>
+  ) as Partial<Record<keyof WorkshopSettings, string | number | boolean | null>>
 }
 
 /** Formatos que dibuja bien el generador de PDF del backend (dompdf). */

@@ -70,8 +70,8 @@ tiene efecto, y la pantalla lo advierte.
 12. **Protección al pedir:** si al pedir la anulación no hay otro usuario sin baja que pueda aprobar (por ejemplo, se dio de
     baja un administrador), responde `409 OPERATION_APPROVAL_NO_APPROVER`. El mensaje explica que se cambie la política. La
     anulación nunca se ejecuta sin aprobación.
-13. **Operaciones no disponibles:** configurar una de las 3 operaciones de la Fase 2 responde
-    `422 OPERATION_NOT_AVAILABLE`.
+13. **Operaciones no disponibles:** configurar una de las operaciones que todavía no existen responde
+    `422 OPERATION_NOT_AVAILABLE`. Eran 3 de la Fase 2; desde COB-04 (historial 2.171) quedan 2, las de la Fase 2B.
 14. **Cambiar la política no toca lo pendiente:** si se pasa a `none`, las solicitudes pendientes siguen esperando su
     decisión (P-4).
 15. **Auditoría:** las políticas y las solicitudes se registran en `audit-logs`, como el resto de las entidades.
@@ -148,7 +148,7 @@ Los Resources del detalle de esos 4 documentos suman `pending_approval`, con la 
 | `OPERATION_APPROVAL_SELF` | 403 | Aprobar o rechazar la propia solicitud |
 | `OPERATION_APPROVAL_NOT_PENDING` | 409 | Decidir o retirar una solicitud ya resuelta |
 | `OPERATION_POLICY_NO_APPROVER` | 422 | Activar `second_user` sin dos usuarios que puedan aprobar |
-| `OPERATION_NOT_AVAILABLE` | 422 | Configurar una operación de la Fase 2 |
+| `OPERATION_NOT_AVAILABLE` | 422 | Configurar una operación que todavía no existe (las 2 de la Fase 2B desde COB-04) |
 
 Se documentan en una regla de negocio nueva, la 6.N siguiente de [`reglas-de-negocio.md`](reglas-de-negocio.md).
 

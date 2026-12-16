@@ -23,7 +23,7 @@ function inSentence(label: string | undefined): string {
 }
 
 /** Operaciones disponibles hoy (las de la Fase 2 todavía no generan solicitudes). */
-const FILTERABLE_OPERATIONS = ['invoice_cancel', 'payment_cancel', 'credit_note_cancel', 'withholding_cancel'] as const
+const FILTERABLE_OPERATIONS = ['invoice_cancel', 'payment_cancel', 'credit_note_cancel', 'withholding_cancel', 'cash_session_difference'] as const
 
 /**
  * Bandeja de solicitudes de anulación pendientes de aprobación (SEG-04). Aprobar ejecuta la anulación con el motivo
@@ -44,10 +44,15 @@ export function OperationApprovalsPage() {
     placeholderData: keepPreviousData,
   })
 
-  const done = { invalidate: [['operation-approvals'], ['invoices'], ['payments'], ['work-orders']], onSuccess: () => setDeciding(null) }
+  const done = {
+    invalidate: [['operation-approvals'], ['invoices'], ['payments'], ['work-orders'], ['cash-sessions'], ['cash-registers']],
+    onSuccess: () => setDeciding(null),
+  }
+  // El cierre de caja con diferencia (COB-04) no es una anulación: sus textos cambian.
+  const closing = deciding?.approval.operation.value === 'cash_session_difference'
   const approve = useApiMutation((id: number) => operationApprovalsApi.approve(id), {
     ...done,
-    successMessage: 'Solicitud aprobada: la anulación se ejecutó.',
+    successMessage: 'Solicitud aprobada: la operación se ejecutó.',
   })
   const reject = useApiMutation(({ id, notes }: { id: number; notes: string }) => operationApprovalsApi.reject(id, notes), {
     ...done,
@@ -189,14 +194,14 @@ export function OperationApprovalsPage() {
 
       <ConfirmDialog
         open={deciding?.action === 'approve'}
-        title="Aprobar la anulación"
+        title={closing ? 'Aprobar el cierre con diferencia' : 'Aprobar la anulación'}
         message={
           <>
-            ¿Anular {inSentence(deciding?.approval.document.label)}? Lo pidió {deciding?.approval.requested_by?.name ?? 'otro usuario'} con el
+            ¿{closing ? 'Cerrar' : 'Anular'} {inSentence(deciding?.approval.document.label)}? Lo pidió {deciding?.approval.requested_by?.name ?? 'otro usuario'} con el
             motivo «{deciding && cancellationReasonText(deciding.approval.reason, deciding.approval.reason_code)}».
           </>
         }
-        confirmLabel="Aprobar y anular"
+        confirmLabel={closing ? 'Aprobar y cerrar' : 'Aprobar y anular'}
         variant="danger"
         isLoading={approve.isPending}
         error={approve.error}
@@ -205,10 +210,12 @@ export function OperationApprovalsPage() {
       />
       <ConfirmDialog
         open={deciding?.action === 'reject'}
-        title="Rechazar la anulación"
+        title={closing ? 'Rechazar el cierre con diferencia' : 'Rechazar la anulación'}
         message={
           <>
-            ¿Rechazar la solicitud para anular {inSentence(deciding?.approval.document.label)}? El documento sigue vigente.
+            {closing
+              ? `¿Rechazar el cierre de ${inSentence(deciding?.approval.document.label)}? La caja vuelve a quedar abierta y se cuenta de nuevo.`
+              : `¿Rechazar la solicitud para anular ${inSentence(deciding?.approval.document.label)}? El documento sigue vigente.`}
           </>
         }
         confirmLabel="Rechazar"

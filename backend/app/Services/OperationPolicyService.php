@@ -126,14 +126,16 @@ class OperationPolicyService
 
     /**
      * Se llama con el documento ya bloqueado y sus reglas ya comprobadas, justo antes de ejecutar la operación.
-     * Devuelve la solicitud creada si la operación queda pendiente, o `null` si se ejecuta ahora.
+     * Devuelve la solicitud creada si la operación queda pendiente, o `null` si se ejecuta ahora. `$cashSessionId` es
+     * la sesión de caja elegida para la contrapartida de la anulación de un cobro (COB-03, regla 14), o `null`.
      */
     public function requestIfRequired(
         SensitiveOperation $operation,
         Model $document,
         string $reason,
         ?CancellationReasonCode $reasonCode,
-        User $user
+        User $user,
+        ?int $cashSessionId = null
     ): ?OperationApproval {
         // Con una solicitud pendiente, el documento espera su decisión, cualquiera sea la política de hoy (P-4).
         if ($this->pendingFor($operation, $document)) {
@@ -171,6 +173,7 @@ class OperationPolicyService
             'reason_code' => $reasonCode,
             'amount' => $operation->amountOf($document),
             'document_date' => $operation->dateOf($document),
+            'cash_session_id' => $cashSessionId,
         ]);
 
         $this->notifications->operationApprovalRequested($approval, $user, $approvers);

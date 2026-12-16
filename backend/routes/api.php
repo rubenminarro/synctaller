@@ -7,7 +7,9 @@ use App\Http\Controllers\Api\BrandController;
 use App\Http\Controllers\Api\BudgetClientAcceptanceController;
 use App\Http\Controllers\Api\BudgetController;
 use App\Http\Controllers\Api\BudgetItemController;
+use App\Http\Controllers\Api\CashMovementController;
 use App\Http\Controllers\Api\CashRegisterController;
+use App\Http\Controllers\Api\CashSessionController;
 use App\Http\Controllers\Api\CheckListController;
 use App\Http\Controllers\Api\ClaimController;
 use App\Http\Controllers\Api\ClaimDocumentController;
@@ -288,6 +290,24 @@ Route::middleware('auth:sanctum')->scopeBindings()->group(function () {
     Route::patch('cash-registers/{cashRegister}', [CashRegisterController::class, 'update'])->name('cash-registers.update');
 
     Route::delete('cash-registers/{cashRegister}', [CashRegisterController::class, 'destroy'])->name('cash-registers.destroy');
+
+    // COB-02 a COB-04: sesiones de caja, movimientos manuales y cierre con arqueo.
+    Route::get('cash-sessions', [CashSessionController::class, 'index'])->name('cash-sessions.index');
+
+    // Antes de cash-sessions/{cashSession}: si no, la ruta con parámetro captura "current".
+    Route::get('cash-sessions/current', [CashSessionController::class, 'current'])->name('cash-sessions.current');
+
+    Route::post('cash-sessions', [CashSessionController::class, 'store'])->name('cash-sessions.store');
+
+    Route::get('cash-sessions/{cashSession}', [CashSessionController::class, 'show'])->name('cash-sessions.show');
+
+    Route::post('cash-sessions/{cashSession}/close', [CashSessionController::class, 'close'])->name('cash-sessions.close');
+
+    Route::get('cash-sessions/{cashSession}/movements', [CashMovementController::class, 'index'])->name('cash-sessions.movements.index');
+
+    Route::post('cash-sessions/{cashSession}/movements', [CashMovementController::class, 'store'])->name('cash-sessions.movements.store');
+
+    Route::post('cash-movements/{cashMovement}/cancel', [CashMovementController::class, 'cancel'])->name('cash-movements.cancel');
 
     // Antes de payments/{payment}: si no, la ruta con parámetro captura "summary".
     Route::get('payments/summary', [PaymentController::class, 'summary'])->name('payments.summary');

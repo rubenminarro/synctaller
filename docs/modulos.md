@@ -38,7 +38,7 @@ la pantalla del módulo y que su suite pasa, no cada flujo.
 | Cierre económico | FASE 14 | COMPLETADO | 6.9 | [Facturación y cobros](#facturación-y-cobros) |
 | Facturación | FASE 15 | COMPLETADO | 6.10 | [Facturación y cobros](#facturación-y-cobros) |
 | Pagos | FASE 16 | COMPLETADO | 6.11 | [Facturación y cobros](#facturación-y-cobros) |
-| Caja | FCS Fase 2A (COB-01 a COB-04) | EN DESARROLLO | 6.41 | [Facturación y cobros](#facturación-y-cobros) |
+| Caja | FCS Fase 2A (COB-01 a COB-04) | COMPLETADO | 6.41 | [Facturación y cobros](#facturación-y-cobros) |
 | Entrega del vehículo | FASE 17 | COMPLETADO | 6.12 | [Postventa y reportes](#postventa-reportes-y-avisos) |
 | Historial del vehículo | FASE 18 | COMPLETADO | 6.13 | [Postventa y reportes](#postventa-reportes-y-avisos) |
 | Mantenimiento preventivo | FASE 19 | COMPLETADO | 6.13 | [Postventa y reportes](#postventa-reportes-y-avisos) |
@@ -260,11 +260,11 @@ Todos **COMPLETADOS** según el [criterio](#criterio), salvo la caja (**EN DESAR
 | Campo | Detalle |
 |---|---|
 | Objetivo | Caja por puesto: sesiones, operaciones en efectivo y otros medios, y cierre con arqueo ([diseño](diseno-cob-caja.md)) |
-| Implementado | COB-01 (2026-12-16, historial 2.170): cajas con nombre, estado y usuarios autorizados; pantalla `/cash-registers` |
-| Pendiente | COB-02 a COB-04 juntas: sesiones, vínculo de cobros, pagos a proveedores y movimientos, y cierre con arqueo |
+| Implementado | COB-01 (2026-12-16, historial 2.170): cajas con nombre, estado y usuarios autorizados; pantalla `/cash-registers`. COB-02 a COB-04 (2026-12-16, historial 2.171): sesiones con fondo inicial, cobros y pagos a proveedores vinculados a la sesión (selector de caja), movimientos manuales, ajuste para exigir caja en efectivo y cierre con arqueo (esperado, contado, diferencia justificada y aprobación por SEG-04); pantalla `/cash-sessions` |
+| Pendiente | COB-05 (estado de cuenta) y COB-06 (cobranza), con diseño propio |
 | Reglas | `reglas-de-negocio.md` 6.41 |
 | Depende de | Pagos, pagos a proveedores, autorización adicional (SEG-04) |
-| Tests | `CashRegister` 6 |
+| Tests | `CashRegister` 6, `CashSession` 8, `CashOperations` 4; escenarios `apertura` y `cierre` de `billing_concurrency.php` |
 
 ## Postventa, reportes y avisos
 

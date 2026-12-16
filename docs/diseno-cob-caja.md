@@ -5,10 +5,10 @@ Diseño funcional y de datos de las tareas COB-01 a COB-04 de la Fase 2A de la l
 el 2026-12-11) y de las decisiones D-07a a D-07d y D-16, tomadas por el usuario el 2026-12-16 (historial 2.169). El
 estado de cuenta (COB-05) y las gestiones de cobranza (COB-06) tendrán su propio diseño.
 
-**Estado:** APROBADO por el usuario el 2026-12-16, con las cinco preguntas de la sección 9 respondidas según la propuesta.
-COB-01 implementada el 2026-12-16 (historial 2.170). Lo que depende de las sesiones llega con COB-02: las reglas 3 y 5
-(desactivar y dar de baja) y la sesión abierta en `GET cash-registers`.
-COB-02 a COB-04: pendientes, en una sola entrega (P-1).
+**Estado:** IMPLEMENTADO. Aprobado por el usuario el 2026-12-16, con las cinco preguntas de la sección 9 respondidas según
+la propuesta. COB-01 implementada el 2026-12-16 (historial 2.170) y COB-02 a COB-04 juntas el mismo día (historial
+2.171), con tres decisiones más (P-6 a P-8) y el orden de bloqueo corregido (regla 20). Las reglas vigentes están en
+[reglas de negocio](reglas-de-negocio.md), 6.41.
 
 ## 1. Punto de partida
 
@@ -100,7 +100,9 @@ COB-02 a COB-04: pendientes, en una sola entrega (P-1).
     (en valor absoluto) alcanza su monto mínimo, la sesión pasa a `closing` y se crea la solicitud. Al aprobarla, queda
     `closed`. Al rechazarla o retirarla, vuelve a `open` y se borra el conteo: hay que contar de nuevo (P-2). Sin esa
     política, cierra directo.
-20. **Concurrencia:** orden de bloqueo caja → sesión → factura o compra → pago → serie de recibos. Abrir bloquea la caja.
+20. **Concurrencia:** orden de bloqueo factura o compra (con la primera consulta de la transacción) → pago → sesión → serie
+    de recibos. Abrir bloquea la caja. (El orden propuesto ponía la sesión antes del documento; en MySQL eso fija la
+    instantánea de REPEATABLE READ antes de esperar el bloqueo de la factura y permitió sobrepagarla: historial 2.171.)
     Cobrar, pagar o registrar un movimiento bloquean la sesión y comprueban que siga `open`. Cerrar bloquea la sesión y
     calcula el esperado con ella bloqueada, así que un cobro simultáneo entra antes del cierre o se rechaza con
     `409 CASH_SESSION_NOT_OPEN`.

@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\CancelPaymentRequest;
+use App\Http\Requests\CancelCashPaymentRequest;
 use App\Http\Requests\IndexPaymentRequest;
 use App\Http\Requests\PaymentSummaryRequest;
 use App\Http\Requests\StorePaymentRequest;
@@ -45,8 +45,11 @@ class PaymentController extends Controller implements HasMiddleware
         $search = trim($request->input('search', ''));
 
         $payments = Payment::query()
-            ->with('invoice')
+            ->with(['invoice', 'cashSession.register', 'cancelCashSession.register'])
             ->when($request->filled('invoice_id'), fn ($q) => $q->where('invoice_id', $request->invoice_id))
+            ->when($request->filled('cash_session_id'), fn ($q) => $q->where(fn ($q) => $q
+                ->where('cash_session_id', $request->cash_session_id)
+                ->orWhere('cancel_cash_session_id', $request->cash_session_id)))
             ->when($request->filled('client_id'), fn ($q) => $q->whereHas('invoice', fn ($i) => $i->where('client_id', $request->client_id)))
             ->when($request->filled('method'), fn ($q) => $q->where('method', $request->method))
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->status))
@@ -106,9 +109,15 @@ class PaymentController extends Controller implements HasMiddleware
         );
     }
 
-    public function cancel(CancelPaymentRequest $request, Payment $payment)
+    public function cancel(CancelCashPaymentRequest $request, Payment $payment)
     {
-        $payment = $this->paymentService->cancel($payment, $request->validated('reason'), $request->user(), $request->reasonCode());
+        $payment = $this->paymentService->cancel(
+            $payment,
+            $request->validated('reason'),
+            $request->user(),
+            $request->reasonCode(),
+            cashSessionId: $request->cashSessionId()
+        );
 
         if ($payment instanceof OperationApproval) {
             return $this->pendingApprovalResponse($payment);

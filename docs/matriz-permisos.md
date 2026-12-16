@@ -158,8 +158,9 @@ FAC-02 (control de timbrados) no agrega permisos: los datos de uso van en `invoi
 
 Operar una caja exige además figurar entre sus usuarios autorizados (COB-01): el permiso solo no alcanza.
 
-COB-01 (historial 2.170) crea los cinco `cash-registers.*` (migración `000090`); los demás permisos de la tabla llegan con
-su tarea.
+COB-01 (historial 2.170) crea los cinco `cash-registers.*` (migración `000090`). COB-02 a COB-04 (historial 2.171) crean
+`cash-sessions.index`, `.show`, `.open`, `.close`, `cash-movements.store` y `.cancel`, y `cash-sessions.approve-difference`
+de SEG-04 (migración `000094`). `clients.statement` y `collection-actions.*` llegan con COB-05 y COB-06.
 
 ### Fase 2B: saldos del cliente (sujeta a C-1 y C-2)
 

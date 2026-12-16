@@ -21,13 +21,17 @@ use Illuminate\Support\Facades\DB;
 /**
  * Pagos contra facturas emitidas (FASE 16). Una factura admite varios pagos
  * (contado o crédito) hasta cubrir su total; los de crédito llevan recibo.
- * Orden de bloqueo: factura → pago → serie de recibos.
+ * Cada pago queda en la sesión de caja que lo registró y, si se anula, en la de la anulación (COB-03, reglas 6.41).
+ * Orden de bloqueo: factura → pago → sesión de caja → serie de recibos. La factura se bloquea con la primera consulta
+ * de la transacción: en MySQL (REPEATABLE READ) una lectura común anterior fijaría la foto antes de esperar el bloqueo
+ * y el saldo no vería los pagos confirmados entretanto (historial 2.171).
  */
 class PaymentService
 {
     public function __construct(
         protected DocumentSequenceService $documentSequences,
-        protected OperationPolicyService $policies
+        protected OperationPolicyService $policies,
+        protected CashSessionService $cashSessions
     ) {}
 
     public function register(Invoice $invoice, array $data, User $user): Payment
@@ -76,6 +80,13 @@ class PaymentService
 
             $method = PaymentMethod::from($data['method']);
 
+            // COB-03: la sesión de caja, ya bloqueada, o null si queda fuera de caja (reglas 10 y 11).
+            $session = $this->cashSessions->resolveFor(
+                $user,
+                isset($data['cash_session_id']) ? (int) $data['cash_session_id'] : null,
+                $method === PaymentMethod::CASH
+            );
+
             $attributes = [
                 ...$this->cashChange($method, $amount, $data['amount_received'] ?? null),
                 'payment_date' => $paymentDate->toDateString(),
@@ -86,6 +97,7 @@ class PaymentService
                 'notes' => $data['notes'] ?? null,
                 'status' => PaymentStatus::REGISTERED,
                 'created_by' => $user->id,
+                'cash_session_id' => $session?->id,
             ];
 
             // Recibo correlativo (REC-000001) solo para facturas a crédito, con la serie RECEIPT (INT-03): la serie se
@@ -103,30 +115,33 @@ class PaymentService
 
     /**
      * Anula el pago o, si la política lo pide (SEG-04), deja la solicitud pendiente y la devuelve. `$approved` es la
-     * solicitud ya aprobada que se ejecuta (`OperationApprovalService`).
+     * solicitud ya aprobada que se ejecuta (`OperationApprovalService`), con la sesión de caja elegida al pedirla.
+     * `$cashSessionId` elige la caja de la contrapartida cuando la sesión del pago ya cerró (regla 14).
      */
     public function cancel(
         Payment $payment,
         string $reason,
         User $user,
         ?CancellationReasonCode $reasonCode = null,
-        ?OperationApproval $approved = null
+        ?OperationApproval $approved = null,
+        ?int $cashSessionId = null
     ): Payment|OperationApproval {
-        return DB::transaction(function () use ($payment, $reason, $user, $reasonCode, $approved) {
+        return DB::transaction(function () use ($payment, $reason, $user, $reasonCode, $approved, $cashSessionId) {
 
             Invoice::whereKey($payment->invoice_id)->lockForUpdate()->firstOrFail();
             $payment = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
 
             if ($payment->status !== PaymentStatus::REGISTERED) {
-                throw new PaymentException(
-                    'El pago ya está anulado.',
-                    422,
-                    'PAYMENT_NOT_CANCELLABLE'
-                );
+                throw $this->notCancellable();
             }
 
+            // COB-03, regla 14: la sesión de la anulación, ya bloqueada; la del registro no cambia nunca.
+            $session = $approved !== null
+                ? $this->cashSessions->forApproved($approved)
+                : $this->cashSessions->forCancellation($payment->cash_session_id, $user, $cashSessionId, $payment->method === PaymentMethod::CASH);
+
             if ($approved === null
-                && ($request = $this->policies->requestIfRequired(SensitiveOperation::PAYMENT_CANCEL, $payment, $reason, $reasonCode, $user))) {
+                && ($request = $this->policies->requestIfRequired(SensitiveOperation::PAYMENT_CANCEL, $payment, $reason, $reasonCode, $user, $session?->id))) {
                 return $request;
             }
 
@@ -136,10 +151,16 @@ class PaymentService
                 'cancelled_by' => $user->id,
                 'cancellation_reason' => $reason,
                 'cancellation_reason_code' => $reasonCode,
+                'cancel_cash_session_id' => $session?->id,
             ]);
 
             return $payment->load('invoice');
         });
+    }
+
+    private function notCancellable(): PaymentException
+    {
+        return new PaymentException('El pago ya está anulado.', 422, 'PAYMENT_NOT_CANCELLABLE');
     }
 
     /**

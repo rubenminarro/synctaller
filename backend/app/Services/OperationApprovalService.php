@@ -21,7 +21,8 @@ class OperationApprovalService
         protected PaymentService $payments,
         protected CreditNoteService $creditNotes,
         protected InvoiceWithholdingService $withholdings,
-        protected InternalNotificationService $notifications
+        protected InternalNotificationService $notifications,
+        protected CashSessionService $cashSessions
     ) {}
 
     public function load(OperationApproval $approval): OperationApproval
@@ -64,6 +65,8 @@ class OperationApprovalService
                 'decision_notes' => $notes,
             ]);
 
+            $this->reopenCashSession($approval);
+
             $this->notifications->operationApprovalDecided($approval);
 
             return $this->load($approval);
@@ -91,6 +94,8 @@ class OperationApprovalService
                 'decided_by' => $user->id,
                 'decided_at' => now(),
             ]);
+
+            $this->reopenCashSession($approval);
 
             return $this->load($approval);
         });
@@ -145,12 +150,24 @@ class OperationApprovalService
             SensitiveOperation::PAYMENT_CANCEL => $this->payments->cancel($document, $approval->reason, $requester, $approval->reason_code, $approval),
             SensitiveOperation::CREDIT_NOTE_CANCEL => $this->creditNotes->cancel($document, $approval->reason, $requester, $approval->reason_code, $approval),
             SensitiveOperation::WITHHOLDING_CANCEL => $this->withholdings->cancel($document, $approval->reason, $requester, $approval->reason_code, $approval),
+            SensitiveOperation::CASH_SESSION_DIFFERENCE => $this->cashSessions->completeApprovedClose($document),
             default => throw new OperationApprovalException(
                 'Esta operación todavía no existe en el sistema.',
                 422,
                 'OPERATION_NOT_AVAILABLE'
             ),
         };
+    }
+
+    /**
+     * Rechazado o retirado el cierre con diferencia, la sesión de caja vuelve a abrirse para contar de nuevo (COB-04,
+     * P-2). Las demás operaciones no tocan el documento.
+     */
+    private function reopenCashSession(OperationApproval $approval): void
+    {
+        if ($approval->operation === SensitiveOperation::CASH_SESSION_DIFFERENCE) {
+            $this->cashSessions->reopenAfterDecision($approval->approvable()->firstOrFail());
+        }
     }
 
     private function statusText(OperationApprovalStatus $status): string
