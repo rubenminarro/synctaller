@@ -236,10 +236,10 @@ Todos **COMPLETADOS** según el [criterio](#criterio). Historia en
 |---|---|
 | Objetivo | Emitir facturas con timbrado |
 | Implementado | Timbrados, numeración, IVA con precios incluidos, contado o crédito, anulación solo en el mes de emisión (V19), PDF sin valor fiscal, notas de crédito registradas y datos de contacto del cliente con aviso de los que faltan (V10) |
-| Pendiente | SIFEN y emisión de notas de crédito: fuera de alcance |
+| Pendiente | SIFEN y emisión de notas de crédito: fuera de alcance. El estado de cuenta del cliente (COB-05) se apoya en `FinancialLedgerQuery` (FAC-07, historial 2.167), que ya existe sin pantalla |
 | Reglas | `reglas-de-negocio.md` 6.10 y 6.28 |
 | Depende de | Cierre económico, clientes |
-| Tests | `InvoiceDraft` 7, `InvoiceIssue` 10, `CreditNote` 8, `WorkOrderSaleBreakdown` 1 |
+| Tests | `InvoiceDraft` 7, `InvoiceIssue` 10, `CreditNote` 8, `WorkOrderSaleBreakdown` 1, `FinancialLedgerQuery` 4 |
 | Observaciones | Pasado el mes de emisión, una factura se corrige con una nota de crédito registrada (historial 2.88) |
 
 ### Pagos (FASE 16)

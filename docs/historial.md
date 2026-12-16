@@ -2055,6 +2055,22 @@ Sexta tarea de la Fase 1 de la línea FCS (historial 2.147), autorizada por el u
 | Navegador | Revisión (SQLite). Cajero: registra una nota, adjunta un PDF y ve su historial (3 registros). Administrador: verifica la nota y ve 4 registros, con "Verificada el: — → …". Recepcionista: ve la factura sin la tarjeta. La segunda página no se vio en el navegador (la factura tenía menos de 25 registros): la cubren el test del backend y el de Vitest |
 | Fuera de alcance | La descarga del PDF de la factura no se audita, así que no aparece. Otros documentos (presupuestos, OT, compras) no tienen historial propio |
 
+### 2.167 Movimientos financieros del cliente (FAC-07, 2026-12-16)
+
+Séptima tarea de la Fase 1 de la línea FCS (historial 2.147), autorizada por el usuario con su plan. Es la base del estado
+de cuenta del cliente (COB-05) y de la aseguradora (ASE-01).
+
+| Tema | Decisión |
+|---|---|
+| Decisiones del usuario | Con el plan, las cinco recomendaciones: un documento anulado queda con su movimiento original y suma un contramovimiento en la fecha de la anulación, para que un período ya consultado no cambie (P-1); cada movimiento va con la fecha del documento (emisión de la factura y de la nota, fecha del pago y de la retención), no con la del registro (P-2); solo la capa de consulta y sus tests: el endpoint, la pantalla, el PDF y el CSV son COB-05, con su permiso `clients.statement` (P-3); en `app/Services`, sin subcarpeta, como FAC-04 y FAC-05 (P-4); con fecha de inicio, lo anterior se resume en un saldo anterior (P-5) |
+| Diseño | `FinancialLedgerQuery::forClient(Client, ?desde, ?hasta)`, de solo lectura: lee facturas emitidas o anuladas, pagos, notas de crédito y retenciones; no guarda movimientos ni arma una contabilidad paralela (plan FCS, principio 2). Devuelve `opening_balance`, `movements` (fecha, tipo, documento, factura, descripción en español, debe, haber y saldo acumulado), `total_debit`, `total_credit` y `closing_balance`. Montos con IVA, en guaraníes, como `Invoice::balance()`; los borradores no cuentan. Una aseguradora se consulta por su cliente (`insurers.client_id`) |
+| Orden | Por fecha; en el mismo día, primero las facturas, después notas, retenciones y pagos, y al final las anulaciones; dentro del mismo tipo, por orden de alta |
+| Datos y contrato | Sin migraciones, permisos, rutas ni cambios en los contratos existentes |
+| Tests | `FinancialLedgerQueryTest` (4): el saldo a hoy cuadra con la suma de `balance()` de las facturas emitidas del cliente (contado y crédito, pago y nota anulados, nota vigente, retención, factura anulada), sin borradores ni movimientos de otro cliente y sin escribir en la base; un período con su saldo anterior y las fechas de los documentos (una anulación posterior queda afuera y aparece en el período siguiente); una aseguradora; un cliente sin documentos. Quitar el contramovimiento de los pagos anulados o el filtro por cliente hace fallar los tests |
+| MySQL | En MySQL 8.4.3 local, en bases temporales borradas al terminar: `FinancialLedgerQueryTest` en verde (4, 215 aserciones) |
+| Navegador | Sin revisión: la entrega no tiene pantalla |
+| Fuera de alcance | Saldos a favor y anticipos (2B, sujetos a C-1 y C-2): cuando existan entrarán como movimientos propios |
+
 ---
 
 ## 3. Frontend

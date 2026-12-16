@@ -17,8 +17,8 @@ primera entrega, la Fase 0 (integridad y seguridad), quedó completa el 2026-12-
 [matriz de permisos](matriz-permisos.md), aprobada: D-13), SEG-04 el mismo día ([diseño](diseno-seg-04.md), historial 2.156 y
 2.157) e INT-05 el 2026-12-15 (2.158). Con la Fase 0 completa quedan sin bloqueo FAC-01 a FAC-07 y SIN-01 a SIN-05 (D-06b y N-2,
 que esperaba FAC-01, se resolvieron el 2026-12-15, historial 2.159 y 2.160); FAC-08, nueva, quedó sin bloqueo con FAC-01. La Fase 1
-empezó con FAC-04, FAC-01, FAC-05 y FAC-02 el 2026-12-15 (historial 2.161 a 2.164) y siguió con FAC-03 y FAC-06 el 2026-12-16 (2.165 y 2.166; el
-borrado físico de sus adjuntos espera N-3); según su orden sigue FAC-07. La siguiente entrega espera la autorización del usuario. Lo pendiente sin fase está en "Pendiente sin fase".
+empezó con FAC-04, FAC-01, FAC-05 y FAC-02 el 2026-12-15 (historial 2.161 a 2.164) y siguió con FAC-03, FAC-06 y FAC-07 el 2026-12-16 (2.165 a 2.167; el
+borrado físico de sus adjuntos espera N-3); según su orden sigue FAC-08. La siguiente entrega espera la autorización del usuario. Lo pendiente sin fase está en "Pendiente sin fase".
 
 ## Fases
 
@@ -75,7 +75,7 @@ Plan aprobado el 2026-12-11 (historial 2.147). Tareas, dependencias, criterios d
 | Fase | Contenido | Estado |
 |---|---|---|
 | 0 | Integridad y seguridad: INT-01 a INT-05, SEG-01 a SEG-04 | COMPLETADO el 2026-12-15: INT-01 e INT-03 el 2026-12-11 (historial 2.148 y 2.149), INT-04, INT-02 (mitigación), SEG-01, SEG-02, SEG-03 y SEG-04 el 2026-12-14 (2.150 a 2.154 y 2.157) e INT-05 el 2026-12-15 (2.158); la regla definitiva de INT-02 espera N-1 |
-| 1 | Consolidación de facturación: FAC-01 a FAC-08 | PENDIENTE. FAC-04, FAC-01, FAC-05 y FAC-02 completadas el 2026-12-15 (historial 2.161 a 2.164), FAC-03 y FAC-06 el 2026-12-16 (2.165 y 2.166) |
+| 1 | Consolidación de facturación: FAC-01 a FAC-08 | PENDIENTE. FAC-04, FAC-01, FAC-05 y FAC-02 completadas el 2026-12-15 (historial 2.161 a 2.164), FAC-03, FAC-06 y FAC-07 el 2026-12-16 (2.165 a 2.167) |
 | 2A | Caja, estado de cuenta y cobranza: COB-01 a COB-06 | PENDIENTE |
 | 2B | Saldos del cliente y anticipos: COB-07 a COB-09 | PENDIENTE: espera la validación contable C-1 y C-2 |
 | 3 | Conciliación financiera: CON-01 a CON-05 | PENDIENTE |
@@ -143,6 +143,7 @@ Resultado de cada corrida de los tests: la local de cada entrega y la de la CI s
 
 | Fecha | Backend | Frontend | Notas |
 |---|---|---|---|
+| 2026-12-16 | Tests puntuales en verde: `FinancialLedgerQueryTest` (4 nuevos, 215 aserciones), también sobre MySQL 8.4.3 local en bases temporales borradas al terminar; el contramovimiento de los pagos anulados y el filtro por cliente comprobados quitándolos; Pint sin pendientes | ESLint (sin cambios en el frontend) | FAC-07, movimientos financieros del cliente (historial 2.167). Corrida local en la rama `feature/fac-07-movimientos-financieros`, sin la suite completa. Sin revisión en navegador: la entrega no tiene pantalla |
 | 2026-12-16 | 792 tests en verde, 14511 aserciones (antes de FAC-07); sobre MySQL 9.7.4, la suite `Feature`: 650 en verde, 11668 aserciones, y `billing_concurrency.php` en verde (5 escenarios × 2 rondas, 8 procesos); Pint sin pendientes | Vitest en verde (102), ESLint y build | FAC-06, historial de la factura (historial 2.166). Corrida de la CI sobre `main` (`49fc3cf`), no local |
 | 2026-12-16 | Tests puntuales en verde: `InvoiceHistoryTest` (6 nuevos); `tests/Feature/Access`, `Seeders`, `Audit` y `Roles`, y `RestoreTenantCommandTest` y `SwitchTenantTest` (66); `InvoiceHistoryTest` también sobre MySQL 8.4.3 local, en bases temporales borradas al terminar (6, 242 aserciones), con la vuelta atrás de la migración `000087`; el filtro por factura de los pagos comprobado quitándolo; Pint sin pendientes | Vitest (`features/invoices`: 23, con `InvoiceHistory.test.tsx` nuevo), ESLint y build | FAC-06, historial de la factura (historial 2.166). Corrida local en la rama `feature/fac-06-historial-documento`, sin la suite completa. Revisión en navegador (SQLite) con cajero y administrador (historial con resúmenes y cambios) y recepcionista (sin la tarjeta) |
 | 2026-12-16 | 786 tests en verde, 14269 aserciones (antes de FAC-06); sobre MySQL 9.7.4, la suite `Feature`: 644 en verde, 11426 aserciones, y `billing_concurrency.php` en verde (5 escenarios × 2 rondas, 8 procesos); Pint sin pendientes | Vitest en verde (98), ESLint y build | FAC-03, motivo, verificación y adjuntos de las notas de crédito (historial 2.165). Corrida de la CI sobre `main` (`0425731`), no local |
