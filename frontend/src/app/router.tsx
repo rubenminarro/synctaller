@@ -35,6 +35,7 @@ import { OperationPoliciesPage } from '@/features/operation-approvals/OperationP
 import { PartCategoriesPage } from '@/features/parts/PartCategoriesPage'
 import { PartDetailPage } from '@/features/parts/PartDetailPage'
 import { PartsPage } from '@/features/parts/PartsPage'
+import { CashRegistersPage } from '@/features/cash-registers/CashRegistersPage'
 import { CashSummaryPage } from '@/features/payments/CashSummaryPage'
 import { PaymentsPage } from '@/features/payments/PaymentsPage'
 import { PreferencesPage } from '@/features/preferences/PreferencesPage'
@@ -79,6 +80,8 @@ const moduleRoutes: RouteObject[] = [
   guarded('invoices/:id', 'invoices.show', <InvoiceDetailPage />),
   guarded('payments', 'payments.index', <PaymentsPage />),
   guarded('cash-summary', 'payments.summary', <CashSummaryPage />),
+  // COB-01: cajas o puestos de cobro.
+  guarded('cash-registers', 'cash-registers.index', <CashRegistersPage />),
   // SEG-04: bandeja de aprobaciones y políticas por operación.
   guarded('operation-approvals', 'operation-approvals.index', <OperationApprovalsPage />),
   guarded('operation-policies', 'operation-policies.index', <OperationPoliciesPage />),

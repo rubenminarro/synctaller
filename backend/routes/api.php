@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\BrandController;
 use App\Http\Controllers\Api\BudgetClientAcceptanceController;
 use App\Http\Controllers\Api\BudgetController;
 use App\Http\Controllers\Api\BudgetItemController;
+use App\Http\Controllers\Api\CashRegisterController;
 use App\Http\Controllers\Api\CheckListController;
 use App\Http\Controllers\Api\ClaimController;
 use App\Http\Controllers\Api\ClaimDocumentController;
@@ -276,6 +277,17 @@ Route::middleware('auth:sanctum')->scopeBindings()->group(function () {
     Route::post('invoices/{invoice}/withholdings/{withholding}/cancel', [InvoiceWithholdingController::class, 'cancel'])->name('invoices.withholdings.cancel');
 
     Route::post('invoices/{invoice}/payments', [PaymentController::class, 'store'])->name('invoices.payments.store');
+
+    // COB-01: cajas o puestos de cobro y sus usuarios autorizados.
+    Route::get('cash-registers', [CashRegisterController::class, 'index'])->name('cash-registers.index');
+
+    Route::post('cash-registers', [CashRegisterController::class, 'store'])->name('cash-registers.store');
+
+    Route::get('cash-registers/{cashRegister}', [CashRegisterController::class, 'show'])->name('cash-registers.show');
+
+    Route::patch('cash-registers/{cashRegister}', [CashRegisterController::class, 'update'])->name('cash-registers.update');
+
+    Route::delete('cash-registers/{cashRegister}', [CashRegisterController::class, 'destroy'])->name('cash-registers.destroy');
 
     // Antes de payments/{payment}: si no, la ruta con parámetro captura "summary".
     Route::get('payments/summary', [PaymentController::class, 'summary'])->name('payments.summary');

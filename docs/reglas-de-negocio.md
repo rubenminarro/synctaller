@@ -1324,3 +1324,20 @@ Tarea SEG-04 de la línea FCS (D-15 y diseño aprobados por el usuario el 2026-1
   `InvoiceWithholdingResource` traen `pending_approval` (`id`, `requested_by`, `requested_at`) o `null`.
 * **Avisos de la bandeja interna:** `operation_approval_requested` a los usuarios que pueden aprobar, menos el
   solicitante, y `operation_approval_decided` al solicitante. Van por permiso, no por rol.
+
+## 6.41 Caja por puesto
+
+Tareas COB-01 a COB-04 de la línea FCS, Fase 2A ([`diseno-cob-caja.md`](diseno-cob-caja.md), aprobado por el usuario el
+2026-12-16; decisiones D-07a a D-07d y D-16, historial 2.169). Implementado: COB-01 (historial 2.170). Las sesiones, las
+operaciones y el cierre (COB-02 a COB-04) llegan juntos en la entrega siguiente; hasta entonces, cobrar y pagar no cambian.
+
+* **Cajas** (`cash_registers`, `CashRegisterService`): nombre (obligatorio, hasta 80 caracteres, único), estado
+  (`is_active`, activa por defecto) y usuarios autorizados (`user_ids`, lista de usuarios existentes sin repetir). En la
+  edición, `user_ids` reemplaza la lista entera; sin él, la lista no cambia. Los cambios de autorizados quedan en la
+  auditoría de la caja (`cash_register`, evento `updated`, con los usuarios antes y después).
+* **Operar exige las dos cosas:** el permiso del rol y figurar entre los usuarios autorizados de la caja, también para el
+  administrador (matriz de permisos, "Fase 2A"). Se aplica desde COB-02, cuando existan las sesiones.
+* **Permisos:** `cash-registers.index` y `.show` (administrador y cajero); `cash-registers.store`, `.update` y `.destroy`
+  (solo administrador). Migración `000090` para los talleres existentes.
+* **Baja:** en COB-01 se elimina sin restricciones, porque todavía no hay sesiones. Con COB-02, una caja con sesiones no se
+  elimina (`CASH_REGISTER_IN_USE`, 409) y no se desactiva con una sesión abierta (`CASH_REGISTER_HAS_OPEN_SESSION`, 409).

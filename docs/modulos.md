@@ -38,6 +38,7 @@ la pantalla del módulo y que su suite pasa, no cada flujo.
 | Cierre económico | FASE 14 | COMPLETADO | 6.9 | [Facturación y cobros](#facturación-y-cobros) |
 | Facturación | FASE 15 | COMPLETADO | 6.10 | [Facturación y cobros](#facturación-y-cobros) |
 | Pagos | FASE 16 | COMPLETADO | 6.11 | [Facturación y cobros](#facturación-y-cobros) |
+| Caja | FCS Fase 2A (COB-01 a COB-04) | EN DESARROLLO | 6.41 | [Facturación y cobros](#facturación-y-cobros) |
 | Entrega del vehículo | FASE 17 | COMPLETADO | 6.12 | [Postventa y reportes](#postventa-reportes-y-avisos) |
 | Historial del vehículo | FASE 18 | COMPLETADO | 6.13 | [Postventa y reportes](#postventa-reportes-y-avisos) |
 | Mantenimiento preventivo | FASE 19 | COMPLETADO | 6.13 | [Postventa y reportes](#postventa-reportes-y-avisos) |
@@ -204,7 +205,7 @@ Todos **COMPLETADOS** según el [criterio](#criterio). Historia y diseño origin
 
 ## Facturación y cobros
 
-Todos **COMPLETADOS** según el [criterio](#criterio). Historia en
+Todos **COMPLETADOS** según el [criterio](#criterio), salvo la caja (**EN DESARROLLO**). Historia en
 [historial](historial.md).
 
 ### Servicios y mano de obra (FASE 13)
@@ -253,6 +254,17 @@ Todos **COMPLETADOS** según el [criterio](#criterio). Historia en
 | Depende de | Facturación |
 | Tests | `Payment` 15 |
 | Observaciones | Las retenciones de IVA y renta (M12, 6.33) cuentan como un pago: descuentan el saldo de la factura. Ver [aseguradoras](#aseguradoras-y-siniestros) |
+
+### Caja (FCS Fase 2A, COB-01 a COB-04)
+
+| Campo | Detalle |
+|---|---|
+| Objetivo | Caja por puesto: sesiones, operaciones en efectivo y otros medios, y cierre con arqueo ([diseño](diseno-cob-caja.md)) |
+| Implementado | COB-01 (2026-12-16, historial 2.170): cajas con nombre, estado y usuarios autorizados; pantalla `/cash-registers` |
+| Pendiente | COB-02 a COB-04 juntas: sesiones, vínculo de cobros, pagos a proveedores y movimientos, y cierre con arqueo |
+| Reglas | `reglas-de-negocio.md` 6.41 |
+| Depende de | Pagos, pagos a proveedores, autorización adicional (SEG-04) |
+| Tests | `CashRegister` 6 |
 
 ## Postventa, reportes y avisos
 

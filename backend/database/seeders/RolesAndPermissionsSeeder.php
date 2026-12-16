@@ -297,6 +297,13 @@ class RolesAndPermissionsSeeder extends Seeder
             'payments.cancel',
             'payments.summary',
 
+            /* COB-01: cajas y usuarios autorizados (matriz de permisos, "Fase 2A"). En los talleres existentes, migración 000090 */
+            'cash-registers.index',
+            'cash-registers.show',
+            'cash-registers.store',
+            'cash-registers.update',
+            'cash-registers.destroy',
+
             /* vehicle delivery permissions */
             'vehicle-deliveries.index',
             'vehicle-deliveries.show',
@@ -581,6 +588,7 @@ class RolesAndPermissionsSeeder extends Seeder
                     'invoice-withholdings.store',
                     'invoices.history',
                     'payments.index', 'payments.show', 'payments.store', 'payments.summary',
+                    'cash-registers.index', 'cash-registers.show',
                     'purchases.index', 'purchases.show',
                     'supplier-payments.index', 'supplier-payments.show', 'supplier-payments.store',
                     'supplier-payments.summary', 'accounts-payable.view',
