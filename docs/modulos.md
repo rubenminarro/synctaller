@@ -235,7 +235,7 @@ Todos **COMPLETADOS** según el [criterio](#criterio). Historia en
 | Campo | Detalle |
 |---|---|
 | Objetivo | Emitir facturas con timbrado |
-| Implementado | Timbrados, numeración, IVA con precios incluidos, contado o crédito, anulación solo en el mes de emisión (V19), PDF sin valor fiscal, notas de crédito registradas y datos de contacto del cliente con aviso de los que faltan (V10) |
+| Implementado | Timbrados, numeración, IVA con precios incluidos, contado o crédito, anulación solo en el mes de emisión (V19), PDF sin valor fiscal, notas de crédito registradas, datos de contacto del cliente con aviso de los que faltan (V10) y establecimientos con dirección propia en la factura (FAC-08, historial 2.168) |
 | Pendiente | SIFEN y emisión de notas de crédito: fuera de alcance. El estado de cuenta del cliente (COB-05) se apoya en `FinancialLedgerQuery` (FAC-07, historial 2.167), que ya existe sin pantalla |
 | Reglas | `reglas-de-negocio.md` 6.10 y 6.28 |
 | Depende de | Cierre económico, clientes |

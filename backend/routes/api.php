@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\DiagnosticController;
 use App\Http\Controllers\Api\DiagnosticItemController;
 use App\Http\Controllers\Api\DiagnosticItemPhotoController;
 use App\Http\Controllers\Api\DiagnosticItemTemplateController;
+use App\Http\Controllers\Api\EstablishmentController;
 use App\Http\Controllers\Api\InsurerAuthorizationController;
 use App\Http\Controllers\Api\InsurerContactController;
 use App\Http\Controllers\Api\InsurerController;
@@ -218,6 +219,13 @@ Route::middleware('auth:sanctum')->scopeBindings()->group(function () {
     Route::post('invoice-stamps', [InvoiceStampController::class, 'store'])->name('invoice-stamps.store');
 
     Route::patch('invoice-stamps/{invoiceStamp}', [InvoiceStampController::class, 'update'])->name('invoice-stamps.update');
+
+    // FAC-08: establecimientos con dirección propia, con los permisos de los timbrados.
+    Route::get('establishments', [EstablishmentController::class, 'index'])->name('establishments.index');
+
+    Route::post('establishments', [EstablishmentController::class, 'store'])->name('establishments.store');
+
+    Route::patch('establishments/{establishment}', [EstablishmentController::class, 'update'])->name('establishments.update');
 
     Route::post('work-orders/{workOrder}/invoice', [InvoiceController::class, 'storeFromWorkOrder'])->name('work-orders.invoice.store');
 

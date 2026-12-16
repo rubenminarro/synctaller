@@ -265,10 +265,17 @@ Cada cambio de regla actualiza este documento en la misma rama.
   vigentes (`INVOICE_HAS_CREDIT_NOTES`, 6.28), ni con retenciones vigentes (`INVOICE_HAS_WITHHOLDINGS`, 6.33).
 * **Copia del emisor (FAC-01, historial 2.162; N-2, 2.160):** al emitir, la factura copia los datos del taller vigentes
   (`issuer_snapshot`: nombre, razón social, RUC, actividad, dirección, ciudad, teléfono y correo, más
-  `establishment_address`, vacía hasta FAC-08) y el inicio de vigencia del timbrado (`stamp_valid_from`, junto al número
+  `establishment_address` y `establishment_city`) y el inicio de vigencia del timbrado (`stamp_valid_from`, junto al número
   y al fin de vigencia). Un cambio posterior en la configuración del taller no la altera. Las emitidas antes no se
   completan (D-06): la API las marca con `issuer_snapshot_available: false` (`null` en borrador) y el reporte de 6.14
   las lista.
+* **Establecimientos con dirección propia (FAC-08, historial 2.168; N-2.3, 2.160):** `establishments` (código de 3
+  dígitos único, nombre opcional, dirección obligatoria y ciudad opcional), enlazados al timbrado por el código
+  (`invoice_stamps.establishment`), sin clave foránea. La casa matriz no se registra: usa el domicilio principal. Al
+  emitir, `StampIssuer` busca el establecimiento del timbrado y, si está registrado, la copia guarda su dirección y su
+  ciudad; si no, quedan en `null`. El PDF las muestra debajo del domicilio ("Establecimiento 002: …"). El código no se
+  edita (`422 VALIDATION_ERROR`) y no hay baja; editar dirección o ciudad no cambia lo emitido. Permisos de los
+  timbrados: `invoice-stamps.index` lista, `.store` registra y `.update` edita.
 * **Emisión fiscal (FAC-05, historial 2.163):** la numeración y los datos del timbrado los asigna `FiscalIssuer`
   (hoy `StampIssuer`, ligado en `AppServiceProvider`), después de las validaciones de la factura y con la factura ya
   bloqueada: el orden de bloqueo sigue siendo factura → timbrado. `InvoiceService` no conoce el timbrado. Mismos

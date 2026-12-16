@@ -32,6 +32,7 @@ class InvoiceStampController extends Controller implements HasMiddleware
     public function index()
     {
         $stamps = InvoiceStamp::query()
+            ->with('establishmentRecord')
             ->orderByDesc('is_active')
             ->orderByDesc('valid_until')
             ->get();

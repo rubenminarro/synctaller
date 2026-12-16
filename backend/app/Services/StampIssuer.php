@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\InvoiceException;
+use App\Models\Establishment;
 use App\Models\Invoice;
 use App\Models\InvoiceStamp;
 use App\Support\FiscalAssignment;
@@ -40,6 +41,8 @@ class StampIssuer implements FiscalIssuer
                 'stamp_valid_until' => $stamp->valid_until,
             ],
             numberConflictMessage: "El número {$number} ya fue usado por otra factura. Desactive el timbrado {$stamp->stamp_number} y registre otro con un próximo número mayor.",
+            // FAC-08: la dirección propia del establecimiento, si está registrado; sin registro es la casa matriz.
+            establishment: Establishment::firstWhere('code', $stamp->establishment)?->forIssuerSnapshot(),
         );
     }
 

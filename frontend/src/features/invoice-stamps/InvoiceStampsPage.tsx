@@ -7,6 +7,7 @@ import { IconButton } from '@/components/ui/IconButton'
 import { PageBody, PageHeader } from '@/components/ui/Page'
 import { SwitchField, TextField } from '@/components/ui/FormField'
 import { useAuth } from '@/features/auth/useAuth'
+import { EstablishmentsCard } from '@/features/invoice-stamps/EstablishmentsCard'
 import { expiryText, invoiceStampsApi, type InvoiceStamp } from '@/features/invoice-stamps/api'
 import { formatDate, formatPercent, formatQuantity } from '@/lib/format'
 import { toNumber } from '@/lib/forms'
@@ -25,7 +26,14 @@ export function InvoiceStampsPage() {
       key: 'point',
       header: 'Establecimiento / punto',
       className: 'text-nowrap',
-      render: (stamp) => `${stamp.establishment}-${stamp.expedition_point}`,
+      render: (stamp) => (
+        <>
+          {stamp.establishment}-{stamp.expedition_point}
+          {stamp.establishment_detail && (
+            <div className="small text-secondary">{stamp.establishment_detail.name ?? stamp.establishment_detail.address}</div>
+          )}
+        </>
+      ),
     },
     {
       key: 'validity',
@@ -98,6 +106,7 @@ export function InvoiceStampsPage() {
         }
       />
       <PageBody>
+        <EstablishmentsCard />
         <DataTable
           columns={columns}
           rows={query.data}
