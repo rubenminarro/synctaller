@@ -88,6 +88,7 @@ class OperationApprovalTest extends InvoiceTestCase
             'stamp_number' => '12345678',
             'issue_date' => now()->toDateString(),
             'reason' => 'El cliente reclamó la mano de obra.',
+            'reason_code' => 'return',
             'items' => [['invoice_item_id' => $this->item($invoice, 'Cambio de embrague')['id'], 'amount' => 10000]],
         ])->assertCreated()->json('data');
     }

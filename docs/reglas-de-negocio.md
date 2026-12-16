@@ -796,6 +796,9 @@ talonario u otro sistema sobre la factura que corrige.
   * copia del emisor (FAC-01, historial 2.162; N-2.5): al registrarla guarda RUC y razón social del taller vigentes
     (`issuer_snapshot`). Las registradas antes no se completan: `issuer_snapshot_available: false` y figuran en el
     reporte de 6.14;
+  * tipo de motivo (`reason_code`) **obligatorio** desde FAC-03 (historial 2.165; `VALIDATION_ERROR`, 422): `return`,
+    `discount`, `price_error`, `service_not_rendered`, `insurer_adjustment` u `other`, además del motivo en texto. Las
+    registradas antes quedan en `null`;
   * número (letras, números, guiones, barras y puntos, ≤ 30) único **por timbrado** entre las vigentes, en cualquier
     factura (`CREDIT_NOTE_DUPLICATE_NUMBER`, 409). Una nota anulada libera su número. Una nota sin timbrado (anterior a
     V18) bloquea su número para cualquier timbrado. Dos registros simultáneos los frena el índice único
@@ -804,6 +807,21 @@ talonario u otro sistema sobre la factura que corrige.
   (`POST …/{creditNote}/cancel`, `invoice-credit-notes.cancel`, administrador; repetir → `CREDIT_NOTE_NOT_CANCELLABLE`, 422). No se
   anula la nota de una factura cuyo reparto ya fue sustituido por otra versión (`CREDIT_NOTE_ALLOCATION_SUPERSEDED`,
   409): devolvería facturado neto a la versión vieja y la porción quedaría facturada dos veces (INT-01, historial 2.148).
+* **Adjuntos** (FAC-03, historial 2.165; D-05): el PDF, el XML o la foto del documento emitido, en
+  `credit_note_documents`. `POST …/{creditNote}/documents` (multipart `file` y `notes` opcional,
+  `credit-note-documents.store`, administrador y cajero), `GET …/documents/{document}/download`
+  (`credit-note-documents.download`, igual) y `DELETE …/documents/{document}` con `reason` obligatorio
+  (`credit-note-documents.destroy`, administrador). Se validan como los documentos de siniestros (6.24): extensión y
+  contenido real que coincidan (`pdf`, `xml` con su declaración `<?xml …?>`, `jpg`, `jpeg`, `png`, `webp`), hasta 10 MB,
+  imágenes re-codificadas (6.36) y PDF y XML por el antivirus (6.37). Se guardan con `SecureFileStorage` (disco privado
+  del taller, nombre UUID, `sha256`) y cada descarga deja un registro `downloaded` en la auditoría; sin archivo,
+  `CREDIT_NOTE_DOCUMENT_FILE_MISSING` (404). La baja es lógica: deja de listarse y de descargarse, y el archivo se
+  conserva hasta que se responda N-3. Un adjunto de otra nota o dado de baja responde 404. Solo en una nota vigente y sin
+  verificar (`CREDIT_NOTE_DOCUMENTS_LOCKED`, 422).
+* **Verificación** (FAC-03): `POST …/{creditNote}/verify` (`invoice-credit-notes.verify`, administrador) registra que la
+  nota se comparó con el documento emitido (`verified_by`, `verified_at`). Solo una nota vigente y sin verificar
+  (`CREDIT_NOTE_NOT_VERIFIABLE`, 422) con al menos un adjunto vigente (`CREDIT_NOTE_DOCUMENT_REQUIRED`, 422). No se
+  quita; la nota verificada se puede anular igual. Las anteriores a FAC-03 quedan sin verificar.
 * **Efectos:** el saldo de la factura descuenta lo acreditado (pagos, entrega al contado, recordatorios, cuentas por
   cobrar e historial lo toman solos; donde se precarga `paid_total` se precarga `credited_total`). Estado de cobro
   `credited` ("Acreditada") si la factura queda saldada solo con notas, sin pagos; con pagos sigue `paid`. Con notas
@@ -811,7 +829,9 @@ talonario u otro sistema sobre la factura que corrige.
   detalle de la factura agrega `payment_summary.credited_total` y `credit_notes[]`; el PDF, la lista de notas y el
   saldo; el reporte de ventas, el bloque `credit_notes` (por fecha de la nota) y `net_total` (`total` sigue siendo lo
   emitido). No hay aviso al cliente por una nota de crédito.
-* **Consulta:** `GET invoices/{invoice}/credit-notes` y `GET …/{creditNote}` (scoped) con `invoices.show`.
+* **Consulta:** `GET invoices/{invoice}/credit-notes` y `GET …/{creditNote}` (scoped) con `invoices.show`. Cada nota trae
+  `reason_code` (`{ value, label }` o `null`), `verified_at`, `verified_by` y sus adjuntos vigentes en `documents[]`
+  (metadatos, sin ruta ni URL).
 * **M9:** el facturado neto de una porción del reparto es la base de sus líneas de factura menos la acreditada.
 
 ## 6.29 Facturas por responsable

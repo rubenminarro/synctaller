@@ -40,6 +40,7 @@ class CreditNoteSeeder extends Seeder
                     'stamp_number' => '12345678',
                     'issue_date' => now()->toDateString(),
                     'reason' => 'El cliente reclamó el trabajo: se le acredita la factura completa.',
+                    'reason_code' => 'service_not_rendered',
                     'items' => $invoice->items->map(fn (InvoiceItem $item) => ['invoice_item_id' => $item->id, 'amount' => (int) $item->total])->all(),
                 ], $cashier));
 
@@ -56,6 +57,7 @@ class CreditNoteSeeder extends Seeder
                     'stamp_number' => '12345678',
                     'issue_date' => now()->toDateString(),
                     'reason' => 'Descuento acordado por la demora en la entrega.',
+                    'reason_code' => 'discount',
                     'items' => [['invoice_item_id' => $item->id, 'amount' => $amount]],
                 ], $cashier);
 
@@ -64,6 +66,7 @@ class CreditNoteSeeder extends Seeder
                     'stamp_number' => '12345678',
                     'issue_date' => now()->toDateString(),
                     'reason' => 'Descuento acordado por la demora en la entrega.',
+                    'reason_code' => 'discount',
                     'items' => [['invoice_item_id' => $item->id, 'amount' => 1000]],
                 ], $cashier);
 

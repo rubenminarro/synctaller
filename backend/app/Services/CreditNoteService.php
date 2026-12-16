@@ -34,12 +34,15 @@ use Illuminate\Support\Facades\DB;
  */
 class CreditNoteService
 {
+    /** Lo que muestra el Resource de la nota. */
+    public const RELATIONS = ['items', 'registrar', 'verifier', 'canceller', 'documents.uploader'];
+
     public function __construct(
         protected OperationPolicyService $policies
     ) {}
 
     /**
-     * @param  array{number: string, stamp_number: string, issue_date: string, reason: string, items: array<int, array{invoice_item_id: int, amount: int|string}>}  $data
+     * @param  array{number: string, stamp_number: string, issue_date: string, reason: string, reason_code: string, items: array<int, array{invoice_item_id: int, amount: int|string}>}  $data
      */
     public function register(Invoice $invoice, array $data, User $user): InvoiceCreditNote
     {
@@ -86,6 +89,7 @@ class CreditNoteService
                     'stamp_number' => $data['stamp_number'],
                     'issue_date' => $data['issue_date'],
                     'reason' => $data['reason'],
+                    'reason_code' => $data['reason_code'],
                     // FAC-01: RUC y razón social del taller al registrarla (N-2.5).
                     'issuer_snapshot' => IssuerSnapshot::forCreditNote(),
                     'status' => CreditNoteStatus::REGISTERED,
@@ -157,6 +161,38 @@ class CreditNoteService
     }
 
     /**
+     * Verificación (FAC-03): alguien comparó la nota registrada con el documento emitido. Solo una nota vigente y sin
+     * verificar, con al menos un adjunto vigente. Bloquea la nota, como los adjuntos: una baja simultánea no deja
+     * una nota verificada sin adjuntos.
+     */
+    public function verify(InvoiceCreditNote $creditNote, User $user): InvoiceCreditNote
+    {
+        return DB::transaction(function () use ($creditNote, $user) {
+            $creditNote = InvoiceCreditNote::whereKey($creditNote->id)->lockForUpdate()->firstOrFail();
+
+            if ($creditNote->status !== CreditNoteStatus::REGISTERED || $creditNote->verified_at !== null) {
+                throw new InvoiceException(
+                    $creditNote->verified_at !== null ? 'La nota de crédito ya está verificada.' : 'Una nota de crédito anulada no se verifica.',
+                    422,
+                    'CREDIT_NOTE_NOT_VERIFIABLE'
+                );
+            }
+
+            if (! $creditNote->documents()->exists()) {
+                throw new InvoiceException(
+                    'Adjunte el documento de la nota de crédito antes de verificarla.',
+                    422,
+                    'CREDIT_NOTE_DOCUMENT_REQUIRED'
+                );
+            }
+
+            $creditNote->update(['verified_by' => $user->id, 'verified_at' => now()]);
+
+            return $this->load($creditNote);
+        });
+    }
+
+    /**
      * @param  array{number: string, stamp_number: string}  $data
      */
     private function duplicateNumber(array $data): InvoiceException
@@ -170,7 +206,7 @@ class CreditNoteService
 
     public function load(InvoiceCreditNote $creditNote): InvoiceCreditNote
     {
-        return $creditNote->load(['items', 'registrar', 'canceller']);
+        return $creditNote->load(self::RELATIONS);
     }
 
     /**

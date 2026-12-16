@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\CancellationReasonCode;
+use App\Enums\CreditNoteReasonCode;
 use App\Enums\CreditNoteStatus;
 use App\Exceptions\InvoiceException;
 use App\Traits\Auditable;
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * Nota de crédito emitida fuera del sistema y registrada sobre una factura
  * emitida (P10). No se edita ni se elimina: un registro mal cargado se anula.
+ * La verificación (FAC-03) se fija una sola vez.
  */
 class InvoiceCreditNote extends Model
 {
@@ -22,12 +24,15 @@ class InvoiceCreditNote extends Model
 
     private const CANCELLATION_FIELDS = ['status', 'cancelled_at', 'cancelled_by', 'cancellation_reason', 'cancellation_reason_code', 'updated_at'];
 
+    private const VERIFICATION_FIELDS = ['verified_by', 'verified_at', 'updated_at'];
+
     protected $fillable = [
         'invoice_id',
         'number',
         'stamp_number',
         'issue_date',
         'reason',
+        'reason_code',
         'issuer_snapshot',
         'status',
         'total',
@@ -37,6 +42,8 @@ class InvoiceCreditNote extends Model
         'iva_5',
         'iva_10',
         'registered_by',
+        'verified_by',
+        'verified_at',
         'cancelled_at',
         'cancelled_by',
         'cancellation_reason',
@@ -48,6 +55,8 @@ class InvoiceCreditNote extends Model
         return [
             'status' => CreditNoteStatus::class,
             'issue_date' => 'date',
+            'reason_code' => CreditNoteReasonCode::class,
+            'verified_at' => 'datetime',
             'issuer_snapshot' => 'array',
             'total' => 'decimal:2',
             'total_exempt' => 'decimal:2',
@@ -64,7 +73,11 @@ class InvoiceCreditNote extends Model
     {
         static::updating(function (self $creditNote) {
             $original = CreditNoteStatus::from($creditNote->getRawOriginal('status'));
-            $changed = array_diff(array_keys($creditNote->getDirty()), self::CANCELLATION_FIELDS);
+            // La verificación se fija una vez: una nota verificada no vuelve a cambiar esos campos.
+            $allowed = $creditNote->getRawOriginal('verified_at') === null
+                ? [...self::CANCELLATION_FIELDS, ...self::VERIFICATION_FIELDS]
+                : self::CANCELLATION_FIELDS;
+            $changed = array_diff(array_keys($creditNote->getDirty()), $allowed);
 
             if ($original === CreditNoteStatus::CANCELLED || $changed !== []) {
                 self::immutable();
@@ -101,6 +114,19 @@ class InvoiceCreditNote extends Model
     public function registrar(): BelongsTo
     {
         return $this->belongsTo(User::class, 'registered_by')->withTrashed();
+    }
+
+    public function verifier(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'verified_by')->withTrashed();
+    }
+
+    /**
+     * Adjuntos vigentes (FAC-03); los dados de baja quedan fuera por la baja lógica.
+     */
+    public function documents(): HasMany
+    {
+        return $this->hasMany(CreditNoteDocument::class)->orderBy('id');
     }
 
     public function canceller(): BelongsTo

@@ -179,6 +179,7 @@ class AllocationInvoiceTest extends ClaimTestCase
             'stamp_number' => '12345678',
             'issue_date' => now()->toDateString(),
             'reason' => 'La aseguradora pidió refacturar.',
+            'reason_code' => 'insurer_adjustment',
             'items' => collect($issued['items'])->map(fn ($item) => ['invoice_item_id' => $item['id'], 'amount' => (int) $item['total']])->all(),
         ])->assertCreated();
         $this->postJson($this->url($workOrder, $second['id'], 'confirm'))->assertOk();
@@ -199,6 +200,7 @@ class AllocationInvoiceTest extends ClaimTestCase
             'stamp_number' => '12345678',
             'issue_date' => now()->toDateString(),
             'reason' => 'La aseguradora pidió refacturar.',
+            'reason_code' => 'insurer_adjustment',
             'items' => collect($issued['items'])->map(fn ($item) => ['invoice_item_id' => $item['id'], 'amount' => (int) $item['total']])->all(),
         ])->assertCreated()->json('data');
 

@@ -276,6 +276,12 @@ class RolesAndPermissionsSeeder extends Seeder
             'invoice-credit-notes.store',
             'invoice-credit-notes.cancel',
 
+            /* FAC-03: verificación y adjuntos de la nota (matriz de permisos). En los talleres existentes, migración 000086 */
+            'invoice-credit-notes.verify',
+            'credit-note-documents.store',
+            'credit-note-documents.download',
+            'credit-note-documents.destroy',
+
             /* invoice withholding permissions (M12; se consultan con invoices.show) */
             'invoice-withholdings.store',
             'invoice-withholdings.cancel',
@@ -568,6 +574,7 @@ class RolesAndPermissionsSeeder extends Seeder
                     'invoices.index', 'invoices.show', 'invoices.store', 'invoices.update',
                     'invoices.issue', 'invoices.destroy',
                     'invoice-credit-notes.store',
+                    'credit-note-documents.store', 'credit-note-documents.download',
                     'invoice-withholdings.store',
                     'payments.index', 'payments.show', 'payments.store', 'payments.summary',
                     'purchases.index', 'purchases.show',
