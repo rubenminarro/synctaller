@@ -27,6 +27,7 @@ use App\Http\Controllers\Api\InventoryOperationController;
 use App\Http\Controllers\Api\InventoryStockController;
 use App\Http\Controllers\Api\InvoiceController;
 use App\Http\Controllers\Api\InvoiceCreditNoteController;
+use App\Http\Controllers\Api\InvoiceHistoryController;
 use App\Http\Controllers\Api\InvoiceStampController;
 use App\Http\Controllers\Api\InvoiceWithholdingController;
 use App\Http\Controllers\Api\MaintenancePlanController;
@@ -225,6 +226,9 @@ Route::middleware('auth:sanctum')->scopeBindings()->group(function () {
     Route::get('invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
 
     Route::get('invoices/{invoice}/pdf', [InvoiceController::class, 'pdf'])->name('invoices.pdf');
+
+    // FAC-06: historial de la factura y de lo que cuelga de ella, desde la auditoría.
+    Route::get('invoices/{invoice}/history', [InvoiceHistoryController::class, 'index'])->name('invoices.history');
 
     Route::patch('invoices/{invoice}', [InvoiceController::class, 'update'])->name('invoices.update');
 
