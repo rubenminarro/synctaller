@@ -60,6 +60,7 @@ class IssuerSnapshotTest extends InvoiceTestCase
             'stamp_number' => '12345678',
             'issue_date' => now()->toDateString(),
             'reason' => 'Descuento posterior.',
+            'reason_code' => 'discount',
             'items' => [['invoice_item_id' => $this->item($invoice, 'Tornillos')['id'], 'amount' => 1000]],
         ])->assertCreated()->json('data');
     }

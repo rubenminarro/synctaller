@@ -173,6 +173,8 @@ export interface CreditNote {
   stamp_number: string | null
   issue_date: string
   reason: string
+  /** FAC-03: tipo de motivo; `null` en las registradas antes. */
+  reason_code: { value: CreditNoteReasonCode; label: string } | null
   /** FAC-01: si tiene copia de RUC y razón social del taller; `false` en una registrada antes de FAC-01. */
   issuer_snapshot_available: boolean
   issuer: { tax_id: string | null; legal_name: string | null } | null
@@ -180,6 +182,11 @@ export interface CreditNote {
   total: string
   items?: { id: number; invoice_item_id: number; description: string; tax_rate: TaxRate; amount: string; base_amount: string }[]
   registered_by: { id: number; name: string } | null
+  /** FAC-03: el administrador la comparó con el documento emitido. Una vez verificada, sus adjuntos no cambian. */
+  verified_at: string | null
+  verified_by: { id: number; name: string } | null
+  /** FAC-03: adjuntos vigentes (PDF, XML o foto del documento emitido). */
+  documents: CreditNoteDocument[]
   cancelled_at: string | null
   cancelled_by: { id: number; name: string } | null
   cancellation_reason: string | null
@@ -189,11 +196,41 @@ export interface CreditNote {
   created_at: string
 }
 
+/** `CreditNoteDocumentResource` (FAC-03): se baja solo por la API, con la descarga auditada. */
+export interface CreditNoteDocument {
+  id: number
+  credit_note_id: number
+  original_name: string
+  mime: string
+  size: number
+  sha256: string
+  notes: string | null
+  uploaded_by: { id: number; name: string } | null
+  created_at: string
+}
+
+export type CreditNoteReasonCode = 'return' | 'discount' | 'price_error' | 'service_not_rendered' | 'insurer_adjustment' | 'other'
+
+/** Tipos de motivo de la nota de crédito (FAC-03), en el orden del backend. */
+export const CREDIT_NOTE_REASON_CODES: Record<CreditNoteReasonCode, string> = {
+  return: 'Devolución',
+  discount: 'Descuento o bonificación',
+  price_error: 'Error de precio o cantidad',
+  service_not_rendered: 'Servicio no prestado',
+  insurer_adjustment: 'Ajuste con la aseguradora',
+  other: 'Otro',
+}
+
+/** Adjuntos de la nota: PDF, XML (con su declaración `<?xml …?>`) e imágenes, hasta 10 MB. El backend valida el contenido. */
+export const CREDIT_NOTE_DOCUMENT_ACCEPT = '.pdf,.xml,.jpg,.jpeg,.png,.webp,application/pdf,text/xml,application/xml,image/jpeg,image/png,image/webp'
+export const CREDIT_NOTE_DOCUMENT_MAX_BYTES = 10 * 1024 * 1024
+
 export interface CreditNoteInput {
   number: string
   stamp_number: string | null
   issue_date: string
   reason: string
+  reason_code: CreditNoteReasonCode | null
   items: { invoice_item_id: number; amount: number }[]
 }
 
@@ -217,7 +254,7 @@ export function creditableByItem(invoice: Pick<Invoice, 'items' | 'credit_notes'
 
 /** Cuerpo del registro: solo las líneas con importe mayor a 0; timbrado vacío → null (el backend lo exige, V18). */
 export function creditNoteInput(
-  values: { number: string; stamp_number: string; issue_date: string; reason: string },
+  values: { number: string; stamp_number: string; issue_date: string; reason: string; reason_code: CreditNoteReasonCode | '' },
   amounts: Record<number, string>,
 ): CreditNoteInput {
   return {
@@ -225,6 +262,7 @@ export function creditNoteInput(
     stamp_number: values.stamp_number.trim() === '' ? null : values.stamp_number.trim(),
     issue_date: values.issue_date,
     reason: values.reason.trim(),
+    reason_code: values.reason_code === '' ? null : values.reason_code,
     items: Object.entries(amounts)
       .map(([id, amount]) => ({ invoice_item_id: Number(id), amount: Number(amount.trim()) }))
       .filter((item) => Number.isFinite(item.amount) && item.amount > 0),
@@ -235,6 +273,21 @@ export const creditNotesApi = {
   create: (invoiceId: number, body: CreditNoteInput) => postData<CreditNote>(`/invoices/${invoiceId}/credit-notes`, body),
   cancel: (invoiceId: number, id: number, input: CancellationInput): Promise<CancellationOutcome<CreditNote>> =>
     postCancellation<CreditNote>(`/invoices/${invoiceId}/credit-notes/${id}/cancel`, input),
+  verify: (invoiceId: number, id: number) => postData<CreditNote>(`/invoices/${invoiceId}/credit-notes/${id}/verify`),
+  uploadDocument: (invoiceId: number, id: number, file: File, notes: string) =>
+    postData<CreditNoteDocument>(`/invoices/${invoiceId}/credit-notes/${id}/documents`, creditNoteDocumentFormData(file, notes)),
+  downloadDocument: (invoiceId: number, id: number, document: Pick<CreditNoteDocument, 'id' | 'original_name'>) =>
+    downloadFile(`/invoices/${invoiceId}/credit-notes/${id}/documents/${document.id}/download`, document.original_name),
+  removeDocument: (invoiceId: number, id: number, documentId: number, reason: string) =>
+    deleteData(`/invoices/${invoiceId}/credit-notes/${id}/documents/${documentId}`, { reason }),
+}
+
+export function creditNoteDocumentFormData(file: File, notes: string): FormData {
+  const form = new FormData()
+  form.append('file', file)
+  const trimmed = notes.trim()
+  if (trimmed) form.append('notes', trimmed)
+  return form
 }
 
 export type WithholdingTax = 'vat' | 'income'

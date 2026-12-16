@@ -24,6 +24,7 @@ function note(status: 'registered' | 'cancelled', lines: [number, string][]): Cr
     stamp_number: null,
     issue_date: '2026-10-30',
     reason: 'Ajuste',
+    reason_code: null,
     issuer_snapshot_available: true,
     issuer: null,
     status: { value: status, label: status },
@@ -37,6 +38,9 @@ function note(status: 'registered' | 'cancelled', lines: [number, string][]): Cr
       base_amount: '0',
     })),
     registered_by: null,
+    verified_at: null,
+    verified_by: null,
+    documents: [],
     cancelled_at: null,
     cancelled_by: null,
     cancellation_reason: null,
@@ -57,7 +61,7 @@ describe('notas de crédito', () => {
 
   it('el cuerpo lleva solo las líneas con importe y el timbrado vacío en null', () => {
     const body = creditNoteInput(
-      { number: ' 001-002-0000045 ', stamp_number: ' ', issue_date: '2026-10-30', reason: ' Descuento acordado ' },
+      { number: ' 001-002-0000045 ', stamp_number: ' ', issue_date: '2026-10-30', reason: ' Descuento acordado ', reason_code: 'discount' },
       { 1: '100000', 2: '', 3: '0' },
     )
 
@@ -66,7 +70,14 @@ describe('notas de crédito', () => {
       stamp_number: null,
       issue_date: '2026-10-30',
       reason: 'Descuento acordado',
+      reason_code: 'discount',
       items: [{ invoice_item_id: 1, amount: 100000 }],
     })
+  })
+
+  it('sin tipo de motivo elegido el cuerpo lo manda en null (el backend lo exige)', () => {
+    const body = creditNoteInput({ number: '1', stamp_number: '2', issue_date: '2026-10-30', reason: 'x', reason_code: '' }, {})
+
+    expect(body.reason_code).toBeNull()
   })
 })

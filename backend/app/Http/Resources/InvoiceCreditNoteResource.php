@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Enums\CancellationReasonCode;
+use App\Enums\CreditNoteReasonCode;
 use App\Support\IssuerSnapshot;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -22,6 +23,8 @@ class InvoiceCreditNoteResource extends JsonResource
             'stamp_number' => $this->stamp_number,
             'issue_date' => $this->issue_date?->format('Y-m-d'),
             'reason' => $this->reason,
+            // FAC-03: obligatorio desde FAC-03; `null` en las registradas antes.
+            'reason_code' => CreditNoteReasonCode::present($this->reason_code),
             // FAC-01: RUC y razón social del taller al registrarla; `false` en una registrada antes de FAC-01 (D-06).
             'issuer_snapshot_available' => IssuerSnapshot::available($this->issuer_snapshot, true),
             'issuer' => $this->issuer_snapshot,
@@ -44,6 +47,10 @@ class InvoiceCreditNoteResource extends JsonResource
                 'base_amount' => $item->base_amount,
             ])->all()),
             'registered_by' => $this->registrar === null ? null : ['id' => $this->registrar->id, 'name' => $this->registrar->name],
+            // FAC-03: comparada con el documento emitido por el administrador, y sus adjuntos vigentes.
+            'verified_at' => $this->verified_at,
+            'verified_by' => $this->verifier === null ? null : ['id' => $this->verifier->id, 'name' => $this->verifier->name],
+            'documents' => CreditNoteDocumentResource::collection($this->documents)->resolve($request),
             'cancelled_at' => $this->cancelled_at,
             'cancelled_by' => $this->canceller === null ? null : ['id' => $this->canceller->id, 'name' => $this->canceller->name],
             'cancellation_reason' => $this->cancellation_reason,

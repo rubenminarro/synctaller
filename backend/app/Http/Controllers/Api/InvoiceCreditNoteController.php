@@ -12,6 +12,7 @@ use App\Models\OperationApproval;
 use App\Services\CreditNoteService;
 use App\Traits\ApiResponse;
 use App\Traits\PendingApprovalResponse;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 
@@ -34,14 +35,27 @@ class InvoiceCreditNoteController extends Controller implements HasMiddleware
             new Middleware('permission:invoices.show', only: ['index', 'show']),
             new Middleware('permission:invoice-credit-notes.store', only: ['store']),
             new Middleware('permission:invoice-credit-notes.cancel', only: ['cancel']),
+            new Middleware('permission:invoice-credit-notes.verify', only: ['verify']),
         ];
+    }
+
+    /**
+     * FAC-03: el administrador comparó la nota con el documento emitido (exige un adjunto).
+     */
+    public function verify(Request $request, Invoice $invoice, InvoiceCreditNote $creditNote)
+    {
+        return $this->successResponse(
+            'Nota de crédito verificada correctamente.',
+            new InvoiceCreditNoteResource($this->creditNoteService->verify($creditNote, $request->user())),
+            200
+        );
     }
 
     public function index(Invoice $invoice)
     {
         return $this->successResponse(
             'Notas de crédito obtenidas correctamente.',
-            InvoiceCreditNoteResource::collection($invoice->creditNotes()->with(['items', 'registrar', 'canceller'])->get()),
+            InvoiceCreditNoteResource::collection($invoice->creditNotes()->with(CreditNoteService::RELATIONS)->get()),
             200
         );
     }

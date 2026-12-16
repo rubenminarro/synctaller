@@ -34,6 +34,7 @@ class CreditNoteTest extends InvoiceTestCase
             'stamp_number' => '12345678',
             'issue_date' => now()->toDateString(),
             'reason' => 'El cliente reclamó la mano de obra.',
+            'reason_code' => 'return',
             'items' => collect($lines)->map(fn ($amount, $description) => [
                 'invoice_item_id' => $this->item($invoice, $description)['id'],
                 'amount' => $amount,
@@ -236,6 +237,7 @@ class CreditNoteTest extends InvoiceTestCase
                     'stamp_number' => '12345678',
                     'issue_date' => now()->toDateString(),
                     'reason' => 'Registro simultáneo.',
+                    'reason_code' => 'other',
                     'status' => 'registered',
                     'total' => 1000,
                     'registered_by' => auth()->id(),

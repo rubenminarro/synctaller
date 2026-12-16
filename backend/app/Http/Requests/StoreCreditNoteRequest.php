@@ -2,7 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\CreditNoteReasonCode;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Enum;
 
 /**
  * Registro de una nota de crédito emitida fuera del sistema (P10): número y
@@ -24,6 +27,8 @@ class StoreCreditNoteRequest extends FormRequest
             'stamp_number' => ['required', 'string', 'max:30', 'regex:/^[A-Za-z0-9\-\/.]+$/'],
             'issue_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'reason' => ['required', 'string', 'min:3', 'max:1000'],
+            // FAC-03: el tipo de motivo, obligatorio en las nuevas.
+            'reason_code' => ['required', Rule::enum(CreditNoteReasonCode::class)],
             'items' => ['required', 'array', 'min:1'],
             'items.*.invoice_item_id' => ['required', 'integer', 'distinct'],
             'items.*.amount' => ['required', 'integer', 'min:1', 'max:999999999999'],
@@ -45,6 +50,8 @@ class StoreCreditNoteRequest extends FormRequest
             'reason.required' => 'El motivo es obligatorio.',
             'reason.min' => 'El motivo debe tener al menos 3 caracteres.',
             'reason.max' => 'El motivo no debe superar los 1000 caracteres.',
+            'reason_code.required' => 'El tipo de motivo es obligatorio.',
+            'reason_code.'.Enum::class => 'El tipo de motivo debe ser return, discount, price_error, service_not_rendered, insurer_adjustment u other.',
             'items.required' => 'Indique al menos una línea de la factura a acreditar.',
             'items.array' => 'Las líneas deben enviarse como una lista.',
             'items.min' => 'Indique al menos una línea de la factura a acreditar.',

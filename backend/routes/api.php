@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\ClaimDocumentController;
 use App\Http\Controllers\Api\ClientController;
 use App\Http\Controllers\Api\ClientNotificationController;
 use App\Http\Controllers\Api\ClientVehicleController;
+use App\Http\Controllers\Api\CreditNoteDocumentController;
 use App\Http\Controllers\Api\DiagnosticController;
 use App\Http\Controllers\Api\DiagnosticItemController;
 use App\Http\Controllers\Api\DiagnosticItemPhotoController;
@@ -243,6 +244,15 @@ Route::middleware('auth:sanctum')->scopeBindings()->group(function () {
     Route::get('invoices/{invoice}/credit-notes/{creditNote}', [InvoiceCreditNoteController::class, 'show'])->name('invoices.credit-notes.show');
 
     Route::post('invoices/{invoice}/credit-notes/{creditNote}/cancel', [InvoiceCreditNoteController::class, 'cancel'])->name('invoices.credit-notes.cancel');
+
+    // FAC-03: verificación de la nota y sus adjuntos (PDF, XML o foto del documento emitido).
+    Route::post('invoices/{invoice}/credit-notes/{creditNote}/verify', [InvoiceCreditNoteController::class, 'verify'])->name('invoices.credit-notes.verify');
+
+    Route::post('invoices/{invoice}/credit-notes/{creditNote}/documents', [CreditNoteDocumentController::class, 'store'])->name('invoices.credit-notes.documents.store');
+
+    Route::get('invoices/{invoice}/credit-notes/{creditNote}/documents/{document}/download', [CreditNoteDocumentController::class, 'download'])->name('invoices.credit-notes.documents.download');
+
+    Route::delete('invoices/{invoice}/credit-notes/{creditNote}/documents/{document}', [CreditNoteDocumentController::class, 'destroy'])->name('invoices.credit-notes.documents.destroy');
 
     // Retenciones de IVA o renta sobre facturas a crédito (M12): se registran y se anulan, no se editan.
     Route::get('invoices/{invoice}/withholdings', [InvoiceWithholdingController::class, 'index'])->name('invoices.withholdings.index');
