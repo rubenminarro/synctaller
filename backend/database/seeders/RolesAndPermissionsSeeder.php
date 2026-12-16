@@ -282,6 +282,9 @@ class RolesAndPermissionsSeeder extends Seeder
             'credit-note-documents.download',
             'credit-note-documents.destroy',
 
+            /* FAC-06: historial de la factura (matriz de permisos). En los talleres existentes, migración 000087 */
+            'invoices.history',
+
             /* invoice withholding permissions (M12; se consultan con invoices.show) */
             'invoice-withholdings.store',
             'invoice-withholdings.cancel',
@@ -576,6 +579,7 @@ class RolesAndPermissionsSeeder extends Seeder
                     'invoice-credit-notes.store',
                     'credit-note-documents.store', 'credit-note-documents.download',
                     'invoice-withholdings.store',
+                    'invoices.history',
                     'payments.index', 'payments.show', 'payments.store', 'payments.summary',
                     'purchases.index', 'purchases.show',
                     'supplier-payments.index', 'supplier-payments.show', 'supplier-payments.store',

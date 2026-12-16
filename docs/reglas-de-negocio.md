@@ -499,6 +499,16 @@ Cada cambio de regla actualiza este documento en la misma rama.
 * **Inmutabilidad:** `audit_logs` no se modifica ni se borra (`AUDIT_LOG_IMMUTABLE`, 409) y no se depura.
 * **Consulta:** `GET audit-logs` (filtros `auditable_type`, `auditable_id`, `user_id`, `event`, `date_from`,
   `date_to`) y `GET audit-logs/{id}`. Permisos `audit-logs.index|show`, solo para el administrador.
+* **Historial de la factura** (FAC-06, historial 2.166): `GET invoices/{invoice}/history`, permiso `invoices.history`
+  (administrador y cajero; la recepcionista ve la factura pero no su historial, 403). Una línea de tiempo con los
+  registros de la factura y de lo que cuelga de ella: sus líneas, pagos, notas de crédito con sus líneas y adjuntos
+  (incluidas las descargas), retenciones y solicitudes de autorización de SEG-04 sobre cualquiera de ellos. Lo más
+  reciente primero, 25 por página (`meta.pagination`; `page` entero desde 1, si no `VALIDATION_ERROR`, 422). Cada
+  registro trae `event`, `subject` (tipo, id y nombre del documento), `summary` (resumen en español que arma el
+  backend), `changes` (solo en las modificaciones: campo, nombre en español y valores antes y después ya formateados,
+  sin los identificadores internos ni la copia del emisor), `user` y `created_at`. Nunca la IP, el navegador ni la
+  ruta interna de un archivo: quedan en la auditoría completa. La siembra de datos de ejemplo corre sin eventos de
+  modelo, así que esos documentos no tienen historial.
 
 ## 6.20 Usuarios y roles
 

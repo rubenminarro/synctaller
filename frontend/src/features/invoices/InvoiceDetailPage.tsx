@@ -13,6 +13,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge'
 import { useAuth } from '@/features/auth/useAuth'
 import { CUSTOMER_CONTACT_FIELDS, INVOICE_PAYMENT_STATUS, INVOICE_STATUS, invoicesApi, type Invoice, type InvoiceItem } from '@/features/invoices/api'
 import { CreditNotesCard } from '@/features/invoices/CreditNotes'
+import { InvoiceHistoryCard } from '@/features/invoices/InvoiceHistory'
 import { cancellationMessage } from '@/features/operation-approvals/api'
 import { PendingApprovalNotice } from '@/features/operation-approvals/PendingApprovalNotice'
 import { WithholdingsCard } from '@/features/invoices/Withholdings'
@@ -183,6 +184,7 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
             )}
             <CreditNotesCard invoice={invoice} />
             <WithholdingsCard invoice={invoice} />
+            <InvoiceHistoryCard invoice={invoice} />
           </div>
         </div>
       </PageBody>

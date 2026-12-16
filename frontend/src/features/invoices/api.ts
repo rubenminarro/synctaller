@@ -393,4 +393,22 @@ export const invoicesApi = {
   cancel: (id: number, input: CancellationInput): Promise<CancellationOutcome<Invoice>> => postCancellation<Invoice>(`/invoices/${id}/cancel`, input),
   remove: (id: number) => deleteData(`/invoices/${id}`),
   pdf: (invoice: Pick<Invoice, 'id' | 'number'>) => downloadFile(`/invoices/${invoice.id}/pdf`, `factura-${invoice.number ?? invoice.id}.pdf`),
+  /** FAC-06: historial desde la auditoría, 25 por página, lo más reciente primero. Permiso `invoices.history`. */
+  history: (id: number, page: number) => getPage<InvoiceHistoryEntry>(`/invoices/${id}/history`, { page }),
+}
+
+/**
+ * Registro del historial de la factura (FAC-06). El backend arma el resumen y los campos cambiados en español; sin IP,
+ * navegador ni rutas internas.
+ */
+export interface InvoiceHistoryEntry {
+  id: number
+  event: { value: 'created' | 'updated' | 'deleted' | 'restored' | 'downloaded'; label: string }
+  /** El documento del registro: la factura, una línea, un pago, una nota de crédito, un adjunto, una retención o una solicitud. */
+  subject: { type: string; id: number; label: string }
+  summary: string
+  /** Solo en las modificaciones. */
+  changes: { field: string; label: string; old: string | null; new: string | null }[]
+  user: { id: number; name: string } | null
+  created_at: string
 }

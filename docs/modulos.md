@@ -365,11 +365,11 @@ Todos **COMPLETADOS** según el [criterio](#criterio).
 | Campo | Detalle |
 |---|---|
 | Objetivo | Registrar quién cambió qué y cuándo |
-| Implementado | Trait `Auditable`, eventos propios, consulta para el administrador |
+| Implementado | Trait `Auditable`, eventos propios, consulta para el administrador; historial de cada factura para el administrador y el cajero (FAC-06, historial 2.166) |
 | Pendiente | Nada conocido |
 | Reglas | `reglas-de-negocio.md` 6.19 |
 | Depende de | Todos los modelos con datos sensibles |
-| Tests | `AuditLog` 6, `CancellationTrace` 2 |
+| Tests | `AuditLog` 6, `CancellationTrace` 2, `InvoiceHistory` 6 |
 | Observaciones | Las actualizaciones masivas por query builder no se auditan |
 
 ### Autorización adicional (SEG-04)

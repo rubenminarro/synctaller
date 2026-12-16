@@ -2037,6 +2037,24 @@ adjuntos) y la [matriz de permisos](matriz-permisos.md) (SEG-01). Regla 6.28.
 | Navegador | Revisión (SQLite). Cajero: registra con tipo de motivo, adjunta un PDF con notas y lo descarga; no ve "Verificar", la baja ni "Anular". Administrador: registra, sube un PDF y un XML, descarga el XML, lo da de baja con motivo y verifica; después la nota muestra "Verificada" con su fecha y usuario, y sin "Adjuntar" ni baja. En la base: el XML dado de baja conserva su archivo y cada descarga dejó su registro `downloaded` |
 | Fuera de alcance | El borrado físico de adjuntos espera N-3. La nota de crédito no tiene historial propio (FAC-06) |
 
+### 2.166 Historial de la factura (FAC-06, 2026-12-16)
+
+Sexta tarea de la Fase 1 de la línea FCS (historial 2.147), autorizada por el usuario con su plan. Permiso según la
+[matriz de permisos](matriz-permisos.md) (SEG-01). Regla 6.19.
+
+| Tema | Decisión |
+|---|---|
+| Decisiones del usuario | Con el plan, las cinco recomendaciones: el historial reúne la factura y todo lo que cuelga de ella en una sola línea de tiempo (P-1); un resumen en español armado por el backend más los campos cambiados con nombre en español, sin IP ni navegador (P-2); la nota de crédito no tiene historial propio: va dentro del de su factura (P-3); paginado, 25 por página y lo más reciente primero (P-4); una tarjeta al final del detalle de la factura, no una pestaña (P-5) |
+| Datos | Sin tablas nuevas: lee `audit_logs`. Migración de taller `000087`: el permiso `invoices.history`, dado al administrador y al cajero de los talleres existentes (`down()` lo quita); también en `RolesAndPermissionsSeeder` |
+| API | `GET invoices/{invoice}/history` (`InvoiceHistoryController`, `InvoiceHistoryService`). Junta los registros de la factura, sus líneas, pagos, notas de crédito con sus líneas y adjuntos (también los dados de baja y las descargas), retenciones y solicitudes de autorización (SEG-04) sobre la factura o sobre cualquiera de esos documentos, por `(auditable_type, auditable_id)`, que tiene índice. Cada registro: `event`, `subject` (`type`, `id`, `label`), `summary`, `changes` (solo en las modificaciones), `user` y `created_at`. Sin cambios en los contratos existentes |
+| Resúmenes | Por tipo y evento: "Factura creada como borrador", "Factura emitida con el número …", "Pago registrado: Gs. … en efectivo, recibo …", "Pago anulado: <motivo>", "Nota de crédito … registrada por Gs. …", "… verificada", "Adjunto … subido / descargado / dado de baja", "Retención de IVA registrada …", "Autorización solicitada para anular … : <motivo>", "Solicitud de autorización aprobada / rechazada / retirada". Los campos cambiados salen con su nombre en español y sus valores formateados (guaraníes, fechas, estados y otros enums con su etiqueta); se ocultan los identificadores internos, quién lo hizo (ya va en `user`), la copia del emisor, la ruta y el hash del archivo |
+| Frontend | Tarjeta "Historial" al final del detalle de la factura, solo con el permiso. Se pide recién al abrirla ("Ver historial") y usa la paginación común. Cada registro: resumen, fecha y usuario ("Sistema" si no hay), el documento y los cambios como "Campo: antes → después" |
+| Hallazgo de la revisión | Las facturas de los datos de ejemplo muestran "Sin registros": `DatabaseSeeder` usa `WithoutModelEvents`, así que la siembra no audita. No es un error del historial; quedó anotado en la regla 6.19. Para revisarlo se generaron movimientos desde la interfaz |
+| Tests | `InvoiceHistoryTest` (6): qué entra (factura, línea, pago y su anulación, nota con línea, adjunto, descarga y verificación, retención) y que no se cuela otra factura; que no salgan IP, navegador ni la ruta del archivo; los campos en español; paginación y orden, con `page` inválida en 422; la solicitud de anulación y su aprobación con el usuario de cada una; permisos por rol (cajero sí; recepcionista, jefe de taller, depósito y mecánico 403; factura inexistente 404); la migración. Quitar el filtro por factura de los pagos hace fallar su test. Vitest: `InvoiceHistory.test.tsx` (4) |
+| MySQL | En MySQL 8.4.3 local, en bases temporales borradas al terminar: `InvoiceHistoryTest` en verde (6, 242 aserciones); `migrate:rollback --step=1` quita el permiso y migrar otra vez se lo da al administrador y al cajero |
+| Navegador | Revisión (SQLite). Cajero: registra una nota, adjunta un PDF y ve su historial (3 registros). Administrador: verifica la nota y ve 4 registros, con "Verificada el: — → …". Recepcionista: ve la factura sin la tarjeta. La segunda página no se vio en el navegador (la factura tenía menos de 25 registros): la cubren el test del backend y el de Vitest |
+| Fuera de alcance | La descarga del PDF de la factura no se audita, así que no aparece. Otros documentos (presupuestos, OT, compras) no tienen historial propio |
+
 ---
 
 ## 3. Frontend
