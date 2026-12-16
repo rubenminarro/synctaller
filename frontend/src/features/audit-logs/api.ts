@@ -60,6 +60,7 @@ export const AUDITABLE_TYPES: Record<string, string> = {
   invoice_item: 'Ítem de factura',
   invoice_stamp: 'Timbrado',
   establishment: 'Establecimiento',
+  cash_register: 'Caja',
   payment: 'Cobro',
   purchase: 'Compra',
   purchase_item: 'Ítem de compra',

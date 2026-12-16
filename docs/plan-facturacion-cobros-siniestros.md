@@ -452,6 +452,11 @@ diseño técnico listo, pero su implementación espera C-1 y C-2.
 | D-06 | Las copias históricas no se completan con datos actuales; se identifican los documentos sin ellas | FAC-01 |
 | D-06b | El PDF de un documento sin copia del emisor muestra los datos actuales del taller con una leyenda que lo aclara (aprobada el 2026-12-15, historial 2.159) | FAC-01 |
 | D-07 | Caja por puesto o terminal, con responsable de apertura, usuarios autorizados y responsable de cierre | COB-01 a COB-04 |
+| D-07a | Exigir sesión abierta para cobrar en efectivo es un ajuste del taller, apagado al principio (2026-12-16, historial 2.169) | COB-02 |
+| D-07b | Los cheques no entran en el arqueo: el cierre los lista aparte (2026-12-16, historial 2.169) | COB-04 |
+| D-07c | Con varias cajas abiertas, el usuario elige la caja en cada cobro (2026-12-16, historial 2.169) | COB-03 |
+| D-07d | Una sesión cerrada no se reabre; se corrige en una sesión abierta (2026-12-16, historial 2.169) | COB-04 |
+| D-16 | Sin tolerancia para la diferencia de caja: toda diferencia se justifica; la aprobación, por SEG-04 (2026-12-16, historial 2.169) | COB-04 |
 | D-10 | Permisos diferenciados para registrar y anular, con controles adicionales según la operación | SEG-02, SEG-04 |
 | D-11 | Requisitos de las aseguradoras solo informativos | SIN-03 |
 | D-12 | Etapas registradas a mano, con sugerencias y cierre automático al cerrar el siniestro | SIN-02 |
@@ -464,13 +469,13 @@ diseño técnico listo, pero su implementación espera C-1 y C-2.
 |---|---|---|
 | D-01b | Procedimiento correctivo autorizado para notas de crédito de repartos sustituidos | Nada de la Fase 0 |
 | D-06b | Qué muestra el PDF de un documento sin copia del emisor | Nada: resuelta el 2026-12-15 (historial 2.159), datos actuales con leyenda; pasa a §6.1 |
-| D-07a | ¿Cobrar en efectivo exige sesión abierta, o es una política por taller? | COB-02 |
-| D-07b | ¿Los cheques entran en el arqueo? | COB-04 |
-| D-07c | Usuario autorizado en varias cajas abiertas: ¿elige la caja en cada cobro? | COB-03 |
-| D-07d | ¿Se reabre una sesión cerrada? Propuesta: no; se corrige en la siguiente | COB-04 |
+| D-07a | ¿Cobrar en efectivo exige sesión abierta, o es una política por taller? | Nada: resuelta el 2026-12-16 (historial 2.169); pasa a §6.1 |
+| D-07b | ¿Los cheques entran en el arqueo? | Nada: resuelta el 2026-12-16 (historial 2.169); pasa a §6.1 |
+| D-07c | Usuario autorizado en varias cajas abiertas: ¿elige la caja en cada cobro? | Nada: resuelta el 2026-12-16 (historial 2.169); pasa a §6.1 |
+| D-07d | ¿Se reabre una sesión cerrada? Propuesta: no; se corrige en la siguiente | Nada: resuelta el 2026-12-16 (historial 2.169); pasa a §6.1 |
 | D-13 | Contenido de la matriz: qué rol recibe cada permiso de registro, anulación y aprobación | Nada: [matriz](matriz-permisos.md) aprobada el 2026-12-14 (historial 2.152) |
 | D-15 | Operaciones del catálogo de SEG-04 y si alguna arranca con `second_user` | Nada: resuelta el 2026-12-14 (historial 2.156): las 7 operaciones, aplicadas por etapas, todas en `none`, con protección del segundo aprobador y umbrales opcionales. Diseño en [`diseno-seg-04.md`](diseno-seg-04.md) |
-| D-16 | Tolerancia de la diferencia de caja | COB-04 |
+| D-16 | Tolerancia de la diferencia de caja | Nada: resuelta el 2026-12-16 (historial 2.169), sin tolerancia; pasa a §6.1 |
 
 ### 6.3 Requieren validación contable
 
@@ -522,7 +527,7 @@ diseño técnico listo, pero su implementación espera C-1 y C-2.
 | 1 | FAC-06 | COMPLETADO el 2026-12-16 (historial 2.166) | — |
 | 1 | FAC-07 | COMPLETADO el 2026-12-16 (historial 2.167) | — |
 | 1 | FAC-08 | COMPLETADO el 2026-12-16 (historial 2.168, [diseño](diseno-fac-08.md)) | — |
-| 2A | COB-01 a COB-06 | PENDIENTE | Fase 1, D-07a a D-07d, D-16 |
+| 2A | COB-01 a COB-06 | EN CURSO: [diseño de COB-01 a COB-04](diseno-cob-caja.md) aprobado el 2026-12-16; COB-01 COMPLETADO el 2026-12-16 (historial 2.170) | — (Fase 1, D-07a a D-07d y D-16 resueltas el 2026-12-16) |
 | 2B | COB-07 a COB-09 | PENDIENTE | C-1, C-2 |
 | 3 | CON-01 a CON-05 | PENDIENTE | Fase 2A, C-3, C-4 |
 | 4 | SIN-01 a SIN-05 | PENDIENTE | — (Fase 0 completa el 2026-12-15) |

@@ -158,6 +158,9 @@ FAC-02 (control de timbrados) no agrega permisos: los datos de uso van en `invoi
 
 Operar una caja exige además figurar entre sus usuarios autorizados (COB-01): el permiso solo no alcanza.
 
+COB-01 (historial 2.170) crea los cinco `cash-registers.*` (migración `000090`); los demás permisos de la tabla llegan con
+su tarea.
+
 ### Fase 2B: saldos del cliente (sujeta a C-1 y C-2)
 
 | Permiso | Para qué | Adm | Rec | Jefe | Caj | Dep | Mec |

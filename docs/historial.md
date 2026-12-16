@@ -2090,6 +2090,37 @@ usuario el 2026-12-16 con las seis propuestas. Regla 6.10.
 | Navegador | Revisión (SQLite) con el administrador (alta y edición del establecimiento 002, timbrado 002, emisión de la factura `002-001-0000001` y su PDF con la línea del establecimiento), el cajero (lista sin botones; 403 en la API al registrar y editar) y la recepcionista (403 en la pantalla) |
 | Fuera de alcance | Datos por punto de expedición, tipo de timbrado y SIFEN (N-4), la dirección en la nota de crédito (N-2.5) y completar las facturas anteriores (D-06) |
 
+### 2.169 Decisiones de caja para la Fase 2A (D-07a a D-07d y D-16, 2026-12-16)
+
+Al iniciar la Fase 2A de la línea FCS (historial 2.147), el usuario resolvió las cinco decisiones que la bloqueaban,
+todas según la propuesta. Con ellas se escribió el [diseño de COB-01 a COB-04](diseno-cob-caja.md), propuesto y pendiente
+de aprobación. Corrige el roadmap, que con FAC-08 había dado la Fase 2A por desbloqueada sin estas decisiones.
+
+| Decisión | Resolución | Motivo |
+|---|---|---|
+| D-07a | Exigir una sesión abierta para cobrar en efectivo es un ajuste del taller, apagado al principio. Apagado, el cobro va a la sesión abierta si la hay y, si no, queda fuera de caja; encendido, el efectivo sin sesión se rechaza | Exigir caja desde el primer día podía trabar el cobro del piloto (riesgo del plan) |
+| D-07b | Los cheques no entran en el arqueo: el cierre los lista aparte, sin conteo ni diferencia | El cheque no es efectivo; se comprueba contra la lista |
+| D-07c | Un usuario autorizado en varias cajas abiertas elige la caja en cada cobro; con una sola, se usa esa sin preguntar | Explícito y sin estado guardado ("caja activa") que pueda quedar desactualizado |
+| D-07d | Una sesión cerrada no se reabre; los errores se corrigen con movimientos o anulaciones en una sesión abierta | La sesión cerrada es inmutable, como los documentos emitidos |
+| D-16 | Sin tolerancia: toda diferencia de caja se justifica. La aprobación de otro usuario se regula con la política de SEG-04 `cash_session_difference` y su monto mínimo | Reutiliza la autorización adicional existente en lugar de un ajuste nuevo |
+
+### 2.170 Cajas y usuarios autorizados (COB-01, 2026-12-16)
+
+Primera tarea de la Fase 2A de la línea FCS. El usuario aprobó el 2026-12-16 el [diseño de COB-01 a
+COB-04](diseno-cob-caja.md) con las cinco propuestas, y con él esta entrega. Regla 6.41.
+
+| Tema | Decisión |
+|---|---|
+| Decisiones del usuario | Con el diseño: COB-01 sola y después COB-02 a COB-04 juntas (P-1); la sesión espera la aprobación del cierre con diferencia en `closing`, sin operaciones (P-2); saldo inicial libre, sugerido con el último contado (P-3); un movimiento manual no se anula después del cierre (P-4); el ajuste de D-07a vale para todo el efectivo, cobros y pagos a proveedores (P-5) |
+| Datos | Migración de taller `000089`: `cash_registers` (`name` único, `is_active`) y `cash_register_user` (par único, borrado en cascada). Modelo `CashRegister` con `Auditable` y `authorizes(User)` |
+| Permisos | Migración `000090`: `cash-registers.index` y `.show` (administrador y cajero), `.store`, `.update` y `.destroy` (administrador), según la matriz. También en `RolesAndPermissionsSeeder` para los talleres nuevos |
+| API | `GET`, `POST`, `GET {id}`, `PATCH` y `DELETE cash-registers` (`CashRegisterController`, `CashRegisterService`). `user_ids` reemplaza la lista de autorizados; el cambio se audita en la caja (`updated` con `users` antes y después), sin un evento nuevo. Sin `error_code` nuevos en esta entrega |
+| Frontend | Pantalla `/cash-registers` ("Cajas", menú Caja): lista con estado y autorizados; alta, edición (nombre, activa y autorizados con casillas) y baja según el permiso; el cajero solo consulta. Etiqueta "Caja" en la auditoría |
+| Pendiente | Con COB-02: no desactivar con una sesión abierta, no eliminar con sesiones y mostrar la sesión abierta |
+| Tests | `CashRegisterTest` (6): alta, lista y detalle; la edición reemplaza los autorizados y se audita; validaciones; baja; el cajero solo consulta y los otros cuatro roles reciben 403; la migración de permisos en un taller existente. Quitar la auditoría de los autorizados o el permiso del cajero en la migración hace fallar su test. Vitest de la pantalla (4) |
+| MySQL | En MySQL 8.4.3 local, en bases temporales borradas al terminar: `CashRegisterTest` en verde (6, 77 aserciones), con las migraciones nuevas |
+| Navegador | Revisión (SQLite) con el administrador (alta de "Caja mostrador" con una cajera autorizada, edición con un autorizado más y desactivación, alta y baja de otra caja, auditoría), la cajera (lista sin botones, ítem "Cajas" en el menú) y la recepcionista (403 y sin el ítem) |
+
 ---
 
 ## 3. Frontend

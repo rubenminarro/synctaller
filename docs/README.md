@@ -23,6 +23,7 @@ la discrepancia se registra en la [deuda técnica](deuda-tecnica.md).
 | [`matriz-permisos.md`](matriz-permisos.md) | Matriz de permisos financieros y de siniestros por rol, actual y de las Fases 1 a 5 (SEG-01, D-13) |
 | [`diseno-seg-04.md`](diseno-seg-04.md) | Diseño de SEG-04: autorización adicional de operaciones sensibles (catálogo, políticas, solicitudes y bandeja) |
 | [`diseno-fac-08.md`](diseno-fac-08.md) | Diseño de FAC-08: establecimientos con dirección propia (datos, copia del emisor, PDF y pantalla) |
+| [`diseno-cob-caja.md`](diseno-cob-caja.md) | Diseño de COB-01 a COB-04: caja por puesto, sesiones, operaciones y cierre con arqueo |
 
 Fuera de `docs/`: las convenciones del backend y del frontend están en `backend/CLAUDE.md` y `frontend/CLAUDE.md`, y el
 contrato de la API es el código (`backend/routes/api.php`, los Form Requests y los Resources, con el formato común de
