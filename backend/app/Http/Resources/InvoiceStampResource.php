@@ -14,6 +14,13 @@ class InvoiceStampResource extends JsonResource
             'stamp_number' => $this->stamp_number,
             'establishment' => $this->establishment,
             'expedition_point' => $this->expedition_point,
+            // FAC-08: datos vigentes del establecimiento, si está registrado; `null` en la casa matriz.
+            'establishment_detail' => $this->establishmentRecord ? [
+                'id' => $this->establishmentRecord->id,
+                'name' => $this->establishmentRecord->name,
+                'address' => $this->establishmentRecord->address,
+                'city' => $this->establishmentRecord->city,
+            ] : null,
             'valid_from' => $this->valid_from?->toDateString(),
             'valid_until' => $this->valid_until?->toDateString(),
             'next_number' => $this->next_number,

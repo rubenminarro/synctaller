@@ -54,7 +54,10 @@ export interface InvoiceSummary {
   created_at: string
 }
 
-/** Copia de los datos del emisor en la factura (FAC-01). `establishment_address`: vacía hasta FAC-08. */
+/**
+ * Copia de los datos del emisor en la factura (FAC-01). `establishment_address` y `establishment_city`: las del
+ * establecimiento registrado (FAC-08); vacías en la casa matriz. Las copias anteriores a FAC-08 no traen la ciudad.
+ */
 export interface InvoiceIssuer {
   name: string | null
   legal_name: string | null
@@ -65,6 +68,7 @@ export interface InvoiceIssuer {
   phone: string | null
   email: string | null
   establishment_address: string | null
+  establishment_city?: string | null
 }
 
 /** `ShowInvoiceResource`: totales por tasa e IVA liquidado los calcula el backend. */

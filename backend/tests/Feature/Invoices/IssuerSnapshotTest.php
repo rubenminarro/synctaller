@@ -118,6 +118,7 @@ class IssuerSnapshotTest extends InvoiceTestCase
             'phone' => '021 123 456',
             'email' => 'taller@example.com',
             'establishment_address' => null,
+            'establishment_city' => null,
         ], $invoice['issuer']);
         $this->assertSame(InvoiceStamp::sole()->valid_from->toDateString(), $invoice['stamp']['valid_from']);
 

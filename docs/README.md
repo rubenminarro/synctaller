@@ -22,6 +22,7 @@ la discrepancia se registra en la [deuda técnica](deuda-tecnica.md).
 | [`plan-facturacion-cobros-siniestros.md`](plan-facturacion-cobros-siniestros.md) | Plan de la línea FCS: auditoría del 2026-12-11, fases 0 a 6, tareas y decisiones pendientes |
 | [`matriz-permisos.md`](matriz-permisos.md) | Matriz de permisos financieros y de siniestros por rol, actual y de las Fases 1 a 5 (SEG-01, D-13) |
 | [`diseno-seg-04.md`](diseno-seg-04.md) | Diseño de SEG-04: autorización adicional de operaciones sensibles (catálogo, políticas, solicitudes y bandeja) |
+| [`diseno-fac-08.md`](diseno-fac-08.md) | Diseño de FAC-08: establecimientos con dirección propia (datos, copia del emisor, PDF y pantalla) |
 
 Fuera de `docs/`: las convenciones del backend y del frontend están en `backend/CLAUDE.md` y `frontend/CLAUDE.md`, y el
 contrato de la API es el código (`backend/routes/api.php`, los Form Requests y los Resources, con el formato común de

@@ -521,7 +521,7 @@ diseño técnico listo, pero su implementación espera C-1 y C-2.
 | 1 | FAC-03 | COMPLETADO el 2026-12-16 (historial 2.165); el borrado físico de adjuntos espera N-3 | — |
 | 1 | FAC-06 | COMPLETADO el 2026-12-16 (historial 2.166) | — |
 | 1 | FAC-07 | COMPLETADO el 2026-12-16 (historial 2.167) | — |
-| 1 | FAC-08 | PENDIENTE | — (FAC-01 completada el 2026-12-15, historial 2.162) |
+| 1 | FAC-08 | COMPLETADO el 2026-12-16 (historial 2.168, [diseño](diseno-fac-08.md)) | — |
 | 2A | COB-01 a COB-06 | PENDIENTE | Fase 1, D-07a a D-07d, D-16 |
 | 2B | COB-07 a COB-09 | PENDIENTE | C-1, C-2 |
 | 3 | CON-01 a CON-05 | PENDIENTE | Fase 2A, C-3, C-4 |

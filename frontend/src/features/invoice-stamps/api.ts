@@ -6,6 +6,8 @@ export interface InvoiceStamp {
   stamp_number: string
   establishment: string
   expedition_point: string
+  /** FAC-08: datos vigentes del establecimiento registrado con ese código; `null` en la casa matriz. */
+  establishment_detail: { id: number; name: string | null; address: string; city: string | null } | null
   valid_from: string
   valid_until: string
   next_number: number
@@ -67,4 +69,32 @@ export const invoiceStampsApi = {
   list: () => getData<InvoiceStamp[]>('/invoice-stamps'),
   create: (body: InvoiceStampInput) => postData<InvoiceStamp>('/invoice-stamps', body),
   update: (id: number, body: InvoiceStampUpdate) => patchData<InvoiceStamp>(`/invoice-stamps/${id}`, body),
+}
+
+/** `EstablishmentResource` (FAC-08): establecimiento con dirección propia. La casa matriz no se registra. */
+export interface Establishment {
+  id: number
+  /** 3 dígitos; no cambia después del alta. */
+  code: string
+  name: string | null
+  address: string
+  city: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface EstablishmentInput {
+  code: string
+  name: string | null
+  address: string
+  city: string | null
+}
+
+export type EstablishmentUpdate = Omit<EstablishmentInput, 'code'>
+
+export const establishmentsApi = {
+  /** Sin paginar, por código. Con los permisos de los timbrados. */
+  list: () => getData<Establishment[]>('/establishments'),
+  create: (body: EstablishmentInput) => postData<Establishment>('/establishments', body),
+  update: (id: number, body: EstablishmentUpdate) => patchData<Establishment>(`/establishments/${id}`, body),
 }

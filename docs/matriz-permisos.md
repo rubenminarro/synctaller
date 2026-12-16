@@ -138,6 +138,8 @@ aprueba su propia solicitud. Las operaciones del catálogo y si alguna arranca c
 | `invoices.history` | Historial del documento desde la auditoría (FAC-06) | ✓ | | | ✓ | | |
 | `reports.issuer-snapshots` | Documentos sin copia del emisor (FAC-01) | ✓ | | | | | |
 
+FAC-08 (establecimientos con dirección propia) tampoco: usa `invoice-stamps.index`, `.store` y `.update` (historial 2.168).
+
 FAC-02 (control de timbrados) no agrega permisos: los datos de uso van en `invoice-stamps.index`, y los umbrales, en
 `system-settings.update`.
 

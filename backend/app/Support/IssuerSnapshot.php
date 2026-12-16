@@ -14,21 +14,31 @@ use App\Models\Invoice;
 final class IssuerSnapshot
 {
     /**
-     * Claves de la factura: las de `config('company')` que muestra el PDF, más la dirección del establecimiento
-     * emisor, vacía hasta que cada establecimiento tenga la suya (FAC-08).
+     * Claves de la factura que salen de `config('company')`: las que muestra el PDF.
      */
     public const INVOICE_KEYS = ['name', 'legal_name', 'tax_id', 'activity', 'address', 'city', 'phone', 'email'];
+
+    /**
+     * Dirección y ciudad del establecimiento emisor cuando está registrado (FAC-08): vacías en la casa matriz, que usa
+     * el domicilio principal, y en las copias anteriores a FAC-08 (que no tienen `establishment_city`).
+     */
+    public const ESTABLISHMENT_KEYS = ['establishment_address', 'establishment_city'];
 
     public const CREDIT_NOTE_KEYS = ['tax_id', 'legal_name'];
 
     public const PDF_LEGEND = 'Datos del emisor vigentes al reimprimir: el documento es anterior a la copia de los datos de su emisión.';
 
     /**
+     * @param  array{address: string, city: string|null}|null  $establishment  El de la emisión fiscal; `null` en la casa matriz.
      * @return array<string, string|null>
      */
-    public static function forInvoice(): array
+    public static function forInvoice(?array $establishment = null): array
     {
-        return [...self::current(self::INVOICE_KEYS), 'establishment_address' => null];
+        return [
+            ...self::current(self::INVOICE_KEYS),
+            'establishment_address' => $establishment['address'] ?? null,
+            'establishment_city' => $establishment['city'] ?? null,
+        ];
     }
 
     /**
@@ -55,12 +65,15 @@ final class IssuerSnapshot
      */
     public static function forInvoicePdf(Invoice $invoice): array
     {
+        $keys = [...self::INVOICE_KEYS, ...self::ESTABLISHMENT_KEYS];
+
         if ($invoice->issuer_snapshot !== null) {
-            return ['company' => [...array_fill_keys(self::INVOICE_KEYS, null), ...$invoice->issuer_snapshot], 'legend' => null];
+            return ['company' => [...array_fill_keys($keys, null), ...$invoice->issuer_snapshot], 'legend' => null];
         }
 
+        // Sin copia no se completa la dirección del establecimiento (D-06): solo los datos vigentes del taller.
         return [
-            'company' => self::current(self::INVOICE_KEYS),
+            'company' => [...array_fill_keys($keys, null), ...self::current(self::INVOICE_KEYS)],
             'legend' => $invoice->status === InvoiceStatus::DRAFT ? null : self::PDF_LEGEND,
         ];
     }

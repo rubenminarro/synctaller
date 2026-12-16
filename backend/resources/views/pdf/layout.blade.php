@@ -48,6 +48,11 @@
             @endif
             @if ($company['activity'])<div class="muted">{{ $company['activity'] }}</div>@endif
             @if ($company['address'])<div>{{ $company['address'] }}@if ($company['city']) – {{ $company['city'] }}@endif</div>@endif
+            {{-- FAC-08: establecimiento emisor distinto de la casa matriz, de la copia de la factura; el código es el
+                 primer bloque del número. --}}
+            @if ($company['establishment_address'] ?? null)
+                <div>Establecimiento{{ isset($invoice) && $invoice->number ? ' '.strtok($invoice->number, '-') : '' }}: {{ $company['establishment_address'] }}@if ($company['establishment_city'] ?? null) – {{ $company['establishment_city'] }}@endif</div>
+            @endif
             @if ($company['phone'] || $company['email'])
                 <div>{{ collect([$company['phone'], $company['email']])->filter()->implode(' · ') }}</div>
             @endif

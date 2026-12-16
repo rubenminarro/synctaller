@@ -6,6 +6,7 @@ use App\Traits\Auditable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -140,6 +141,15 @@ class InvoiceStamp extends Model
         return $this->is_active
             && $usage !== null
             && $usage >= (int) config('notifications.invoice_stamp_alert_usage_percent', 80);
+    }
+
+    /**
+     * Establecimiento registrado con el código del timbrado (FAC-08); sin registro, la casa matriz. La columna
+     * `establishment` es el código, por eso la relación lleva otro nombre.
+     */
+    public function establishmentRecord(): BelongsTo
+    {
+        return $this->belongsTo(Establishment::class, 'establishment', 'code');
     }
 
     public function invoices(): HasMany

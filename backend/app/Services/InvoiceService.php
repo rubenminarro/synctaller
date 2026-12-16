@@ -291,7 +291,7 @@ class InvoiceService
                     ...$fiscal->attributes,
                     'status' => InvoiceStatus::ISSUED,
                     // FAC-01: los datos del emisor quedan como estaban al emitir (N-2).
-                    'issuer_snapshot' => IssuerSnapshot::forInvoice(),
+                    'issuer_snapshot' => IssuerSnapshot::forInvoice($fiscal->establishment),
                     'number' => $fiscal->number,
                     'issue_date' => $today,
                     'issued_at' => now(),

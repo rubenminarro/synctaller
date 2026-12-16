@@ -2071,6 +2071,25 @@ de cuenta del cliente (COB-05) y de la aseguradora (ASE-01).
 | Navegador | Sin revisión: la entrega no tiene pantalla |
 | Fuera de alcance | Saldos a favor y anticipos (2B, sujetos a C-1 y C-2): cuando existan entrarán como movimientos propios |
 
+### 2.168 Establecimientos con dirección propia (FAC-08, 2026-12-16)
+
+Octava y última tarea de la Fase 1 de la línea FCS (historial 2.147). Cumple N-2.3 (historial 2.160): la factura emitida
+desde un establecimiento distinto de la casa matriz muestra su dirección. [Diseño](diseno-fac-08.md) aprobado por el
+usuario el 2026-12-16 con las seis propuestas. Regla 6.10.
+
+| Tema | Decisión |
+|---|---|
+| Decisiones del usuario | Con el diseño: tabla `establishments` propia, enlazada al timbrado por el código (P-1); la casa matriz no se registra (P-2); la copia suma la ciudad, `establishment_city` (P-3); los permisos de los timbrados, sin permisos nuevos (P-4); una tarjeta en la pantalla de timbrados (P-5); código fijo, el resto editable y sin baja (P-6) |
+| Datos | Migración de taller `000088`: `establishments` (`code` char(3) único, `name`, `address`, `city`). Modelo `Establishment` con `Auditable`; relación `InvoiceStamp::establishmentRecord` por código (la columna `establishment` ya es el código) |
+| Emisión | `StampIssuer` busca el establecimiento del timbrado y lo devuelve en `FiscalAssignment::$establishment` (opcional, `null` en la casa matriz); `InvoiceService::issue` lo pasa a `IssuerSnapshot::forInvoice()`. `InvoiceService` sigue sin conocer el timbrado (FAC-05) y el orden de bloqueo no cambia (INT-05) |
+| API | `GET`, `POST` y `PATCH establishments` (`EstablishmentController`, `EstablishmentService`); el `PATCH` rechaza `code` con un 422. Aditivo: `establishment_detail` en el timbrado y `establishment_city` en `issuer`. Sin `error_code` nuevos |
+| PDF | Con dirección en la copia, la línea "Establecimiento 002: dirección – ciudad" debajo del domicilio principal; el código sale del número. Una factura sin copia no la completa (D-06) |
+| Frontend | `EstablishmentsCard` en `/invoice-stamps`: lista, alta y edición según `invoice-stamps.store` y `.update`; la tabla de timbrados muestra el nombre del establecimiento. Etiqueta "Establecimiento" en la auditoría |
+| Tests | `EstablishmentTest` (6): alta, lista y edición auditada; código único, de 3 dígitos y fijo, y dirección obligatoria; el cajero solo lista y los otros cuatro roles reciben 403; la factura de un establecimiento registrado copia dirección y ciudad, el PDF las muestra y editar después no las cambia; la casa matriz sin dirección propia; el timbrado con su establecimiento. `IssuerSnapshotTest` con la clave nueva. Quitar la búsqueda del establecimiento al emitir o el rechazo del código en la edición hace fallar su test. Vitest de la tarjeta (4) y de la pantalla de timbrados |
+| MySQL | En MySQL 8.4.3 local, en bases temporales borradas al terminar: `EstablishmentTest` e `IssuerSnapshotTest` en verde (13, 328 aserciones), con la migración nueva |
+| Navegador | Revisión (SQLite) con el administrador (alta y edición del establecimiento 002, timbrado 002, emisión de la factura `002-001-0000001` y su PDF con la línea del establecimiento), el cajero (lista sin botones; 403 en la API al registrar y editar) y la recepcionista (403 en la pantalla) |
+| Fuera de alcance | Datos por punto de expedición, tipo de timbrado y SIFEN (N-4), la dirección en la nota de crédito (N-2.5) y completar las facturas anteriores (D-06) |
+
 ---
 
 ## 3. Frontend

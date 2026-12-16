@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { expiryText, invoiceStampsApi, type InvoiceStamp } from '@/features/invoice-stamps/api'
+import { establishmentsApi, expiryText, invoiceStampsApi, type InvoiceStamp } from '@/features/invoice-stamps/api'
 import { InvoiceStampsPage } from '@/features/invoice-stamps/InvoiceStampsPage'
 
 vi.mock('@/features/auth/useAuth', () => ({ useAuth: () => ({ can: () => true, user: { id: 1 } }) }))
@@ -12,6 +12,7 @@ const stamp: InvoiceStamp = {
   stamp_number: '12345678',
   establishment: '001',
   expedition_point: '001',
+  establishment_detail: null,
   valid_from: '2026-01-01',
   valid_until: '2027-01-05',
   next_number: 851,
@@ -31,6 +32,7 @@ const stamp: InvoiceStamp = {
 
 function renderPage(stamps: InvoiceStamp[]) {
   vi.spyOn(invoiceStampsApi, 'list').mockResolvedValue(stamps)
+  vi.spyOn(establishmentsApi, 'list').mockResolvedValue([])
   const update = vi.spyOn(invoiceStampsApi, 'update').mockResolvedValue(stamps[0])
 
   render(
@@ -69,6 +71,13 @@ describe('InvoiceStampsPage (FAC-02)', () => {
     expect(within(row).getByText('Sin número final')).toBeInTheDocument()
     expect(within(row).queryByText('Por agotarse')).not.toBeInTheDocument()
     expect(within(row).queryByText('Por vencer')).not.toBeInTheDocument()
+  })
+
+  it('muestra el nombre del establecimiento registrado (FAC-08)', async () => {
+    renderPage([{ ...stamp, establishment: '002', establishment_detail: { id: 1, name: 'Sucursal San Lorenzo', address: 'Ruta 2 Km 15', city: null } }])
+
+    const row = (await screen.findByText('12345678')).closest('tr') as HTMLElement
+    expect(within(row).getByText('Sucursal San Lorenzo')).toBeInTheDocument()
   })
 
   it('la edición envía el número final, y vacío va en null', async () => {
