@@ -237,7 +237,7 @@ Todos **COMPLETADOS** según el [criterio](#criterio), salvo la caja (**EN DESAR
 |---|---|
 | Objetivo | Emitir facturas con timbrado |
 | Implementado | Timbrados, numeración, IVA con precios incluidos, contado o crédito, anulación solo en el mes de emisión (V19), PDF sin valor fiscal, notas de crédito registradas, datos de contacto del cliente con aviso de los que faltan (V10) y establecimientos con dirección propia en la factura (FAC-08, historial 2.168) |
-| Pendiente | SIFEN y emisión de notas de crédito: fuera de alcance. El estado de cuenta del cliente (COB-05) se apoya en `FinancialLedgerQuery` (FAC-07, historial 2.167), que ya existe sin pantalla |
+| Pendiente | SIFEN y emisión de notas de crédito: fuera de alcance. `FinancialLedgerQuery` (FAC-07, historial 2.167) se muestra en el estado de cuenta del cliente (COB-05, historial 2.173) |
 | Reglas | `reglas-de-negocio.md` 6.10 y 6.28 |
 | Depende de | Cierre económico, clientes |
 | Tests | `InvoiceDraft` 7, `InvoiceIssue` 10, `CreditNote` 8, `WorkOrderSaleBreakdown` 1, `FinancialLedgerQuery` 4 |
@@ -260,11 +260,11 @@ Todos **COMPLETADOS** según el [criterio](#criterio), salvo la caja (**EN DESAR
 | Campo | Detalle |
 |---|---|
 | Objetivo | Caja por puesto: sesiones, operaciones en efectivo y otros medios, y cierre con arqueo ([diseño](diseno-cob-caja.md)) |
-| Implementado | COB-01 (2026-12-16, historial 2.170): cajas con nombre, estado y usuarios autorizados; pantalla `/cash-registers`. COB-02 a COB-04 (2026-12-16, historial 2.171): sesiones con fondo inicial, cobros y pagos a proveedores vinculados a la sesión (selector de caja), movimientos manuales, ajuste para exigir caja en efectivo y cierre con arqueo (esperado, contado, diferencia justificada y aprobación por SEG-04); pantalla `/cash-sessions` |
-| Pendiente | COB-05 (estado de cuenta) y COB-06 (cobranza), con su [diseño](diseno-cob-cobranza.md) aprobado el 2026-12-17 (historial 2.172) |
-| Reglas | `reglas-de-negocio.md` 6.41 |
-| Depende de | Pagos, pagos a proveedores, autorización adicional (SEG-04) |
-| Tests | `CashRegister` 6, `CashSession` 8, `CashOperations` 4; escenarios `apertura` y `cierre` de `billing_concurrency.php` |
+| Implementado | COB-01 (2026-12-16, historial 2.170): cajas con nombre, estado y usuarios autorizados; pantalla `/cash-registers`. COB-02 a COB-04 (2026-12-16, historial 2.171): sesiones con fondo inicial, cobros y pagos a proveedores vinculados a la sesión (selector de caja), movimientos manuales, ajuste para exigir caja en efectivo y cierre con arqueo (esperado, contado, diferencia justificada y aprobación por SEG-04); pantalla `/cash-sessions`. COB-05 (2026-12-17, historial 2.173): estado de cuenta del cliente (`GET clients/{id}/statement`, CSV y PDF) con resumen y facturas pendientes a hoy; tarjeta en la ficha del cliente |
+| Pendiente | COB-06 (cobranza), con su [diseño](diseno-cob-cobranza.md) aprobado el 2026-12-17 (historial 2.172) |
+| Reglas | `reglas-de-negocio.md` 6.41 y 6.42 |
+| Depende de | Pagos, pagos a proveedores, autorización adicional (SEG-04); el estado de cuenta, de `FinancialLedgerQuery` (FAC-07) y del reporte de cuentas por cobrar |
+| Tests | `CashRegister` 6, `CashSession` 8, `CashOperations` 4, `ClientStatement` 6; escenarios `apertura` y `cierre` de `billing_concurrency.php` |
 
 ## Postventa, reportes y avisos
 
