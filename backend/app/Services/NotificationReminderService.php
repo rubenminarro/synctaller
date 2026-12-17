@@ -23,11 +23,12 @@ class NotificationReminderService
         protected ClientNotificationService $clientNotifications,
         protected InternalNotificationService $internalNotifications,
         protected MaintenanceService $maintenanceService,
-        protected SupplierPaymentService $supplierPaymentService
+        protected SupplierPaymentService $supplierPaymentService,
+        protected CollectionService $collectionService
     ) {}
 
     /**
-     * @return array{invoices: int, maintenances: int, accounts_payable: int, invoice_stamps: int}
+     * @return array{invoices: int, maintenances: int, accounts_payable: int, invoice_stamps: int, collection_follow_ups: int}
      */
     public function run(): array
     {
@@ -36,6 +37,8 @@ class NotificationReminderService
             'maintenances' => $this->maintenanceReminders(),
             'accounts_payable' => $this->accountsPayableReminder(),
             'invoice_stamps' => $this->invoiceStampReminders(),
+            // COB-06 (regla 14): seguimientos de cobranza que llegaron a su fecha.
+            'collection_follow_ups' => $this->collectionService->followUpReminders(),
         ];
     }
 

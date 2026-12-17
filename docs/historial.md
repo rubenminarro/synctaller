@@ -2176,6 +2176,25 @@ Primera entrega del [diseño de COB-05 y COB-06](diseno-cob-cobranza.md) (histor
 | MySQL | Sin corrida en MySQL: la migración solo inserta el permiso, sin cambios de esquema ni consultas propias del motor |
 | Fuera de alcance | COB-06 (gestiones de cobranza), el envío por email (P-4) y el estado de cuenta por aseguradora (ASE-01) |
 
+### 2.174 Gestiones de cobranza (COB-06, 2026-12-17)
+
+Segunda y última entrega del [diseño de COB-05 y COB-06](diseno-cob-cobranza.md) (historial 2.172), autorizada por el
+usuario el 2026-12-17. Con ella se completa la Fase 2A. Regla 6.43.
+
+| Tema | Decisión |
+|---|---|
+| Datos | Tabla `collection_actions` (migración `000096`), con índices por cliente y contacto, por seguimiento y fecha, y por resultado y fecha prometida. Modelo `CollectionAction` con `Auditable`; enums `CollectionChannel`, `CollectionResult`, `PromiseStatus` y `FollowUpStatus` (este último no estaba en el diseño: el estado del seguimiento también es un enum cerrado) |
+| API | `GET|POST collection-actions` y `GET|PATCH collection-actions/{id}` (`CollectionActionController`, `CollectionService`). Permisos `collection-actions.index`, `.store` y `.update` para el administrador y el cajero, en el seeder y en la migración `000097`. Sin `error_code` nuevos; el `409 CLIENT_IN_USE` de la baja del cliente suma el caso de las gestiones, con el mensaje ampliado |
+| Responsables | Endpoint `GET collection-actions/assignees` (permiso `.store`), que el diseño no tenía: el formulario necesita elegir el responsable y el cajero no tiene acceso a `users`. Devuelve los usuarios con `collection-actions.store`, la misma condición con que se valida `assigned_to` |
+| Promesa | El estado se calcula en SQL (`promisePaidSql`) para que el filtro `promise_status` y el valor de cada fila den lo mismo: pagos y retenciones registrados del cliente, o de la factura, entre el día del contacto y la fecha prometida. Una promesa ya cubierta queda `kept` aunque la fecha no haya pasado |
+| Seguimiento | El alta cierra primero los seguimientos pendientes del cliente (cada uno auditado) y después crea la gestión. La edición usa `lockForUpdate`; un seguimiento hecho rechaza cambios de fecha o responsable con un error de validación en el campo |
+| Recordatorio | `CollectionService::followUpReminders`, desde `NotificationReminderService::run` (clave `collection_follow_ups` en el log del comando). Marca `reminded_at` sin auditar (es un dato técnico, como en los demás recordatorios); al cambiar la fecha se vuelve a habilitar. El saldo del aviso es la suma de `balance()` de las facturas emitidas del cliente |
+| Frontend | `features/collections`: tarjeta "Gestiones de cobranza" en la ficha del cliente (con `collection-actions.index`), pantalla `/collections` "Cobranza" en el grupo Caja del menú (seguimientos hasta hoy con "Míos" o "Todos", promesas incumplidas y el listado con filtros por resultado y estado de la promesa), formularios de alta (campos de promesa solo con "Promesa de pago"; responsable solo con próximo contacto; selector de facturas emitidas del cliente con `invoices.index`) y de edición limitada. El saldo a hoy (regla 17 del diseño) se ve en la tarjeta del estado de cuenta de la misma ficha; la pantalla "Cobranza" no lo muestra. Aviso `collection_follow_up` con enlace a la ficha y etiqueta de auditoría `collection_action` |
+| Tests | `CollectionActionTest` (9): validación (promesa según el resultado, factura de otro cliente o en borrador, contacto futuro, próximo contacto pasado, responsable sin permiso); cierre de seguimientos solo del mismo cliente; estado de la promesa con pagos parciales, una retención, un pago anulado, otro anterior al contacto y el alcance de la factura, y el filtro; edición limitada, seguimiento hecho y auditoría; recordatorio una vez, al responsable o a quien registró, y de nuevo con otra fecha; agenda; baja del cliente; permisos por rol con la lista de responsables; la migración. `NotificationReminderTest` suma la clave nueva del log. Vitest: `CollectionActionForms.test.tsx` (4): el cuerpo del alta, la agenda, los campos según el resultado y la edición |
+| MySQL | `CollectionActionTest`, `ClientStatementTest` y `NotificationReminderTest` (22, 809 aserciones) también sobre MySQL 8.4 local, en bases temporales borradas al terminar: la consulta del estado de la promesa usa `date()` y subconsultas correlacionadas |
+| Navegador | Revisión (SQLite) con el administrador y la cajera: alta con promesa y próximo contacto, la gestión anterior del cliente cerrada como "Hecho", la agenda "Míos" y "Todos", el modal de edición y marcar hecho, sin errores. La recepcionista no ve la tarjeta ni el menú y recibe 403 en `/collections` |
+| Fuera de alcance | La cobranza por aseguradora (ASE-02), gestiones automáticas a partir de los avisos por email y el saldo en la pantalla "Cobranza" |
+
 ---
 
 ## 3. Frontend

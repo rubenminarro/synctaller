@@ -10,6 +10,7 @@ import {
   IconCash,
   IconCashRegister,
   IconCoins,
+  IconPhoneCall,
   IconCategory,
   IconChecklist,
   IconClipboardList,
@@ -93,6 +94,7 @@ export const navigation: NavSection[] = [
     items: [
       { label: 'Facturas', to: '/invoices', icon: IconFileInvoice, permission: 'invoices.index' },
       { label: 'Cobros', to: '/payments', icon: IconCash, permission: 'payments.index' },
+      { label: 'Cobranza', to: '/collections', icon: IconPhoneCall, permission: 'collection-actions.index' },
       { label: 'Resumen de caja', to: '/cash-summary', icon: IconReportMoney, permission: 'payments.summary' },
       { label: 'Sesiones de caja', to: '/cash-sessions', icon: IconCoins, permission: 'cash-sessions.index' },
       { label: 'Cajas', to: '/cash-registers', icon: IconCashRegister, permission: 'cash-registers.index' },

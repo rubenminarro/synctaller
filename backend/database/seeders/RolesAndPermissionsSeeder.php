@@ -55,6 +55,10 @@ class RolesAndPermissionsSeeder extends Seeder
             'clients.destroy',
             /* COB-05: estado de cuenta del cliente (matriz de permisos, "Fase 2A"). En los talleres existentes, migración 000095 */
             'clients.statement',
+            /* COB-06: gestiones de cobranza (matriz de permisos, "Fase 2A"). En los talleres existentes, migración 000097 */
+            'collection-actions.index',
+            'collection-actions.store',
+            'collection-actions.update',
 
             /* brand permissions */
             'brands.index',
@@ -589,6 +593,7 @@ class RolesAndPermissionsSeeder extends Seeder
                 'description' => 'Facturación, cobros y caja',
                 'permissions' => [
                     'clients.index', 'clients.show', 'clients.statement',
+                    'collection-actions.index', 'collection-actions.store', 'collection-actions.update',
                     'budgets.index', 'budgets.show',
                     'work-orders.index', 'work-orders.show',
                     'invoice-stamps.index',

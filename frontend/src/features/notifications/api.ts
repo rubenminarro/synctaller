@@ -12,6 +12,7 @@ export type InternalNotificationType =
   | 'invoice_stamp_alert'
   | 'operation_approval_requested'
   | 'operation_approval_decided'
+  | 'collection_follow_up'
 
 /** `UserNotificationResource`: aviso interno de la bandeja del usuario. */
 export interface UserNotification {
@@ -19,8 +20,8 @@ export interface UserNotification {
   type: { value: InternalNotificationType; label: string | null }
   title: string | null
   message: string | null
-  /** Documento que lo originó; las cuentas por pagar vencidas no tienen. */
-  subject: { type: 'budget' | 'work_order' | 'operation_approval' | 'invoice_stamp'; id: number; code: string | null } | null
+  /** Documento que lo originó (o el cliente, en un seguimiento de cobranza); las cuentas por pagar vencidas no tienen. */
+  subject: { type: 'budget' | 'work_order' | 'operation_approval' | 'invoice_stamp' | 'client'; id: number; code: string | null } | null
   read_at: string | null
   created_at: string
 }
@@ -40,6 +41,7 @@ export const INTERNAL_NOTIFICATION_TYPES: Record<InternalNotificationType, strin
   invoice_stamp_alert: 'Timbrado por vencer o agotarse',
   operation_approval_requested: 'Solicitud pendiente de aprobación',
   operation_approval_decided: 'Solicitud de aprobación decidida',
+  collection_follow_up: 'Seguimiento de cobranza',
 }
 
 /** Pantalla del documento que originó el aviso (cuentas por pagar no tiene documento propio). */
@@ -51,6 +53,8 @@ export function internalNotificationLink(notification: UserNotification): string
   if (notification.subject?.type === 'invoice_stamp') return '/invoice-stamps'
   // SEG-04: la bandeja de aprobaciones (las solicitudes no tienen pantalla propia).
   if (notification.subject?.type === 'operation_approval') return '/operation-approvals'
+  // COB-06: la ficha del cliente, con sus gestiones de cobranza.
+  if (notification.subject?.type === 'client') return `/clients/${notification.subject.id}`
   return null
 }
 
