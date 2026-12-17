@@ -3,8 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 import { IconAlertTriangle } from '@tabler/icons-react'
 import { ErrorState, LoadingState } from '@/components/ui/States'
 import { useAuth } from '@/features/auth/useAuth'
-import { claimsApi, type Claim, type ClaimEconomicSummary } from '@/features/claims/api'
-import { formatGuarani, formatMoney } from '@/lib/format'
+import { claimsApi, groupSupplements, type Claim, type ClaimEconomicSummary } from '@/features/claims/api'
+import { formatDate, formatGuarani, formatMoney } from '@/lib/format'
 
 /**
  * Resumen económico del siniestro (M11): de lo presupuestado a lo cobrado, sobre todos los presupuestos y OT de la
@@ -65,11 +65,15 @@ export function SummaryBody({ summary }: { summary: ClaimEconomicSummary }) {
                 </tr>
               </thead>
               <tbody>
-                {budgets.items.map((budget) => (
+                {groupSupplements(budgets.items).map((budget) => (
                   <tr key={budget.budget_id}>
-                    <td>
+                    <td className={budget.kind === 'supplement' ? 'ps-4' : undefined}>
                       {can('budgets.show') ? <Link to={`/budgets/${budget.budget_id}`}>{budget.code}</Link> : budget.code}
-                      <div className="small text-secondary">{budget.status_label}</div>
+                      {budget.kind === 'supplement' && <span className="badge bg-purple-lt ms-2">Complementario</span>}
+                      <div className="small text-secondary">
+                        {budget.status_label}
+                        {budget.parent_code && ` · de ${budget.parent_code}`}
+                      </div>
                     </td>
                     <td className="text-end text-nowrap">{formatMoney(budget.insurer_amount)}</td>
                     <td className="text-end text-nowrap">{formatMoney(budget.owner_amount)}</td>
@@ -83,6 +87,9 @@ export function SummaryBody({ summary }: { summary: ClaimEconomicSummary }) {
                             v{budget.authorization_version} · {budget.authorization_result}
                           </div>
                         </>
+                      )}
+                      {Number(budget.insurer_amount) > 0 && (
+                        <div className="small text-secondary">Enviado: {budget.insurer_sent_at ? formatDate(budget.insurer_sent_at) : 'sin dato'}</div>
                       )}
                     </td>
                     <td className="text-end text-nowrap">{budget.accepted_owner_amount === null ? '—' : formatMoney(budget.accepted_owner_amount)}</td>

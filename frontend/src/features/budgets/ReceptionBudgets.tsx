@@ -6,10 +6,10 @@ import { DataTable } from '@/components/ui/DataTable'
 import { FormModal } from '@/components/ui/FormModal'
 import { TextareaField } from '@/components/ui/FormField'
 import { useAuth } from '@/features/auth/useAuth'
-import { budgetsApi, type Budget } from '@/features/budgets/api'
+import { budgetInput, budgetsApi, type Budget, type BudgetLinkState } from '@/features/budgets/api'
 import { budgetColumns } from '@/features/budgets/budgetColumns'
+import { BudgetLinkFields } from '@/features/budgets/BudgetLinks'
 import { isReceptionOpen, type Reception } from '@/features/receptions/api'
-import { nullIfEmpty } from '@/lib/forms'
 import { useApiMutation } from '@/lib/useApiMutation'
 import { validationErrors } from '@/services/api'
 
@@ -58,9 +58,10 @@ export function ReceptionBudgets({ reception }: { reception: Reception }) {
   )
 }
 
-function NewBudgetModal({ reception, onClose, onCreated }: { reception: Reception; onClose: () => void; onCreated: (budget: Budget) => void }) {
+export function NewBudgetModal({ reception, onClose, onCreated }: { reception: Pick<Reception, 'id'>; onClose: () => void; onCreated: (budget: Budget) => void }) {
   const [notes, setNotes] = useState('')
-  const mutation = useApiMutation(() => budgetsApi.create(reception.id, nullIfEmpty(notes)), {
+  const [links, setLinks] = useState<BudgetLinkState>({ parentId: '', diagnosticItemIds: [] })
+  const mutation = useApiMutation(() => budgetsApi.create(reception.id, budgetInput(notes, links)), {
     // La recepción pasa a "En proceso" al tener presupuesto.
     invalidate: [['budgets'], ['receptions']],
     successMessage: 'Presupuesto creado como borrador.',
@@ -74,6 +75,7 @@ function NewBudgetModal({ reception, onClose, onCreated }: { reception: Receptio
   return (
     <FormModal title={`Nuevo presupuesto · recepción #${reception.id}`} onClose={onClose} onSubmit={() => mutation.mutate()} isSubmitting={mutation.isPending} submitLabel="Crear">
       <p className="text-secondary">Se crea como borrador; los ítems se agregan en el presupuesto.</p>
+      <BudgetLinkFields receptionId={reception.id} value={links} onChange={setLinks} errors={errors} />
       <TextareaField label="Notas" name="notes" rows={3} maxLength={500} value={notes} onChange={(event) => setNotes(event.target.value)} errors={errors} />
       {errors.reception_id?.map((message) => (
         <div key={message} className="alert alert-danger py-2">

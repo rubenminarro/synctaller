@@ -1,11 +1,57 @@
 import type { StatusMap } from '@/components/ui/StatusBadge'
 import type { ReceptionSummary } from '@/features/receptions/api'
 import type { ClientDecisionChannel } from '@/features/work-orders/api'
-import { deleteData, downloadFile, getData, getPage, patchData, postData } from '@/services/api'
+import { nullIfEmpty } from '@/lib/forms'
+import { deleteData, downloadFile, getData, getPage, patchData, postData, putData } from '@/services/api'
 import type { ListParams } from '@/types/api'
 
 export type BudgetStatus = 'draft' | 'sent' | 'approved' | 'rejected' | 'cancelled'
 export type BudgetItemType = 'labor' | 'service' | 'part'
+export type BudgetKind = 'initial' | 'supplement'
+
+export const BUDGET_KIND: Record<BudgetKind, string> = {
+  initial: 'Inicial',
+  supplement: 'Complementario',
+}
+
+/** Ítem de diagnóstico vinculado a un presupuesto (SIN-01, daño adicional). */
+export interface BudgetDiagnosticItem {
+  id: number
+  diagnostic_id: number
+  title: string
+  severity: string
+  photos_count: number
+}
+
+/**
+ * Alta y edición del presupuesto. Con `parent_budget_id` es complementario (de un inicial aprobado de la misma recepción).
+ * En la edición, solo se envían los campos que cambian.
+ */
+export interface BudgetInput {
+  notes: string | null
+  parent_budget_id?: number | null
+  diagnostic_item_ids?: number[]
+}
+
+/** Estado del formulario de tipo y daño del diagnóstico (SIN-01). `parentId` vacío = inicial. */
+export interface BudgetLinkState {
+  parentId: string
+  diagnosticItemIds: number[]
+}
+
+/** Cuerpo del alta o la edición: con padre es complementario; sin ítems de diagnóstico se manda la lista vacía. */
+export function budgetInput(notes: string, links: BudgetLinkState): BudgetInput {
+  return {
+    notes: nullIfEmpty(notes),
+    parent_budget_id: links.parentId === '' ? null : Number(links.parentId),
+    diagnostic_item_ids: links.diagnosticItemIds,
+  }
+}
+
+export interface BudgetInsurerSendInput {
+  sent_at: string
+  channel: ClientDecisionChannel | null
+}
 
 export interface BudgetItem {
   id: number
@@ -46,6 +92,18 @@ export interface Budget {
   total: string
   notes: string | null
   approved_at: string | null
+  /** SIN-01: inicial o complementario (este último con `parent_budget_id`). */
+  kind: { value: BudgetKind; label: string }
+  parent_budget_id: number | null
+  parent?: { id: number; code: string; status: BudgetStatus } | null
+  /** Solo en el detalle de un inicial. */
+  supplements?: { id: number; code: string; status: BudgetStatus; total: string }[]
+  /** Ítems de diagnóstico que motivan el presupuesto (solo en el detalle). */
+  diagnostic_items?: BudgetDiagnosticItem[]
+  /** Envío a la aseguradora (SIN-01); `null` = sin dato. */
+  insurer_sent_at: string | null
+  insurer_sent_channel: { value: ClientDecisionChannel; label: string } | null
+  insurer_sent_by?: { id: number; name: string } | null
   reception_id: number
   reception?: ReceptionSummary
   created_by: number
@@ -128,8 +186,10 @@ export type BudgetAction = 'send' | 'approve' | 'reject' | 'reopen' | 'cancel'
 export const budgetsApi = {
   list: (params: ListParams) => getPage<Budget>('/budgets', params),
   show: (id: number) => getData<Budget>(`/budgets/${id}`),
-  create: (receptionId: number, notes: string | null) => postData<Budget>('/budgets', { reception_id: receptionId, notes }),
-  update: (id: number, notes: string | null) => patchData<Budget>(`/budgets/${id}`, { notes }),
+  create: (receptionId: number, body: BudgetInput) => postData<Budget>('/budgets', { reception_id: receptionId, ...body }),
+  update: (id: number, body: BudgetInput) => patchData<Budget>(`/budgets/${id}`, body),
+  /** Envío a la aseguradora (SIN-01): se corrige hasta la primera autorización. */
+  insurerSent: (id: number, body: BudgetInsurerSendInput) => putData<Budget>(`/budgets/${id}/insurer-sent`, body),
   remove: (id: number) => deleteData(`/budgets/${id}`),
   action: (id: number, action: BudgetAction, decision?: BudgetDecisionInput) =>
     postData<Budget>(`/budgets/${id}/${action}`, decision),

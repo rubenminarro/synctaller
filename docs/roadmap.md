@@ -24,7 +24,7 @@ D-16, que el usuario resolvió el 2026-12-16 (historial 2.169); su [diseño de C
 aprobó ese día y COB-01 (cajas y usuarios autorizados) se completó el 2026-12-16 (historial 2.170), y COB-02 a COB-04
 (sesiones, operaciones y cierre con arqueo) el mismo día (2.171). El [diseño de COB-05 y COB-06](diseno-cob-cobranza.md)
 (estado de cuenta y gestiones de cobranza) se aprobó el 2026-12-17 (historial 2.172) y COB-05 (estado de cuenta del
-cliente) se completó ese día (2.173), y COB-06 (gestiones de cobranza) también (2.174): la Fase 2A está completa. La siguiente entrega espera la autorización del usuario. Lo pendiente sin fase está en "Pendiente sin fase".
+cliente) se completó ese día (2.173), y COB-06 (gestiones de cobranza) también (2.174): la Fase 2A está completa. La Fase 4 empezó con el [diseño de SIN-01](diseno-sin-01.md) (presupuestos complementarios), aprobado el 2026-12-17 (historial 2.176), y SIN-01 se completó ese día (2.177). SIN-02 (etapas del siniestro) necesita su diseño y la autorización del usuario. Lo pendiente sin fase está en "Pendiente sin fase".
 
 ## Fases
 
@@ -85,7 +85,7 @@ Plan aprobado el 2026-12-11 (historial 2.147). Tareas, dependencias, criterios d
 | 2A | Caja, estado de cuenta y cobranza: COB-01 a COB-06 | COMPLETADA el 2026-12-17: [diseño de COB-01 a COB-04](diseno-cob-caja.md) aprobado el 2026-12-16; COB-01 COMPLETADO el 2026-12-16 (historial 2.170); COB-02 a COB-04 COMPLETADO el 2026-12-16 (historial 2.171); [diseño de COB-05 y COB-06](diseno-cob-cobranza.md) aprobado el 2026-12-17 (historial 2.172); COB-05 COMPLETADO el 2026-12-17 (historial 2.173); COB-06 COMPLETADO el 2026-12-17 (historial 2.174) |
 | 2B | Saldos del cliente y anticipos: COB-07 a COB-09 | PENDIENTE: espera la validación contable C-1 y C-2 |
 | 3 | Conciliación financiera: CON-01 a CON-05 | PENDIENTE |
-| 4 | Evolución operativa de siniestros: SIN-01 a SIN-05 | PENDIENTE |
+| 4 | Evolución operativa de siniestros: SIN-01 a SIN-05 | EN CURSO: [diseño de SIN-01](diseno-sin-01.md) aprobado el 2026-12-17 (historial 2.176); SIN-01 COMPLETADO el 2026-12-17 (historial 2.177) |
 | 5 | Gestión financiera de aseguradoras: ASE-01 a ASE-03 | PENDIENTE |
 | 6 | Validación integral: VAL-01 a VAL-07 | PENDIENTE |
 
@@ -149,6 +149,7 @@ Resultado de cada corrida de los tests: la local de cada entrega y la de la CI s
 
 | Fecha | Backend | Frontend | Notas |
 |---|---|---|---|
+| 2026-12-17 | Tests puntuales en verde: `BudgetSupplementTest` (9 nuevos, 157 aserciones); `tests/Feature/Budgets`, `Claims` y `Documents` (107, 2594 aserciones); `Receptions`, `Reports`, `Audit` y `Access` (88, 1435 aserciones); sobre MySQL 8.4.3 local, en bases temporales borradas al terminar, `BudgetSupplementTest`, `BudgetLifecycleTest` e `InsurerAuthorizationTest` (24, 470 aserciones); Pint sin pendientes | Vitest (`features/budgets`, `claims` y `diagnostics`: 18, con `BudgetLinks.test.tsx` nuevo), ESLint y build | SIN-01, presupuestos complementarios (historial 2.177). Corrida local en la rama `feature/sin-01-complementarios`, sin la suite completa. La vuelta atrás de la migración `000098` no se probó en MySQL. Revisión en navegador (SQLite) con administrador (alta del complementario, envío y resumen), recepcionista y jefe de taller (corregir el envío) y cajero (sin el botón) |
 | 2026-12-17 | 835 tests en verde, 16009 aserciones (antes de la próxima entrega); Pint sin pendientes | Vitest en verde (127), ESLint y build | COB-06, gestiones de cobranza (historial 2.174). Corrida de la CI sobre `main` (`0310e77`), no local, con el job `backend-tests-mysql` relanzado (historial 2.175). Fase 2A completa |
 | 2026-12-17 | Tests puntuales en verde: `tests/Feature/Claims`, `Clients`, `Insurers`, `Invoices`, `OperationApprovals`, `Tenancy` y `WorkOrderParts` (359, 8987 aserciones); Pint sin pendientes | ESLint (sin cambios en el frontend) | Valores únicos en los datos de los tests (historial 2.175). Corrida local en la rama `test/datos-unicos-clientes`, sin la suite completa. Sin revisión en el navegador: solo cambian los tests |
 | 2026-12-17 | Tests puntuales en verde: `CollectionActionTest` (9 nuevos, 452 aserciones); `tests/Feature/Clients`, `Notifications`, `Seeders`, `Roles`, `Access` y `Audit` (87, 1151 aserciones); sobre MySQL 8.4 local, `CollectionActionTest`, `ClientStatementTest` y `NotificationReminderTest` (22, 809 aserciones); Pint sin pendientes | Vitest (`features/collections`, `notifications` y `clients`: 17, con `CollectionActionForms.test.tsx` nuevo), ESLint y build | COB-06, gestiones de cobranza (historial 2.174). Corrida local en la rama `feature/cob-06-cobranza`, sin la suite completa. Revisión en navegador (SQLite) con administrador y cajera (alta con promesa, agenda, edición y seguimiento hecho) y recepcionista (sin tarjeta ni menú; 403 en `/collections`). Fase 2A completa |

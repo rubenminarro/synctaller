@@ -156,7 +156,7 @@ class ClaimSummaryService
     {
         $rows = Budget::where('reception_id', $claim->reception_id)
             ->where('status', '!=', BudgetStatus::CANCELLED)
-            ->with('items')
+            ->with(['items', 'parent'])
             ->orderBy('id')
             ->get()
             ->map(function (Budget $budget) use ($claim) {
@@ -173,6 +173,11 @@ class ClaimSummaryService
                     'code' => $budget->code,
                     'status' => $budget->status->value,
                     'status_label' => $budget->status->label(),
+                    // SIN-01: tipo, presupuesto inicial y envío a la aseguradora ("sin dato" = null).
+                    'kind' => $budget->kind->value,
+                    'parent_budget_id' => $budget->parent_budget_id,
+                    'parent_code' => $budget->parent?->code,
+                    'insurer_sent_at' => $budget->insurer_sent_at?->format('Y-m-d'),
                     'subtotal' => $subtotal,
                     'insurer_amount' => $insurer,
                     'owner_amount' => bcsub($subtotal, $insurer, 2),

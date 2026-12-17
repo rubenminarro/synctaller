@@ -4,7 +4,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { DataTable } from '@/components/ui/DataTable'
 import { PageBody, PageHeader } from '@/components/ui/Page'
 import { useAuth } from '@/features/auth/useAuth'
-import { BUDGET_STATUS, budgetsApi } from '@/features/budgets/api'
+import { BUDGET_KIND, BUDGET_STATUS, budgetsApi } from '@/features/budgets/api'
 import { budgetColumns } from '@/features/budgets/budgetColumns'
 import { useListParams } from '@/lib/useListParams'
 
@@ -14,10 +14,11 @@ export function BudgetsPage() {
   const navigate = useNavigate()
   const list = useListParams()
   const [status, setStatus] = useState('')
+  const [kind, setKind] = useState('')
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
 
-  const params = { ...list.params, status, date_from: dateFrom, date_to: dateTo }
+  const params = { ...list.params, status, kind, date_from: dateFrom, date_to: dateTo }
   const query = useQuery({
     queryKey: ['budgets', params],
     queryFn: () => budgetsApi.list(params),
@@ -54,6 +55,14 @@ export function BudgetsPage() {
               >
                 <option value="">Todos los estados</option>
                 {Object.entries(BUDGET_STATUS).map(([value, { label }]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <select className="form-select form-select-sm w-auto" aria-label="Filtrar por tipo" value={kind} onChange={(event) => filter(setKind)(event.target.value)}>
+                <option value="">Todos los tipos</option>
+                {Object.entries(BUDGET_KIND).map(([value, label]) => (
                   <option key={value} value={value}>
                     {label}
                   </option>

@@ -5,6 +5,9 @@
     <div><span class="strong">N°:</span> {{ $budget->code }}</div>
     <div><span class="strong">Fecha:</span> {{ $budget->created_at?->format('d/m/Y') }}</div>
     <div><span class="strong">Estado:</span> {{ $budget->status->label() }}</div>
+    @if ($budget->parent)
+        <div>Complementario del presupuesto {{ $budget->parent->code }}</div>
+    @endif
 @endsection
 
 @section('content')

@@ -185,6 +185,9 @@ Route::middleware('auth:sanctum')->scopeBindings()->group(function () {
 
     Route::get('budgets/{budget}/pdf', [BudgetController::class, 'pdf'])->name('budgets.pdf');
 
+    // Envío del presupuesto a la aseguradora (SIN-01).
+    Route::put('budgets/{budget}/insurer-sent', [BudgetController::class, 'insurerSent'])->name('budgets.insurer-sent');
+
     Route::apiResource('budgets.items', BudgetItemController::class);
 
     // Autorizaciones de la aseguradora (M6): versionadas e inmutables.

@@ -27,13 +27,16 @@ import { useAuth } from '@/features/auth/useAuth'
 import {
   BUDGET_ITEM_TYPES,
   BUDGET_STATUS,
+  budgetInput,
   budgetsApi,
   type Budget,
   type BudgetAction,
+  type BudgetLinkState,
   type BudgetDecisionInput,
   type BudgetItem,
 } from '@/features/budgets/api'
 import { BudgetItemFormModal } from '@/features/budgets/BudgetItemFormModal'
+import { BudgetKindInfo, BudgetLinkFields, DiagnosticDamageCard, InsurerSendInfo } from '@/features/budgets/BudgetLinks'
 import { ClientAcceptancesCard, ClientDecisionModal, ReacceptModal } from '@/features/budgets/ClientDecision'
 import { claimsApi } from '@/features/claims/api'
 import { AuthorizationCard } from '@/features/insurer-authorizations/AuthorizationCard'
@@ -41,7 +44,6 @@ import { StartWithoutAuthorization } from '@/features/internal-exceptions/StartW
 import { isReceptionOpen, receptionVehicleLabel } from '@/features/receptions/api'
 import { BudgetWorkOrder } from '@/features/work-orders/BudgetWorkOrder'
 import { formatDate, formatDateTime, formatDecimal, formatMoney } from '@/lib/format'
-import { nullIfEmpty } from '@/lib/forms'
 import { useApiMutation } from '@/lib/useApiMutation'
 import { toast } from '@/lib/toast'
 import { validationErrors } from '@/services/api'
@@ -204,6 +206,7 @@ function BudgetDetail({ budget }: { budget: Budget }) {
                       </dd>
                     </>
                   )}
+                  <BudgetKindInfo budget={budget} />
                   <dt className="col-5">Creado por</dt>
                   <dd className="col-7">{budget.creator ? `${budget.creator.first_name} ${budget.creator.last_name}` : '—'}</dd>
                   {budget.approved_at && (
@@ -215,7 +218,7 @@ function BudgetDetail({ budget }: { budget: Budget }) {
                   <dt className="col-12 d-flex align-items-center">
                     Notas
                     {can('budgets.update') && draft && (
-                      <IconButton label="Editar notas" icon={IconPencil} onClick={() => setEditingNotes(true)} />
+                      <IconButton label="Editar presupuesto" icon={IconPencil} onClick={() => setEditingNotes(true)} />
                     )}
                   </dt>
                   <dd className="col-12 mb-0" style={{ whiteSpace: 'pre-line' }}>
@@ -245,11 +248,13 @@ function BudgetDetail({ budget }: { budget: Budget }) {
                 </div>
               </div>
             )}
+            <InsurerSendInfo budget={budget} hasOpenClaim={claim?.status.value === 'open'} />
             <StartWithoutAuthorization budget={budget} claim={claim} />
             <BudgetWorkOrder budget={budget} />
           </div>
           <div className="col-12 col-lg-8">
             <BudgetItemsTable budget={budget} editable={draft} hasOpenClaim={claim?.status.value === 'open'} />
+            <DiagnosticDamageCard budget={budget} />
             <AuthorizationCard budget={budget} claim={claim} receptionOpen={receptionOpen} />
             {budget.client_acceptances && budget.client_acceptances.length > 0 && (
               <ClientAcceptancesCard acceptances={budget.client_acceptances} />
@@ -405,16 +410,23 @@ function BudgetItemsTable({ budget, editable, hasOpenClaim }: { budget: Budget; 
   )
 }
 
+/** Edición del borrador: notas, tipo (inicial o complementario de…) y daño del diagnóstico (SIN-01). */
 function NotesModal({ budget, onClose }: { budget: Budget; onClose: () => void }) {
   const [notes, setNotes] = useState(budget.notes ?? '')
-  const mutation = useApiMutation(() => budgetsApi.update(budget.id, nullIfEmpty(notes)), {
-    invalidate: [['budgets']],
-    successMessage: 'Notas actualizadas.',
+  const [links, setLinks] = useState<BudgetLinkState>({
+    parentId: budget.parent_budget_id === null ? '' : String(budget.parent_budget_id),
+    diagnosticItemIds: (budget.diagnostic_items ?? []).map((item) => item.id),
+  })
+  const mutation = useApiMutation(() => budgetsApi.update(budget.id, budgetInput(notes, links)), {
+    invalidate: [['budgets'], ['claims']],
+    successMessage: 'Presupuesto actualizado.',
     onSuccess: onClose,
   })
+  const errors = validationErrors(mutation.error)
 
   return (
-    <FormModal title="Notas del presupuesto" onClose={onClose} onSubmit={() => mutation.mutate()} isSubmitting={mutation.isPending}>
+    <FormModal title={`Editar ${budget.code}`} onClose={onClose} onSubmit={() => mutation.mutate()} isSubmitting={mutation.isPending}>
+      <BudgetLinkFields receptionId={budget.reception_id} budgetId={budget.id} value={links} onChange={setLinks} errors={errors} />
       <TextareaField
         label="Notas"
         name="notes"
@@ -423,7 +435,7 @@ function NotesModal({ budget, onClose }: { budget: Budget; onClose: () => void }
         autoFocus
         value={notes}
         onChange={(event) => setNotes(event.target.value)}
-        errors={validationErrors(mutation.error)}
+        errors={errors}
       />
     </FormModal>
   )

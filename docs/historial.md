@@ -2208,6 +2208,38 @@ usuario, fue la salida inmediata; la causa se corrigió aparte.
 | Arreglo | `Tests\TestCase::uniqueDigits($digits)`: un contador de la corrida con la cantidad de cifras pedida, distinto en cada llamada. Reemplaza esos sorteos en 12 archivos; solo cambian los tests |
 | Sin cambios | Los teléfonos (no son únicos), los emails con `Str::random` (36⁸ valores o más), los números de referencia y de certificado, y `claim_number` (no es único) |
 
+### 2.176 Diseño de los presupuestos complementarios (SIN-01, 2026-12-17)
+
+Con la Fase 2A completa y la CI de `main` en verde, se empezó la Fase 4 de la línea FCS (historial 2.147), la única sin
+bloqueo, con el [diseño de SIN-01](diseno-sin-01.md). El usuario lo aprobó el 2026-12-17 con las ocho preguntas de su
+sección 9 respondidas según la propuesta. Solo documentación: el código llega con la entrega.
+
+| Decisión | Resolución | Motivo |
+|---|---|---|
+| P-1 Entregas | Todo SIN-01 en una entrega y una rama | Tipo, envío y daño del diagnóstico son columnas del mismo presupuesto y se muestran en las mismas pantallas |
+| P-2 Padre | Solo un presupuesto inicial aprobado de la misma recepción | El complementario cubre lo que excede lo ya aprobado (P5 y P7 de la especificación de aseguradoras) |
+| P-3 Niveles | Un solo nivel: todos los complementarios cuelgan del inicial | Reportes y resumen del siniestro sin cadenas |
+| P-4 Alcance | Cualquier recepción, con o sin siniestro | El trabajo adicional también se documenta para un cliente particular |
+| P-5 Envío a la aseguradora | A mano, con fecha y medio opcional, con el presupuesto enviado o aprobado; corregible hasta la primera autorización; no bloquea nada | El envío al cliente y a la aseguradora son momentos distintos; la fecha alimenta el tiempo de autorización de ASE-03 |
+| P-6 Daño del diagnóstico | El presupuesto señala los ítems de diagnóstico que lo motivan, y se ven sus fotos | Vincula la evidencia sin copiar fotos ni atar cada línea a un ítem |
+| P-7 Datos existentes | Quedan "inicial", sin padre ni fecha de envío ("sin dato") | No se infiere un vínculo que nadie registró |
+| P-8 Cambios | Tipo, padre e ítems de diagnóstico solo en borrador | Igual que el resto del presupuesto: lo enviado no cambia |
+
+### 2.177 Presupuestos complementarios (SIN-01, 2026-12-17)
+
+Implementación del [diseño de SIN-01](diseno-sin-01.md) (historial 2.176), autorizada por el usuario el 2026-12-17. Primera
+tarea de la Fase 4 de la línea FCS. Regla 6.44.
+
+| Tema | Decisión |
+|---|---|
+| Datos | Migración `000098`: `budgets.kind` (`initial` por defecto), `parent_budget_id` (`restrictOnDelete`), `insurer_sent_at` (fecha), `insurer_sent_channel` e `insurer_sent_by`, y la tabla `budget_diagnostic_item` (en cascada con los dos lados). Enum `BudgetKind`. El medio del envío usa `ClientDecisionChannel`, como el de la autorización |
+| Padre | `BudgetService::ensureValidParent`: inicial, aprobado, de la misma recepción y distinto del propio presupuesto. `BUDGET_PARENT_INVALID` con el motivo en `message` |
+| Daño del diagnóstico | Se reemplaza la lista entera en cada alta o edición del borrador. La pantalla muestra las fotos de cada ítem con `GET diagnostic-items/{id}/photos` (permiso `diagnostic-item-photos.index`): el presupuesto solo trae `photos_count`, como decía el diseño |
+| Envío a la aseguradora | `PUT budgets/{id}/insurer-sent` con `insurer-authorizations.store`. Corrección bloqueada cuando ya hay fecha y una autorización; sin fecha previa se admite después de la autorización, con una fecha no posterior a la primera `decided_at` (regla 11) |
+| Pantallas | Alta del presupuesto con "Tipo" (solo si hay iniciales aprobados) y el daño del diagnóstico (con permiso de diagnósticos); la edición del borrador (antes solo notas) suma los dos campos. Detalle con el tipo, el inicial o los complementarios, la tarjeta "Daño del diagnóstico" y el envío a la aseguradora. Listado con la insignia "Complementario" y el filtro por tipo. Resumen del siniestro con los complementarios debajo de su inicial y la fecha de envío ("sin dato") |
+| Revisión en navegador | Sobre una base SQLite temporal: el administrador creó un complementario de BUD-000027 con el daño del diagnóstico (con sus 2 fotos), lo envió y registró el envío a la aseguradora; vio el inicial con su complementario, el listado filtrado y el resumen del siniestro. La recepcionista y el jefe de taller corrigieron el envío; el cajero lo ve sin el botón y sin las fotos (no tiene `diagnostic-item-photos.index`). Sin problemas |
+| Tests | `BudgetSupplementTest` (9): alta y detalle, presupuestos sin padre, padres inválidos, cambios solo en borrador, ítems de diagnóstico, envío (condiciones, fechas, corrección y autorización previa), resumen del siniestro y permisos por rol. Vitest: `BudgetLinks.test.tsx` (5) y `groupSupplements` (2) |
+
 ---
 
 ## 3. Frontend
