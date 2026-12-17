@@ -18,7 +18,7 @@ class InsurerTest extends PartsTestCase
     private function newClientData(array $overrides = []): array
     {
         return [
-            'document_number' => Ruc::withCheckDigit('8001'.random_int(1000, 9999)),
+            'document_number' => Ruc::withCheckDigit('8001'.self::uniqueDigits(4)),
             'business_name' => 'Seguros del Sur S.A.',
             'email' => Str::lower(Str::random(8)).'@example.com',
             'phone' => '+595211'.random_int(100000, 999999),

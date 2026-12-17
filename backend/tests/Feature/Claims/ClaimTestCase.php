@@ -33,7 +33,7 @@ abstract class ClaimTestCase extends InvoiceTestCase
     protected function insurer(): int
     {
         return $this->postJson('/api/insurers', ['client' => [
-            'document_number' => Ruc::withCheckDigit('8009'.random_int(1000, 9999)),
+            'document_number' => Ruc::withCheckDigit('8009'.self::uniqueDigits(4)),
             'business_name' => 'Seguros del Sur S.A.',
             'email' => Str::lower(Str::random(8)).'@example.com',
             'phone' => '+595211'.random_int(100000, 999999),
@@ -44,7 +44,7 @@ abstract class ClaimTestCase extends InvoiceTestCase
     {
         $brand = Brand::create(['name' => 'Marca '.Str::random(6)]);
         $client = Client::create([
-            'document_number' => '4'.random_int(100000, 999999),
+            'document_number' => '4'.self::uniqueDigits(6),
             'first_name' => 'Ana',
             'last_name' => 'Gomez',
             'phone' => '0981'.random_int(100000, 999999),

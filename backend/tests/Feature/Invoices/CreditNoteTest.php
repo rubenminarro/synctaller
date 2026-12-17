@@ -30,7 +30,7 @@ class CreditNoteTest extends InvoiceTestCase
     private function body(array $invoice, array $lines, array $overrides = []): array
     {
         return [
-            'number' => '001-001-'.random_int(1000000, 9999999),
+            'number' => '001-001-'.self::uniqueDigits(7),
             'stamp_number' => '12345678',
             'issue_date' => now()->toDateString(),
             'reason' => 'El cliente reclamó la mano de obra.',
