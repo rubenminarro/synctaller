@@ -2159,6 +2159,23 @@ sección 9 respondidas según la propuesta. Solo documentación: el código lleg
 | P-7 Edición | Solo notas, persona contactada, próximo contacto, responsable y el seguimiento; sin baja | Lo que pasó en el contacto no se reescribe; un error se corrige con otra gestión |
 | P-8 Recordatorio | Al responsable, o a quien registró si no hay responsable, una vez por gestión | Un aviso con dueño, sin repartirlo a todos los cobradores |
 
+### 2.173 Estado de cuenta del cliente (COB-05, 2026-12-17)
+
+Primera entrega del [diseño de COB-05 y COB-06](diseno-cob-cobranza.md) (historial 2.172), autorizada por el usuario el
+2026-12-17. Regla 6.42.
+
+| Tema | Decisión |
+|---|---|
+| API | `GET clients/{client}/statement` (`ClientStatementController`, `ClientStatementRequest`), JSON o `?format=csv|pdf`. Permiso nuevo `clients.statement` para el administrador y el cajero, en el seeder y en la migración `000095` para los talleres existentes. Sin `error_code` nuevos ni cambios en los contratos existentes |
+| Cálculo | `ClientStatementService::build` no calcula saldos: junta `FinancialLedgerQuery::forClient` (movimientos del período con el saldo anterior) y `ReportService::receivables` con el cliente (resumen y facturas pendientes a hoy), así que el saldo coincide con el reporte de cuentas por cobrar |
+| Parámetros | El diseño los nombraba `from` y `to`; se usaron `date_from` y `date_to`, con los mismos mensajes que los reportes, para que la pantalla y la API hablen igual que el resto de los filtros por período. Sin fechas, toda la historia |
+| Exportación | CSV propio (UTF-8 con BOM, `;`, coma decimal, como los reportes) y PDF `pdf.statement` sobre el layout de los comprobantes, con la leyenda "Documento informativo, sin valor fiscal". No usa `ReportExportService`: el estado de cuenta tiene encabezado del cliente, saldo anterior y totales que la exportación genérica no arma |
+| Frontend | `ClientStatementCard` en la ficha del cliente (con `clients.statement`): período propuesto de 3 meses (`defaultStatementPeriod`, en fecha local), resumen a hoy, movimientos con su saldo, facturas pendientes con enlace (con `invoices.show`) y descarga CSV y PDF. El reporte de cuentas por cobrar ya enlazaba a la ficha del cliente: sin cambios |
+| Tests | `ClientStatementTest` (6, 232 aserciones): el saldo y las facturas pendientes coinciden con el reporte de cuentas por cobrar; período con saldo anterior y resumen a hoy; validación del período y del formato, cliente inexistente y cliente sin documentos; CSV y PDF; permisos por rol; la migración (vuelta atrás y repetición). Vitest: `ClientStatementCard.test.tsx` (6): el período propuesto (también fin de mes y cambio de año), los parámetros sin fechas vacías, la tarjeta, los enlaces según el permiso y la descarga con el período elegido |
+| Navegador | Revisión (SQLite) con el administrador y la cajera: la tarjeta con el período propuesto y sin fecha desde, las descargas, un cliente con una factura vencida hace 47 días y el cliente de una aseguradora con retenciones y una anulación. La recepcionista no ve la tarjeta y la API le responde 403. La revisión corrigió el texto del vencimiento más antiguo ("Vence el" cuando todavía no venció) y la alineación de los importes y el número de factura en el PDF |
+| MySQL | Sin corrida en MySQL: la migración solo inserta el permiso, sin cambios de esquema ni consultas propias del motor |
+| Fuera de alcance | COB-06 (gestiones de cobranza), el envío por email (P-4) y el estado de cuenta por aseguradora (ASE-01) |
+
 ---
 
 ## 3. Frontend

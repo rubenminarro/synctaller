@@ -1406,3 +1406,23 @@ cerró— y fechas de apertura; `GET cash-sessions/{id}` con el resumen; `POST c
   después el pago, la sesión y la serie de recibos. Abrir bloquea la caja. Cobrar, pagar o registrar un movimiento
   bloquean la sesión y comprueban que siga abierta; cerrar bloquea la sesión y calcula el esperado con ella bloqueada, así
   que un cobro simultáneo entra antes del cierre o se rechaza con `CASH_SESSION_NOT_OPEN`.
+
+## 6.42 Estado de cuenta del cliente
+
+Tarea COB-05 de la línea FCS, Fase 2A ([`diseno-cob-cobranza.md`](diseno-cob-cobranza.md), aprobado por el usuario el
+2026-12-17, historial 2.172). Implementado el 2026-12-17 (historial 2.173; `ClientStatementService`).
+
+* **Endpoint:** `GET clients/{client}/statement`, permiso `clients.statement` (administrador y cajero; migración `000095`
+  para los talleres existentes). Responde JSON; con `?format=csv` o `?format=pdf`, el archivo
+  (`estado-de-cuenta-cliente-{id}[_{desde}_{hasta}].csv|pdf`).
+* **Período:** `date_from` y `date_to` opcionales, `AAAA-MM-DD`; `date_to` no puede ser anterior a `date_from`
+  (`VALIDATION_ERROR`). Sin fechas, toda la historia. La pantalla propone los últimos 3 meses hasta hoy (P-2).
+* **Sin saldos propios:** los movimientos, el saldo anterior, los totales de debe y haber y el saldo final son los de
+  `FinancialLedgerQuery` (FAC-07). El resumen (`summary`: saldo, vencido, facturas pendientes, vencimiento más antiguo y
+  máximo atraso) y las facturas pendientes (`pending_invoices`) son a hoy (`as_of`) y salen del mismo cálculo que el
+  reporte de cuentas por cobrar con el cliente, así que el saldo coincide con ese reporte. Montos con IVA, en guaraníes.
+* **Aseguradoras:** el estado de cuenta del cliente de una aseguradora funciona igual; los datos del siniestro llegan con
+  ASE-01.
+* **PDF:** datos del taller y del cliente, período, fecha de emisión, resumen, movimientos con el saldo anterior y los
+  totales, facturas pendientes y la leyenda "Documento informativo, sin valor fiscal". No se envía por email desde el
+  sistema (P-4).

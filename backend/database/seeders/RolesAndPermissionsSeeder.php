@@ -53,6 +53,8 @@ class RolesAndPermissionsSeeder extends Seeder
             'clients.show',
             'clients.update',
             'clients.destroy',
+            /* COB-05: estado de cuenta del cliente (matriz de permisos, "Fase 2A"). En los talleres existentes, migración 000095 */
+            'clients.statement',
 
             /* brand permissions */
             'brands.index',
@@ -586,7 +588,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'cajero' => [
                 'description' => 'Facturación, cobros y caja',
                 'permissions' => [
-                    'clients.index', 'clients.show',
+                    'clients.index', 'clients.show', 'clients.statement',
                     'budgets.index', 'budgets.show',
                     'work-orders.index', 'work-orders.show',
                     'invoice-stamps.index',

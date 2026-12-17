@@ -7,7 +7,8 @@ Diseño funcional y de datos de las tareas COB-05 y COB-06 de la Fase 2A de la l
 reutilizan lo de este diseño.
 
 **Estado:** APROBADO por el usuario el 2026-12-17, con las ocho preguntas de la sección 9 respondidas según la propuesta
-(historial 2.172). Pendiente de implementar: primero COB-05 y después COB-06 (P-1).
+(historial 2.172). COB-05 implementada el 2026-12-17 (historial 2.173), con los parámetros del período llamados
+`date_from` y `date_to`, como en los reportes; regla 6.42. Pendiente de implementar: COB-06 (P-1).
 
 ## 1. Punto de partida
 

@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\ClaimController;
 use App\Http\Controllers\Api\ClaimDocumentController;
 use App\Http\Controllers\Api\ClientController;
 use App\Http\Controllers\Api\ClientNotificationController;
+use App\Http\Controllers\Api\ClientStatementController;
 use App\Http\Controllers\Api\ClientVehicleController;
 use App\Http\Controllers\Api\CreditNoteDocumentController;
 use App\Http\Controllers\Api\DiagnosticController;
@@ -96,6 +97,9 @@ Route::middleware('auth:sanctum')->scopeBindings()->group(function () {
     Route::apiResource('clients', ClientController::class);
 
     Route::apiResource('clients.vehicles', ClientVehicleController::class)->only(['index', 'store', 'show']);
+
+    // COB-05: estado de cuenta del cliente (JSON, CSV o PDF).
+    Route::get('clients/{client}/statement', [ClientStatementController::class, 'show'])->name('clients.statement');
 
     Route::apiResource('brands', BrandController::class);
 
