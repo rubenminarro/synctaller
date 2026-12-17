@@ -261,7 +261,7 @@ Todos **COMPLETADOS** según el [criterio](#criterio), salvo la caja (**EN DESAR
 |---|---|
 | Objetivo | Caja por puesto: sesiones, operaciones en efectivo y otros medios, y cierre con arqueo ([diseño](diseno-cob-caja.md)) |
 | Implementado | COB-01 (2026-12-16, historial 2.170): cajas con nombre, estado y usuarios autorizados; pantalla `/cash-registers`. COB-02 a COB-04 (2026-12-16, historial 2.171): sesiones con fondo inicial, cobros y pagos a proveedores vinculados a la sesión (selector de caja), movimientos manuales, ajuste para exigir caja en efectivo y cierre con arqueo (esperado, contado, diferencia justificada y aprobación por SEG-04); pantalla `/cash-sessions` |
-| Pendiente | COB-05 (estado de cuenta) y COB-06 (cobranza), con diseño propio |
+| Pendiente | COB-05 (estado de cuenta) y COB-06 (cobranza), con su [diseño](diseno-cob-cobranza.md) aprobado el 2026-12-17 (historial 2.172) |
 | Reglas | `reglas-de-negocio.md` 6.41 |
 | Depende de | Pagos, pagos a proveedores, autorización adicional (SEG-04) |
 | Tests | `CashRegister` 6, `CashSession` 8, `CashOperations` 4; escenarios `apertura` y `cierre` de `billing_concurrency.php` |

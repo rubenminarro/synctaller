@@ -2142,6 +2142,23 @@ el plan el 2026-12-16, con tres decisiones nuevas según la propuesta. Regla 6.4
 | MySQL | En MySQL 8.4.3 local, en bases temporales borradas al terminar: `tests/Feature/Cash` y `CancellationTraceTest` en verde (20, 492 aserciones) y `billing_concurrency.php` en verde en todos los escenarios (8 procesos) |
 | Navegador | Revisión (SQLite) con la cajera (apertura, cobro en efectivo con vuelto, retiro, detalle con el esperado de 130.000 y cierre sin diferencia), el administrador (fondo sugerido, dos cajas abiertas con el selector obligatorio, anulación en la sesión del pago, cierre con faltante pendiente de aprobación y el ajuste), un segundo administrador (aprueba el cierre) y la recepcionista (403 y sin ítems de caja). Con el ajuste encendido, la cajera cobra en la caja que abrió el administrador, porque la sesión es de la caja (regla 8) |
 
+### 2.172 Diseño del estado de cuenta y de las gestiones de cobranza (COB-05 y COB-06, 2026-12-17)
+
+Con COB-01 a COB-04 en `main` y la CI en verde, se escribió el [diseño de COB-05 y COB-06](diseno-cob-cobranza.md), que
+cierra la Fase 2A de la línea FCS (historial 2.147). El usuario lo aprobó el 2026-12-17 con las ocho preguntas de su
+sección 9 respondidas según la propuesta. Solo documentación: el código llega con cada entrega.
+
+| Decisión | Resolución | Motivo |
+|---|---|---|
+| P-1 Entregas | COB-05 y después COB-06, cada una en su rama | El estado de cuenta se usa solo; la cobranza suma tabla, recordatorio y pantalla propios |
+| P-2 Período | La pantalla propone los últimos 3 meses, con el saldo anterior, y se puede cambiar | Muestra lo reciente sin perder el saldo arrastrado (FAC-07, P-5) |
+| P-3 Facturas pendientes | El estado de cuenta suma las facturas con saldo, su vencimiento y atraso, y un resumen de saldo y vencido | Responde "qué debe y desde cuándo" sin ir al reporte; usa el mismo cálculo que las cuentas por cobrar |
+| P-4 Email | Sin envío desde el sistema en esta entrega: se descarga el PDF | Menor alcance; el envío puede sumarse después con los avisos al cliente |
+| P-5 Promesa | El backend deriva el estado de la promesa (`pending`, `kept`, `broken`) de los pagos y retenciones vigentes entre la gestión y la fecha prometida | El cliente no duplica cálculos; una promesa incumplida aparece sola en la agenda |
+| P-6 Seguimiento | Se cierra al registrar otra gestión del mismo cliente, o a mano | La gestión siguiente es la prueba de que se hizo el contacto |
+| P-7 Edición | Solo notas, persona contactada, próximo contacto, responsable y el seguimiento; sin baja | Lo que pasó en el contacto no se reescribe; un error se corrige con otra gestión |
+| P-8 Recordatorio | Al responsable, o a quien registró si no hay responsable, una vez por gestión | Un aviso con dueño, sin repartirlo a todos los cobradores |
+
 ---
 
 ## 3. Frontend

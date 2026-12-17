@@ -527,7 +527,7 @@ diseño técnico listo, pero su implementación espera C-1 y C-2.
 | 1 | FAC-06 | COMPLETADO el 2026-12-16 (historial 2.166) | — |
 | 1 | FAC-07 | COMPLETADO el 2026-12-16 (historial 2.167) | — |
 | 1 | FAC-08 | COMPLETADO el 2026-12-16 (historial 2.168, [diseño](diseno-fac-08.md)) | — |
-| 2A | COB-01 a COB-06 | EN CURSO: [diseño de COB-01 a COB-04](diseno-cob-caja.md) aprobado el 2026-12-16; COB-01 COMPLETADO el 2026-12-16 (historial 2.170); COB-02 a COB-04 COMPLETADO el 2026-12-16 (historial 2.171) | — (Fase 1, D-07a a D-07d y D-16 resueltas el 2026-12-16) |
+| 2A | COB-01 a COB-06 | EN CURSO: [diseño de COB-01 a COB-04](diseno-cob-caja.md) aprobado el 2026-12-16; COB-01 COMPLETADO el 2026-12-16 (historial 2.170); COB-02 a COB-04 COMPLETADO el 2026-12-16 (historial 2.171); [diseño de COB-05 y COB-06](diseno-cob-cobranza.md) aprobado el 2026-12-17 (historial 2.172) | — (Fase 1, D-07a a D-07d y D-16 resueltas el 2026-12-16) |
 | 2B | COB-07 a COB-09 | PENDIENTE | C-1, C-2 |
 | 3 | CON-01 a CON-05 | PENDIENTE | Fase 2A, C-3, C-4 |
 | 4 | SIN-01 a SIN-05 | PENDIENTE | — (Fase 0 completa el 2026-12-15) |
