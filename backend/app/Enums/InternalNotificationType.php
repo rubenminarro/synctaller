@@ -17,10 +17,13 @@ enum InternalNotificationType: string
     // SEG-04: van por permiso (quien puede aprobar) y al solicitante, no por rol.
     case OPERATION_APPROVAL_REQUESTED = 'operation_approval_requested';
     case OPERATION_APPROVAL_DECIDED = 'operation_approval_decided';
+    // COB-06: va al responsable del seguimiento, no por rol.
+    case COLLECTION_FOLLOW_UP = 'collection_follow_up';
 
     public function label(): string
     {
         return match ($this) {
+            self::COLLECTION_FOLLOW_UP => 'Seguimiento de cobranza',
             self::OPERATION_APPROVAL_REQUESTED => 'Solicitud pendiente de aprobación',
             self::OPERATION_APPROVAL_DECIDED => 'Solicitud de aprobación decidida',
             self::BUDGET_APPROVED => 'Presupuesto aprobado',

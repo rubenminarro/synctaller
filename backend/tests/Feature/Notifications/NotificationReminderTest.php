@@ -228,7 +228,7 @@ class NotificationReminderTest extends InvoiceTestCase
 
         Log::shouldHaveReceived('info')
             ->withArgs(fn (string $message, array $context = []) => $message === 'Recordatorios registrados.'
-                && $context === ['tenant_id' => self::TEST_TENANT_ID, 'invoices' => 0, 'maintenances' => 0, 'accounts_payable' => 0, 'invoice_stamps' => 0])
+                && $context === ['tenant_id' => self::TEST_TENANT_ID, 'invoices' => 0, 'maintenances' => 0, 'accounts_payable' => 0, 'invoice_stamps' => 0, 'collection_follow_ups' => 0])
             ->once();
     }
 }

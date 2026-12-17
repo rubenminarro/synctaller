@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\ClientController;
 use App\Http\Controllers\Api\ClientNotificationController;
 use App\Http\Controllers\Api\ClientStatementController;
 use App\Http\Controllers\Api\ClientVehicleController;
+use App\Http\Controllers\Api\CollectionActionController;
 use App\Http\Controllers\Api\CreditNoteDocumentController;
 use App\Http\Controllers\Api\DiagnosticController;
 use App\Http\Controllers\Api\DiagnosticItemController;
@@ -100,6 +101,10 @@ Route::middleware('auth:sanctum')->scopeBindings()->group(function () {
 
     // COB-05: estado de cuenta del cliente (JSON, CSV o PDF).
     Route::get('clients/{client}/statement', [ClientStatementController::class, 'show'])->name('clients.statement');
+
+    // COB-06: gestiones de cobranza (sin baja). Antes del apiResource: si no, collection-actions/{id} captura la URL.
+    Route::get('collection-actions/assignees', [CollectionActionController::class, 'assignees'])->name('collection-actions.assignees');
+    Route::apiResource('collection-actions', CollectionActionController::class)->only(['index', 'store', 'show', 'update']);
 
     Route::apiResource('brands', BrandController::class);
 

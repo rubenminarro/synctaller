@@ -56,9 +56,11 @@ class ClientService
 
         if ($client->vehicles()->exists()
             || $client->receptions()->withTrashed()->exists()
-            || $client->invoices()->exists()) {
+            || $client->invoices()->exists()
+            // COB-06 (regla 18): las gestiones de cobranza quedan como historia del cliente.
+            || $client->collectionActions()->exists()) {
             throw new ClientException(
-                'El cliente tiene vehículos, recepciones o facturas y no puede eliminarse.',
+                'El cliente tiene vehículos, recepciones, facturas o gestiones de cobranza y no puede eliminarse.',
                 409,
                 'CLIENT_IN_USE'
             );

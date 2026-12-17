@@ -160,8 +160,8 @@ Operar una caja exige además figurar entre sus usuarios autorizados (COB-01): e
 
 COB-01 (historial 2.170) crea los cinco `cash-registers.*` (migración `000090`). COB-02 a COB-04 (historial 2.171) crean
 `cash-sessions.index`, `.show`, `.open`, `.close`, `cash-movements.store` y `.cancel`, y `cash-sessions.approve-difference`
-de SEG-04 (migración `000094`). COB-05 (historial 2.173) crea `clients.statement` (migración `000095`).
-`collection-actions.*` llega con COB-06.
+de SEG-04 (migración `000094`). COB-05 (historial 2.173) crea `clients.statement` (migración `000095`) y COB-06
+(historial 2.174), `collection-actions.index`, `.store` y `.update` (migración `000097`).
 
 ### Fase 2B: saldos del cliente (sujeta a C-1 y C-2)
 

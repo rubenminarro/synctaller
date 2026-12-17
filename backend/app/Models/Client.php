@@ -76,6 +76,14 @@ class Client extends Model
     }
 
     /**
+     * Gestiones de cobranza (COB-06).
+     */
+    public function collectionActions(): HasMany
+    {
+        return $this->hasMany(CollectionAction::class);
+    }
+
+    /**
      * Aseguradora vinculada (vigente), si el cliente es una.
      */
     public function insurer(): HasOne

@@ -1426,3 +1426,38 @@ Tarea COB-05 de la línea FCS, Fase 2A ([`diseno-cob-cobranza.md`](diseno-cob-co
 * **PDF:** datos del taller y del cliente, período, fecha de emisión, resumen, movimientos con el saldo anterior y los
   totales, facturas pendientes y la leyenda "Documento informativo, sin valor fiscal". No se envía por email desde el
   sistema (P-4).
+
+## 6.43 Gestiones de cobranza
+
+Tarea COB-06 de la línea FCS, Fase 2A ([`diseno-cob-cobranza.md`](diseno-cob-cobranza.md), reglas 7 a 18, aprobado por
+el usuario el 2026-12-17, historial 2.172). Implementado el 2026-12-17 (historial 2.174; `CollectionService`).
+
+* **Gestión:** un contacto con el cliente por una deuda (`collection_actions`): cliente, factura opcional (sin factura,
+  la gestión es por la deuda total), fecha y hora del contacto (por defecto ahora; no puede ser futura), canal
+  (`phone`, `whatsapp`, `email`, `in_person`, `other`), resultado (`promise`, `contacted`, `no_answer`, `dispute`,
+  `wrong_contact`, `other`), persona contactada y notas. Se puede registrar aunque el cliente no deba nada.
+* **Factura:** tiene que ser una factura emitida del mismo cliente (`VALIDATION_ERROR` en `invoice_id`).
+* **Promesa:** con el resultado `promise`, el importe (entero, mayor que cero) y la fecha prometidos son obligatorios, y
+  la fecha no puede ser anterior al contacto; con otro resultado no se aceptan (`VALIDATION_ERROR`).
+* **Estado de la promesa, derivado por la API** (`promise_status`, con `promise_paid`): suma los pagos y las retenciones
+  registrados (no anulados) del cliente, o solo de la factura si la gestión tiene una, con fecha entre el día del
+  contacto y la fecha prometida. `kept` (cumplida) si llegan al importe prometido; si no, `pending` mientras la fecha no
+  pasó y `broken` (incumplida) después. El listado filtra por ese mismo cálculo (`promise_status`).
+* **Seguimiento:** con `next_contact_date` (hoy o después) la gestión queda con el seguimiento `pending` y un responsable:
+  el indicado o, si no, quien registra. El responsable tiene que ser un usuario no dado de baja con
+  `collection-actions.store` (`GET collection-actions/assignees` da la lista). Registrar una gestión nueva de un cliente
+  pasa a `done` todos sus seguimientos pendientes; también se marca hecho a mano (`follow_up_done: true`). Un seguimiento
+  hecho no vuelve a `pending` ni cambia de fecha o responsable.
+* **Edición:** solo las notas, la persona contactada, el próximo contacto (vacío quita el seguimiento) y el responsable,
+  más marcar el seguimiento hecho. Cliente, factura, fecha, canal, resultado y promesa no se modifican (`prohibited`, con
+  `VALIDATION_ERROR`): si fueron un error, se registra otra gestión. Se audita (`collection_action`). No hay baja.
+* **Recordatorio:** el comando diario de avisos (`NotificationReminderService`, clave `collection_follow_ups`) deja en la
+  bandeja del responsable un aviso `collection_follow_up` por cada seguimiento `pending` cuya fecha llegó, una sola vez
+  por gestión (`reminded_at`; una fecha nueva vuelve a habilitarlo). Lleva el cliente, la fecha y el saldo a hoy, y
+  enlaza a la ficha del cliente.
+* **Agenda:** `follow_up_until` lista los seguimientos `pending` con fecha hasta ese día, por fecha; con `assigned_to`,
+  los de un responsable.
+* **Permisos:** `collection-actions.index` (listar y ver), `.store` (registrar y la lista de responsables) y `.update`,
+  para el administrador y el cajero (migración `000097` para los talleres existentes).
+* **Baja del cliente:** un cliente con gestiones no se puede eliminar (`409 CLIENT_IN_USE`, como con vehículos,
+  recepciones o facturas).

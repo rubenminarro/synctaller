@@ -24,7 +24,7 @@ D-16, que el usuario resolvió el 2026-12-16 (historial 2.169); su [diseño de C
 aprobó ese día y COB-01 (cajas y usuarios autorizados) se completó el 2026-12-16 (historial 2.170), y COB-02 a COB-04
 (sesiones, operaciones y cierre con arqueo) el mismo día (2.171). El [diseño de COB-05 y COB-06](diseno-cob-cobranza.md)
 (estado de cuenta y gestiones de cobranza) se aprobó el 2026-12-17 (historial 2.172) y COB-05 (estado de cuenta del
-cliente) se completó ese día (2.173). Sigue COB-06. La siguiente entrega espera la autorización del usuario. Lo pendiente sin fase está en "Pendiente sin fase".
+cliente) se completó ese día (2.173), y COB-06 (gestiones de cobranza) también (2.174): la Fase 2A está completa. La siguiente entrega espera la autorización del usuario. Lo pendiente sin fase está en "Pendiente sin fase".
 
 ## Fases
 
@@ -82,7 +82,7 @@ Plan aprobado el 2026-12-11 (historial 2.147). Tareas, dependencias, criterios d
 |---|---|---|
 | 0 | Integridad y seguridad: INT-01 a INT-05, SEG-01 a SEG-04 | COMPLETADO el 2026-12-15: INT-01 e INT-03 el 2026-12-11 (historial 2.148 y 2.149), INT-04, INT-02 (mitigación), SEG-01, SEG-02, SEG-03 y SEG-04 el 2026-12-14 (2.150 a 2.154 y 2.157) e INT-05 el 2026-12-15 (2.158); la regla definitiva de INT-02 espera N-1 |
 | 1 | Consolidación de facturación: FAC-01 a FAC-08 | COMPLETADO el 2026-12-16: FAC-04, FAC-01, FAC-05 y FAC-02 el 2026-12-15 (historial 2.161 a 2.164), FAC-03, FAC-06, FAC-07 y FAC-08 el 2026-12-16 (2.165 a 2.168); el borrado físico de los adjuntos de FAC-03 espera N-3 |
-| 2A | Caja, estado de cuenta y cobranza: COB-01 a COB-06 | EN CURSO: [diseño de COB-01 a COB-04](diseno-cob-caja.md) aprobado el 2026-12-16; COB-01 COMPLETADO el 2026-12-16 (historial 2.170); COB-02 a COB-04 COMPLETADO el 2026-12-16 (historial 2.171); [diseño de COB-05 y COB-06](diseno-cob-cobranza.md) aprobado el 2026-12-17 (historial 2.172); COB-05 COMPLETADO el 2026-12-17 (historial 2.173) |
+| 2A | Caja, estado de cuenta y cobranza: COB-01 a COB-06 | COMPLETADA el 2026-12-17: [diseño de COB-01 a COB-04](diseno-cob-caja.md) aprobado el 2026-12-16; COB-01 COMPLETADO el 2026-12-16 (historial 2.170); COB-02 a COB-04 COMPLETADO el 2026-12-16 (historial 2.171); [diseño de COB-05 y COB-06](diseno-cob-cobranza.md) aprobado el 2026-12-17 (historial 2.172); COB-05 COMPLETADO el 2026-12-17 (historial 2.173); COB-06 COMPLETADO el 2026-12-17 (historial 2.174) |
 | 2B | Saldos del cliente y anticipos: COB-07 a COB-09 | PENDIENTE: espera la validación contable C-1 y C-2 |
 | 3 | Conciliación financiera: CON-01 a CON-05 | PENDIENTE |
 | 4 | Evolución operativa de siniestros: SIN-01 a SIN-05 | PENDIENTE |
@@ -149,6 +149,7 @@ Resultado de cada corrida de los tests: la local de cada entrega y la de la CI s
 
 | Fecha | Backend | Frontend | Notas |
 |---|---|---|---|
+| 2026-12-17 | Tests puntuales en verde: `CollectionActionTest` (9 nuevos, 452 aserciones); `tests/Feature/Clients`, `Notifications`, `Seeders`, `Roles`, `Access` y `Audit` (87, 1151 aserciones); sobre MySQL 8.4 local, `CollectionActionTest`, `ClientStatementTest` y `NotificationReminderTest` (22, 809 aserciones); Pint sin pendientes | Vitest (`features/collections`, `notifications` y `clients`: 17, con `CollectionActionForms.test.tsx` nuevo), ESLint y build | COB-06, gestiones de cobranza (historial 2.174). Corrida local en la rama `feature/cob-06-cobranza`, sin la suite completa. Revisión en navegador (SQLite) con administrador y cajera (alta con promesa, agenda, edición y seguimiento hecho) y recepcionista (sin tarjeta ni menú; 403 en `/collections`). Fase 2A completa |
 | 2026-12-17 | 826 tests en verde, 15557 aserciones (antes de COB-06); Pint sin pendientes | Vitest en verde (122), ESLint y build | COB-05, estado de cuenta del cliente (historial 2.173). Corrida de la CI sobre `main` (`f603136`), no local |
 | 2026-12-17 | Tests puntuales en verde: `ClientStatementTest` (6 nuevos, 232 aserciones); `tests/Feature/Seeders`, `Roles`, `Access`, `Reports` y `FinancialLedgerQueryTest` (50, 1156 aserciones); Pint sin pendientes | Vitest (`features/clients`: 12, con `ClientStatementCard.test.tsx` nuevo), ESLint y build | COB-05, estado de cuenta del cliente (historial 2.173). Corrida local en la rama `feature/cob-05-estado-cuenta`, sin la suite completa. Revisión en navegador (SQLite) con administrador y cajera (tarjeta, período y descargas) y recepcionista (sin la tarjeta; 403 en la API) |
 | 2026-12-17 | 820 tests en verde, 15325 aserciones (antes de COB-05 y COB-06); sobre MySQL 9.7.4, la suite `Feature`: 678 en verde, 12482 aserciones, y `billing_concurrency.php` en verde (8 procesos, 2 rondas, con los escenarios `apertura` y `cierre`); Pint sin pendientes | Vitest en verde (116), ESLint y build | COB-02 a COB-04, sesiones, operaciones y cierre con arqueo (historial 2.171). Corrida de la CI sobre `main` (`cf12f9e`), no local |

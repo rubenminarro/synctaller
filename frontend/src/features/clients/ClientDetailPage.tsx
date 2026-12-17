@@ -10,6 +10,7 @@ import { useAuth } from '@/features/auth/useAuth'
 import { clientsApi, type Client } from '@/features/clients/api'
 import { ClientFormModal } from '@/features/clients/ClientFormModal'
 import { ClientStatementCard } from '@/features/clients/ClientStatementCard'
+import { ClientCollectionActionsCard } from '@/features/collections/ClientCollectionActionsCard'
 import { ClientNotificationsCard } from '@/features/notifications/ClientNotificationsCard'
 import type { Vehicle } from '@/features/vehicles/api'
 import { VehicleFormModal } from '@/features/vehicles/VehicleFormModal'
@@ -168,6 +169,11 @@ function ClientDetail({ client }: { client: Client }) {
           {can('clients.statement') && (
             <div className="col-12">
               <ClientStatementCard clientId={client.id} />
+            </div>
+          )}
+          {can('collection-actions.index') && (
+            <div className="col-12">
+              <ClientCollectionActionsCard client={{ id: client.id, name: client.display_name }} />
             </div>
           )}
           {can('client-notifications.index') && (

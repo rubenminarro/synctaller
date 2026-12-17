@@ -7,6 +7,7 @@ use App\Enums\InternalNotificationType;
 use App\Enums\OperationApprovalStatus;
 use App\Enums\SensitiveOperation;
 use App\Models\Budget;
+use App\Models\CollectionAction;
 use App\Models\InvoiceStamp;
 use App\Models\OperationApproval;
 use App\Models\Part;
@@ -15,6 +16,7 @@ use App\Models\WorkOrder;
 use App\Models\WorkOrderPart;
 use App\Notifications\WorkshopNotification;
 use App\Support\Decimal;
+use App\Support\Format;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 use Spatie\Permission\Models\Role;
@@ -164,6 +166,24 @@ class InternalNotificationService
             $title,
             $message,
             ['type' => 'operation_approval', 'id' => $approval->id, 'code' => null]
+        ));
+    }
+
+    /**
+     * COB-06 (regla 14): llegó la fecha del próximo contacto de una gestión de cobranza. Va al responsable o, si no hay,
+     * a quien la registró, con el saldo del cliente a hoy; el enlace lleva a la ficha del cliente.
+     */
+    public function collectionFollowUp(CollectionAction $action, string $balance): void
+    {
+        $action->loadMissing(['client', 'assignee', 'creator']);
+        $client = $action->client;
+        $date = $action->next_contact_date->format('d/m/Y');
+
+        ($action->assignee ?? $action->creator)?->notify(new WorkshopNotification(
+            InternalNotificationType::COLLECTION_FOLLOW_UP,
+            'Seguimiento de cobranza',
+            "Contactar a {$client->display_name} (próximo contacto: {$date}). Saldo a hoy: ".Format::money($balance).'.',
+            ['type' => 'client', 'id' => $client->id, 'code' => null]
         ));
     }
 
