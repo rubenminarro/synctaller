@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\InsurerAuthorizationDecision;
+use App\Enums\InsurerRejectionReason;
 use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -22,6 +23,7 @@ class InsurerAuthorizationItem extends Model
         'budgeted_quantity',
         'budgeted_total',
         'decision',
+        'rejection_reason',
         'authorized_quantity',
         'authorized_unit_price',
         'authorized_total',
@@ -32,6 +34,7 @@ class InsurerAuthorizationItem extends Model
     {
         return [
             'decision' => InsurerAuthorizationDecision::class,
+            'rejection_reason' => InsurerRejectionReason::class,
             'budgeted_quantity' => 'decimal:2',
             'budgeted_total' => 'decimal:2',
             'authorized_quantity' => 'decimal:2',

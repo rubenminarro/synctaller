@@ -2274,6 +2274,42 @@ tarea de la Fase 4 de la línea FCS. Regla 6.45.
 | Revisión en navegador | Sobre una base SQLite temporal: el administrador registró "Inspección del perito" con un documento; la recepcionista editó notas y seguimiento; el jefe de taller vio el error de "Otra" sin notas, la registró con notas y la cerró a mano, y vio la sugerencia "Facturación y entrega"; el cajero vio ficha, listado y tablero sin acciones; el mecánico, 403 en el tablero y sin el ítem del menú. Detalles menores sin corregir: la ayuda de las notas de "Otra" se repite junto al error, y el tablero muestra también las columnas vacías |
 | Tests | `ClaimStageTest` (10): alta y cierre de la anterior, validaciones, edición limitada, cierre manual, cierre automático y reapertura, sugerencia (con un complementario durante la reparación y con OT terminadas), tablero con filtros y permisos por rol. Sobre MySQL 8.4.3, en bases temporales: `ClaimStageTest` y `BudgetSupplementTest` (19). Vitest: `ClaimStages.test.tsx` (6). No se probó la vuelta atrás de las migraciones `000099` y `000100` |
 
+### 2.180 Diseño de la vigencia, los motivos de rechazo y los requisitos de las aseguradoras (SIN-03, 2026-12-17)
+
+Con SIN-02 en `main` y la CI en verde (`c320040`), se escribió el [diseño de SIN-03](diseno-sin-03.md), que aplica la
+decisión D-11 del plan (requisitos de las aseguradoras solo informativos). El usuario lo aprobó el 2026-12-17 con las once
+preguntas de su sección 9 respondidas según la propuesta. Solo documentación: el código llega con la entrega.
+
+| Decisión | Resolución | Motivo |
+|---|---|---|
+| P-1 Vencida | Solo se señala (insignia, alerta del resumen y marcador del tablero); crear la OT sigue permitido | El plan pide autorizaciones más completas sin bloqueos nuevos; la confirmación con la aseguradora la hace una persona |
+| P-2 Corrección | La vigencia se informa al registrar y no se edita; para extenderla, una versión nueva | La autorización sigue siendo inmutable (M6); una versión que no sube importes no pide evidencia |
+| P-3 Plazo habitual | Opcional en la ficha de la aseguradora (1 a 365 días); propone la fecha en el formulario | Evita cargar la misma fecha a mano; la API no la completa sola |
+| P-4 Hasta cuándo | La marca se muestra mientras ninguna OT del presupuesto empezó | Con el trabajo en curso, la vigencia ya cumplió su función |
+| P-5 Motivos | Ocho motivos fijos en el código, con "Otro" y notas obligatorias | ASE-03 y SIN-04 necesitan valores conocidos; un ABM no hace falta todavía |
+| P-6 Obligatorio | En las líneas no cubiertas y parciales de las autorizaciones nuevas; las anteriores quedan sin motivo | Sin el motivo no se puede analizar después; no se inventa en las existentes |
+| P-7 Requisitos | Lista de control por siniestro: cumplido, no corresponde o pendiente, con notas y documento opcional | D-11: informa lo que falta sin bloquear |
+| P-8 Avisos | Sin aviso en la bandeja en esta entrega | Menor alcance; el presupuesto, el siniestro y el tablero lo muestran |
+| P-9 Quién marca | Con `claims.update` (administrador, recepcionista y jefe de taller) | No hace falta un permiso nuevo; el cajero consulta |
+| P-10 Estado | Siniestro abierto o cerrado; cancelado no (`CLAIM_REQUIREMENT_CLAIM_CANCELLED`) | Los requisitos de facturación suelen cumplirse después de la entrega |
+| P-11 Entregas | Todo SIN-03 en una entrega y una rama | Vigencia, motivos y requisitos tocan las mismas pantallas |
+
+### 2.181 Vigencia de la autorización, motivos de rechazo y requisitos de las aseguradoras (SIN-03, 2026-12-17)
+
+Implementación del [diseño de SIN-03](diseno-sin-03.md) (historial 2.180), autorizada por el usuario el 2026-12-17. Tercera
+tarea de la Fase 4 de la línea FCS. Regla 6.46.
+
+| Tema | Decisión |
+|---|---|
+| Datos | Migración `000101`: `valid_until` en la autorización, `rejection_reason` en sus líneas, `authorization_validity_days` en la aseguradora y las tablas `insurer_requirements` y `claim_requirement_checks` (única por siniestro y requisito; documento opcional). Migración `000102`: los permisos `insurer-requirements.*` en los talleres existentes. Enums `InsurerRejectionReason` (8 motivos) y `ClaimRequirementStatus` |
+| Vencimiento | Lo calcula la API (`InsurerAuthorization::expiryMatters`, `isExpired`, `expiresSoon`, `daysToExpiry`) con la fecha del taller: solo cuenta en la versión vigente, con fecha y sin OT del presupuesto empezada. "Vence pronto" es a 7 días o menos. Contrato aditivo: `valid_until`, `is_expired`, `expires_soon` y `days_to_expiry` en la autorización y en el presupuesto |
+| Motivo | Obligatorio en líneas parciales y no cubiertas, prohibido en las autorizadas; con "Otro", las notas de la línea son obligatorias. Las líneas anteriores a SIN-03 quedan sin motivo y la pantalla dice "Sin motivo informado" |
+| Requisitos | ABM en la ficha de la aseguradora (`insurers/{insurer}/requirements`), nombre único sin distinguir mayúsculas, baja que se convierte en desactivación (409 `INSURER_REQUIREMENT_IN_USE`) si ya se marcó en algún siniestro. Lista del siniestro en `claims/{claim}/requirements` (`PUT` para marcar con `claims.update`; "pendiente" borra la marca). Un documento usado en una marca no se da de baja (`CLAIM_DOCUMENT_IN_USE`) |
+| Señales | Resumen del siniestro: alerta de autorización vencida (siniestro abierto) y de requisitos pendientes (con `insurer-requirements.index`). Tablero: marcador "Autorización vencida". Nada bloquea (D-11) |
+| Pantallas | Formulario de la autorización: "Vigente hasta", propuesto con el plazo habitual de la aseguradora hasta que se toca, y columna "Motivo de la aseguradora" con notas. Tarjeta de la autorización: insignias "Vencida", "Vence en N días" o "Vence hoy". Ficha de la aseguradora: plazo habitual y tarjeta "Requisitos para los siniestros". Ficha del siniestro: tarjeta "Requisitos de la aseguradora" con Cumplido, No corresponde y Pendiente |
+| Revisión en navegador | Sobre una base SQLite temporal: el administrador registró una autorización sin motivo (422 con el error en la línea) y con motivo y vigencia vencida, y vio la alerta del resumen y el marcador del tablero; la recepcionista cargó el plazo (30 días), dos requisitos y el error del nombre repetido, marcó uno como cumplido con notas y vio la fecha propuesta (16/01/2027); el jefe de taller vio y pudo marcar; el cajero, ficha y lista sin acciones; mecánico y depósito, 403 en aseguradora, siniestro y tablero. Ajustes durante la revisión: el rótulo del plazo en la ficha ("Vigencia: N días por autorización") y el ancho mínimo del selector de decisión |
+| Tests | `InsurerAuthorizationValidityTest` (4) e `InsurerRequirementTest` (4); `InsurerAuthorizationTest`, `WorkOrderInsurerFlowTest` y `ClaimTestCase` adaptados al motivo obligatorio. Sobre MySQL 8.4.3, en bases temporales: los dos nuevos e `InsurerAuthorizationTest` (15). Vitest: `ClaimRequirements.test.tsx` nuevo, `AuthorizationFormModal.test.tsx` y `api.test.ts` ampliados. No se probó la vuelta atrás de las migraciones `000101` y `000102` |
+
 ---
 
 ## 3. Frontend

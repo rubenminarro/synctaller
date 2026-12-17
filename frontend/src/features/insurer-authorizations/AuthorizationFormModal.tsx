@@ -16,12 +16,15 @@ import {
   AUTHORIZATION_DECISIONS,
   authorizationInput,
   insurerAuthorizationsApi,
+  needsReason,
+  REJECTION_REASONS,
   type AuthorizationDecision,
   type AuthorizationHeader,
   type AuthorizationRow,
+  type RejectionReason,
 } from '@/features/insurer-authorizations/api'
 import { CLIENT_DECISION_CHANNELS, type ClientDecisionChannel } from '@/features/work-orders/api'
-import { formatDecimal, formatMoney, todayInput } from '@/lib/format'
+import { addDaysInput, formatDecimal, formatMoney, todayInput } from '@/lib/format'
 import { toast } from '@/lib/toast'
 import { useApiMutation } from '@/lib/useApiMutation'
 import { isApiError, validationErrors } from '@/services/api'
@@ -30,12 +33,18 @@ import { isApiError, validationErrors } from '@/services/api'
  * Registrar la autorización de la aseguradora (M6): una decisión por cada línea a su cargo, con tope en lo
  * presupuestado. La unidad de los importes (con o sin IVA) se elige siempre: no hay valor inicial (V2 sigue abierta).
  * Si la versión nueva autoriza más en alguna línea, el backend exige un documento del siniestro como evidencia.
+ * SIN-03: la vigencia se propone con el plazo habitual de la aseguradora (mientras no se toque a mano) y las líneas
+ * parciales o no cubiertas llevan motivo.
  */
 export function AuthorizationFormModal({ budget, claim, onClose }: { budget: Budget; claim: Claim; onClose: () => void }) {
   const insurerItems = (budget.items ?? []).filter((item) => item.responsibility.value === 'insurer')
+  const validityDays = claim.insurer?.authorization_validity_days ?? null
+  const proposeValidity = (decidedAt: string) => (validityDays ? addDaysInput(decidedAt, validityDays) : '')
+  const [validityTouched, setValidityTouched] = useState(false)
   const [header, setHeader] = useState<AuthorizationHeader>({
     amounts_include_tax: null,
     decided_at: todayInput(),
+    valid_until: proposeValidity(todayInput()),
     channel: '',
     authorization_number: '',
     adjuster_name: claim.adjuster.name ?? '',
@@ -43,7 +52,7 @@ export function AuthorizationFormModal({ budget, claim, onClose }: { budget: Bud
     document_ids: [],
   })
   const [rows, setRows] = useState<AuthorizationRow[]>(
-    insurerItems.map((item) => ({ budget_item_id: item.id, decision: '', authorized_total: '', authorized_quantity: '', notes: '' })),
+    insurerItems.map((item) => ({ budget_item_id: item.id, decision: '', authorized_total: '', authorized_quantity: '', rejection_reason: '', notes: '' })),
   )
   const setField = <K extends keyof AuthorizationHeader>(key: K, value: AuthorizationHeader[K]) =>
     setHeader((current) => ({ ...current, [key]: value }))
@@ -83,11 +92,29 @@ export function AuthorizationFormModal({ budget, claim, onClose }: { budget: Bud
             type="date"
             required
             value={header.decided_at}
-            onChange={(event) => setField('decided_at', event.target.value)}
+            onChange={(event) => {
+              const decidedAt = event.target.value
+              setHeader((current) => ({ ...current, decided_at: decidedAt, ...(!validityTouched && { valid_until: proposeValidity(decidedAt) }) }))
+            }}
             errors={errors}
           />
         </div>
         <div className="col-md-3">
+          <TextField
+            label="Vigente hasta"
+            name="valid_until"
+            type="date"
+            min={header.decided_at}
+            value={header.valid_until}
+            onChange={(event) => {
+              setValidityTouched(true)
+              setField('valid_until', event.target.value)
+            }}
+            hint={validityDays ? `Plazo habitual de la aseguradora: ${validityDays} días.` : 'Opcional: el último día en que vale.'}
+            errors={errors}
+          />
+        </div>
+        <div className="col-md-2">
           <SelectField
             label="Medio"
             name="channel"
@@ -104,7 +131,7 @@ export function AuthorizationFormModal({ budget, claim, onClose }: { budget: Bud
             ))}
           </SelectField>
         </div>
-        <div className="col-md-3">
+        <div className="col-md-2">
           <TextField
             label="Número de autorización"
             name="authorization_number"
@@ -114,7 +141,7 @@ export function AuthorizationFormModal({ budget, claim, onClose }: { budget: Bud
             errors={errors}
           />
         </div>
-        <div className="col-md-3">
+        <div className="col-md-2">
           <TextField
             label="Perito"
             name="adjuster_name"
@@ -160,6 +187,7 @@ export function AuthorizationFormModal({ budget, claim, onClose }: { budget: Bud
               <th>Decisión</th>
               <th>Importe autorizado</th>
               <th>Cantidad</th>
+              <th>Motivo de la aseguradora</th>
             </tr>
           </thead>
           <tbody>
@@ -217,6 +245,7 @@ function DecisionRow({
 }) {
   const error = (field: string) => errors[`items.${index}.${field}`]
   const partial = row.decision === 'partial'
+  const withReason = needsReason(row.decision)
 
   return (
     <tr>
@@ -229,6 +258,7 @@ function DecisionRow({
         <select
           className={`form-select form-select-sm${error('decision') ? ' is-invalid' : ''}`}
           aria-label={`Decisión sobre ${item.description}`}
+          style={{ minWidth: '8.5rem' }}
           value={row.decision}
           onChange={(event) => onChange({ decision: event.target.value as AuthorizationDecision | '' })}
         >
@@ -281,6 +311,44 @@ function DecisionRow({
             value={row.authorized_quantity}
             onChange={(event) => onChange({ authorized_quantity: event.target.value })}
           />
+        )}
+      </td>
+      <td>
+        {withReason && (
+          <>
+            <select
+              className={`form-select form-select-sm${error('rejection_reason') ? ' is-invalid' : ''}`}
+              aria-label={`Motivo de ${item.description}`}
+              value={row.rejection_reason}
+              onChange={(event) => onChange({ rejection_reason: event.target.value as RejectionReason | '' })}
+            >
+              <option value="">Seleccionar…</option>
+              {Object.entries(REJECTION_REASONS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            {error('rejection_reason')?.map((message) => (
+              <div key={message} className="invalid-feedback d-block">
+                {message}
+              </div>
+            ))}
+            <input
+              type="text"
+              maxLength={500}
+              className={`form-control form-control-sm mt-1${error('notes') ? ' is-invalid' : ''}`}
+              aria-label={`Notas de ${item.description}`}
+              placeholder={row.rejection_reason === 'other' ? 'Notas (obligatorias con "Otro")' : 'Notas'}
+              value={row.notes}
+              onChange={(event) => onChange({ notes: event.target.value })}
+            />
+            {error('notes')?.map((message) => (
+              <div key={message} className="invalid-feedback d-block">
+                {message}
+              </div>
+            ))}
+          </>
         )}
       </td>
     </tr>

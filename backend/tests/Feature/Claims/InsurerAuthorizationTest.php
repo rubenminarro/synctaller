@@ -45,6 +45,10 @@ class InsurerAuthorizationTest extends ClaimTestCase
     {
         $items = $budget->items->where('responsibility.value', 'insurer')->values()
             ->map(fn ($item, $i) => ['budget_item_id' => $item->id, 'decision' => 'authorized', ...($lines[$i] ?? [])])
+            // SIN-03: las líneas parciales y no cubiertas llevan motivo, salvo que el test lo quite a propósito.
+            ->map(fn (array $line) => in_array($line['decision'], ['partial', 'not_covered'], true) && ! array_key_exists('rejection_reason', $line)
+                ? [...$line, 'rejection_reason' => 'not_covered_by_policy']
+                : $line)
             ->all();
 
         return [

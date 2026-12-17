@@ -59,7 +59,15 @@ export interface Claim {
     client: { id: number; display_name: string } | null
     vehicle: { id: number; plate: string | null; brand: string | null; model: string | null } | null
   }
-  insurer?: { id: number; code: string; name: string | null; document_number: string | null; status: 'active' | 'inactive' }
+  insurer?: {
+    id: number
+    code: string
+    name: string | null
+    document_number: string | null
+    status: 'active' | 'inactive'
+    /** SIN-03: plazo habitual de la autorización (días); propone la vigencia. */
+    authorization_validity_days?: number | null
+  }
   insured: { client_id: number | null; name: string | null; document: string | null; phone: string | null; email: string | null }
   adjuster: { name: string | null; phone: string | null; email: string | null; inspection_scheduled_at: string | null; inspected_at: string | null }
   deductible_amount: string | null

@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\ClientDecisionChannel;
 use App\Enums\InsurerAuthorizationDecision;
+use App\Enums\InsurerRejectionReason;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Enum;
@@ -28,6 +29,8 @@ class StoreInsurerAuthorizationRequest extends FormRequest
         return [
             'amounts_include_tax' => ['required', 'boolean'],
             'decided_at' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            // SIN-03, regla 1: el último día en que vale; informativo (P-1).
+            'valid_until' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:decided_at'],
             'channel' => ['required', Rule::enum(ClientDecisionChannel::class)],
             'authorization_number' => ['nullable', 'string', 'max:50', 'regex:/^[A-Za-z0-9\-\/.]+$/'],
             'adjuster_name' => ['nullable', 'string', 'min:2', 'max:150', 'regex:/^[\pL\pN\s.,\-&()\']+$/u'],
@@ -51,7 +54,14 @@ class StoreInsurerAuthorizationRequest extends FormRequest
                 'gt:0',
                 'max:99999999.99',
             ],
-            'items.*.notes' => ['nullable', ...$text, 'max:500'],
+            // SIN-03, reglas 8 y 9: motivo obligatorio en las líneas parciales y no cubiertas; con "Otro", notas.
+            'items.*.rejection_reason' => [
+                'required_if:items.*.decision,'.InsurerAuthorizationDecision::PARTIAL->value.','.InsurerAuthorizationDecision::NOT_COVERED->value,
+                'prohibited_if:items.*.decision,'.InsurerAuthorizationDecision::AUTHORIZED->value,
+                'nullable',
+                Rule::enum(InsurerRejectionReason::class),
+            ],
+            'items.*.notes' => ['required_if:items.*.rejection_reason,'.InsurerRejectionReason::OTHER->value, 'nullable', ...$text, 'max:500'],
             'document_ids' => ['nullable', 'array'],
             'document_ids.*' => ['integer', 'distinct'],
         ];
@@ -65,6 +75,8 @@ class StoreInsurerAuthorizationRequest extends FormRequest
             'decided_at.required' => 'La fecha de la autorización es obligatoria.',
             'decided_at.date_format' => 'La fecha de la autorización debe tener el formato AAAA-MM-DD.',
             'decided_at.before_or_equal' => 'La fecha de la autorización no puede ser futura.',
+            'valid_until.date_format' => 'La vigencia debe tener el formato AAAA-MM-DD.',
+            'valid_until.after_or_equal' => 'La vigencia no puede ser anterior a la fecha de la autorización.',
             'channel.required' => 'El medio por el que llegó la autorización es obligatorio.',
             'channel.'.Enum::class => 'El medio seleccionado no es válido.',
             'items.required' => 'Informe la decisión de la aseguradora sobre cada línea a su cargo.',
@@ -84,6 +96,10 @@ class StoreInsurerAuthorizationRequest extends FormRequest
             'items.*.authorized_quantity.decimal' => 'La cantidad autorizada admite como máximo 2 decimales.',
             'items.*.authorized_quantity.gt' => 'La cantidad autorizada debe ser mayor que cero.',
             'items.*.authorized_quantity.max' => 'La cantidad autorizada supera el máximo permitido.',
+            'items.*.rejection_reason.required_if' => 'Indique el motivo de la aseguradora en las líneas parciales o no cubiertas.',
+            'items.*.rejection_reason.prohibited_if' => 'Una línea autorizada no lleva motivo de rechazo.',
+            'items.*.rejection_reason.'.Enum::class => 'El motivo seleccionado no es válido.',
+            'items.*.notes.required_if' => 'Con el motivo "Otro", las notas de la línea son obligatorias.',
             'document_ids.array' => 'Los documentos deben enviarse como una lista.',
             'document_ids.*.integer' => 'El documento no es válido.',
             'document_ids.*.distinct' => 'Un documento no puede repetirse.',

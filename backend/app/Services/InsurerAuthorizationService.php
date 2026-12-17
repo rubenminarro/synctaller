@@ -84,6 +84,7 @@ class InsurerAuthorizationService
                 'result' => $this->result($lines),
                 'authorization_number' => $data['authorization_number'] ?? null,
                 'decided_at' => $data['decided_at'],
+                'valid_until' => $data['valid_until'] ?? null,
                 'channel' => $data['channel'],
                 'adjuster_name' => $data['adjuster_name'] ?? null,
                 'authorized_total' => $lines->reduce(fn (string $sum, array $line) => bcadd($sum, $line['authorized_total'], 2), '0.00'),
@@ -121,9 +122,32 @@ class InsurerAuthorizationService
             ]));
     }
 
+    /**
+     * Autorizaciones vigentes y vencidas de los siniestros indicados (SIN-03, regla 4), para la alerta del resumen y el
+     * marcador del tablero. Solo se señalan: nada se bloquea (P-1).
+     *
+     * @param  int[]  $claimIds
+     * @return Collection<int, InsurerAuthorization>
+     */
+    public function expiredForClaims(array $claimIds): Collection
+    {
+        if ($claimIds === []) {
+            return collect();
+        }
+
+        return InsurerAuthorization::whereIn('claim_id', $claimIds)
+            ->where('status', InsurerAuthorizationStatus::CURRENT)
+            ->whereDate('valid_until', '<', today()->toDateString())
+            ->with('budget.workOrder')
+            ->orderBy('id')
+            ->get()
+            ->filter(fn (InsurerAuthorization $authorization) => $authorization->isExpired())
+            ->values();
+    }
+
     public function load(InsurerAuthorization $authorization): InsurerAuthorization
     {
-        return $authorization->load(['items', 'documents', 'registrar']);
+        return $authorization->load(['items', 'documents', 'registrar', 'budget.workOrder']);
     }
 
     /**
@@ -180,6 +204,8 @@ class InsurerAuthorizationService
                 'budgeted_quantity' => Decimal::of($item->quantity, 2),
                 'budgeted_total' => Decimal::of($item->total, 2),
                 'decision' => $decision,
+                // SIN-03: el Request lo exige en las parciales y no cubiertas y lo prohíbe en las autorizadas.
+                'rejection_reason' => $decision === InsurerAuthorizationDecision::AUTHORIZED ? null : ($line['rejection_reason'] ?? null),
                 'authorized_quantity' => $quantity,
                 'authorized_unit_price' => bccomp($quantity, '0', 2) > 0 ? Decimal::round(bcdiv($total, $quantity, 6), 2) : '0.00',
                 'authorized_total' => $total,

@@ -18,6 +18,7 @@ class ShowInsurerResource extends JsonResource
             ],
             'client' => new ShowClientResource($this->whenLoaded('client')),
             'payment_term_days' => $this->payment_term_days,
+            'authorization_validity_days' => $this->authorization_validity_days,
             'deductible_billing_mode' => $this->deductible_billing_mode === null ? null : [
                 'value' => $this->deductible_billing_mode->value,
                 'label' => $this->deductible_billing_mode->label(),

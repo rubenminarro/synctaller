@@ -152,6 +152,11 @@ class RolesAndPermissionsSeeder extends Seeder
             'claim-stages.index',
             'claim-stages.store',
             'claim-stages.update',
+            /* SIN-03: requisitos de las aseguradoras (matriz de permisos, "Fase 4"). En los talleres existentes, migración 000102 */
+            'insurer-requirements.index',
+            'insurer-requirements.store',
+            'insurer-requirements.update',
+            'insurer-requirements.destroy',
 
             /* claim document permissions (destroy: solo administrador) */
             'claim-documents.index',
@@ -545,6 +550,7 @@ class RolesAndPermissionsSeeder extends Seeder
                     'insurers.index', 'insurers.store', 'insurers.show', 'insurers.update', 'insurers.destroy', 'insurers.change-status',
                     'claims.index', 'claims.store', 'claims.show', 'claims.update', 'claims.cancel',
                     'claim-stages.index', 'claim-stages.store', 'claim-stages.update',
+                    'insurer-requirements.index', 'insurer-requirements.store', 'insurer-requirements.update', 'insurer-requirements.destroy',
                     'claim-documents.index', 'claim-documents.store', 'claim-documents.download',
                     'insurer-authorizations.index', 'insurer-authorizations.store', 'insurer-authorizations.show',
                     'work-order-allocations.index', 'work-order-allocations.show',
@@ -588,6 +594,7 @@ class RolesAndPermissionsSeeder extends Seeder
                     'insurers.index', 'insurers.show',
                     'claims.index', 'claims.store', 'claims.show', 'claims.update', 'claims.cancel',
                     'claim-stages.index', 'claim-stages.store', 'claim-stages.update',
+                    'insurer-requirements.index',
                     'claim-documents.index', 'claim-documents.store', 'claim-documents.download',
                     'insurer-authorizations.index', 'insurer-authorizations.store', 'insurer-authorizations.show',
                     'internal-exceptions.index', 'internal-exceptions.grant', 'internal-exceptions.show',
@@ -621,7 +628,7 @@ class RolesAndPermissionsSeeder extends Seeder
                     'client-notifications.index', 'client-notifications.show', 'client-notifications.resend',
                     'insurers.index', 'insurers.show',
                     'claims.index', 'claims.show',
-                    'claim-stages.index',
+                    'claim-stages.index', 'insurer-requirements.index',
                     'claim-documents.index', 'claim-documents.download',
                     'insurer-authorizations.index', 'insurer-authorizations.show',
                     'internal-exceptions.index', 'internal-exceptions.show',

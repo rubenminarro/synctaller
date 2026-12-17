@@ -25,6 +25,7 @@ class Insurer extends Model
         'code',
         'status',
         'payment_term_days',
+        'authorization_validity_days',
         'deductible_billing_mode',
         'notify_invoice_due_soon',
         'notify_invoice_overdue',
@@ -43,6 +44,7 @@ class Insurer extends Model
         return [
             'status' => InsurerStatus::class,
             'payment_term_days' => 'integer',
+            'authorization_validity_days' => 'integer',
             'deductible_billing_mode' => DeductibleBillingMode::class,
             'notify_invoice_due_soon' => 'boolean',
             'notify_invoice_overdue' => 'boolean',
@@ -57,6 +59,14 @@ class Insurer extends Model
     public function contacts(): HasMany
     {
         return $this->hasMany(InsurerContact::class)->orderByDesc('is_primary')->orderBy('name');
+    }
+
+    /**
+     * Requisitos para tramitar un siniestro (SIN-03), en su orden.
+     */
+    public function requirements(): HasMany
+    {
+        return $this->hasMany(InsurerRequirement::class)->orderBy('sort_order')->orderBy('id');
     }
 
     public function claims(): HasMany

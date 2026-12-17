@@ -136,6 +136,7 @@ export function NewInsurerModal({ onClose, onSaved }: { onClose: () => void; onS
  */
 export function EditInsurerModal({ insurer, onClose }: { insurer: Insurer; onClose: () => void }) {
   const [paymentTermDays, setPaymentTermDays] = useState(toInput(insurer.payment_term_days))
+  const [validityDays, setValidityDays] = useState(toInput(insurer.authorization_validity_days))
   const [notes, setNotes] = useState(insurer.notes ?? '')
   const currentMode = insurer.deductible_billing_mode?.value ?? ''
   const [mode, setMode] = useState<DeductibleBillingMode | ''>(currentMode)
@@ -144,6 +145,7 @@ export function EditInsurerModal({ insurer, onClose }: { insurer: Insurer; onClo
     () =>
       insurersApi.update(insurer.id, {
         payment_term_days: paymentTermDays.trim() === '' ? null : Number(paymentTermDays),
+        authorization_validity_days: validityDays.trim() === '' ? null : Number(validityDays),
         notes: nullIfEmpty(notes),
         // Solo si cambió: con el interruptor apagado, el backend rechaza reenviar una modalidad ya cargada.
         ...(mode !== currentMode && { deductible_billing_mode: mode === '' ? null : mode }),
@@ -158,6 +160,18 @@ export function EditInsurerModal({ insurer, onClose }: { insurer: Insurer; onClo
         values={{ payment_term_days: paymentTermDays, notes }}
         set={(key, value) => (key === 'payment_term_days' ? setPaymentTermDays(value) : setNotes(value))}
         errors={errors}
+      />
+      <TextField
+        label="Plazo habitual de la autorización (días)"
+        name="authorization_validity_days"
+        type="number"
+        inputMode="numeric"
+        min={1}
+        max={365}
+        value={validityDays}
+        onChange={(event) => setValidityDays(event.target.value)}
+        errors={errors}
+        hint="Propone la vigencia al registrar una autorización; vacío: se carga a mano."
       />
       {showMode && (
         <SelectField

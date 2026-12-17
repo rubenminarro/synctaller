@@ -63,6 +63,14 @@ export function todayInput(): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 }
 
+/** Suma días a una fecha `YYYY-MM-DD` (fecha local) y la devuelve en el mismo formato; '' si la fecha no es válida. */
+export function addDaysInput(value: string, days: number): string {
+  const date = toDate(value)
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return ''
+  date.setDate(date.getDate() + days)
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
 export function formatDate(value: string | null | undefined): string {
   const date = toDate(value)
   return date ? dateFormat.format(date) : '—'

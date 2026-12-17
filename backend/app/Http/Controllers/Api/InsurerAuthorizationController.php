@@ -39,7 +39,7 @@ class InsurerAuthorizationController extends Controller implements HasMiddleware
         return $this->successResponse(
             'Autorizaciones de la aseguradora obtenidas correctamente.',
             InsurerAuthorizationResource::collection(
-                $budget->insurerAuthorizations()->with(['items', 'documents', 'registrar'])->get()
+                $budget->insurerAuthorizations()->with(['items', 'documents', 'registrar', 'budget.workOrder'])->get()
             ),
             200
         );
