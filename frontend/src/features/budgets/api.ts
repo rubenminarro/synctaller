@@ -120,6 +120,9 @@ export interface Budget {
     decided_at: string | null
     /** Sin IVA. */
     authorized_total: string
+    /** SIN-03: vigencia y vencimiento, calculados por la API. */
+    valid_until?: string | null
+    is_expired?: boolean
   } | null
   created_at: string
   updated_at: string

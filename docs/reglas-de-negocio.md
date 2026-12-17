@@ -590,6 +590,8 @@ Entrega M2 de `docs/especificacion-aseguradoras.html` (decisión del 2026-10-29;
   (recepcionista). Los contactos se leen con `insurers.show` y se editan con `insurers.update`.
 * **Baja:** con siniestros (también cancelados) no se elimina (`INSURER_IN_USE`, 409): se desactiva. La modalidad del
   deducible llega con M10.
+* **Plazo habitual de la autorización** (SIN-03, 6.46): `authorization_validity_days` (1 a 365, opcional) con
+  `insurers.update`; propone la vigencia al registrar una autorización. También sus requisitos (6.46).
 
 ## 6.23 Siniestros
 
@@ -655,7 +657,7 @@ Entrega M4 de `docs/especificacion-aseguradoras.html` (decisión E y decisiones 
 * **Permisos:** `claim-documents.index|download` (recepcionista, jefe de taller y cajero), `store` (recepcionista y jefe
   de taller) y `destroy` (solo administrador). Mecánico y depósito sin acceso.
 * **Evidencia de una autorización** (M6): el documento vinculado (`insurer_authorization_id` en el Resource) no se da de
-  baja (`CLAIM_DOCUMENT_IN_USE`, 409).
+  baja (`CLAIM_DOCUMENT_IN_USE`, 409). Tampoco el que respalda un requisito marcado (SIN-03, 6.46).
 
 ## 6.25 Autorizaciones de la aseguradora
 
@@ -694,6 +696,8 @@ Entrega M6 de `docs/especificacion-aseguradoras.html` (decisiones del 2026-10-29
 * **Permisos:** `insurer-authorizations.index|show` (recepcionista, jefe de taller y cajero) y `store` (recepcionista y
   jefe de taller).
 * **Uso:** la OT de un presupuesto con líneas `insurer` exige la autorización vigente (6.5, M7).
+* **Vigencia y motivo por línea** (SIN-03, 6.46): `valid_until` opcional y motivo (`rejection_reason`) obligatorio en las
+  líneas `partial` y `not_covered` de las autorizaciones nuevas. Solo informan: no cambian lo autorizado ni bloquean la OT.
 
 ## 6.26 Excepciones internas y aceptación del dueño en siniestros
 
@@ -1534,3 +1538,37 @@ Tarea SIN-02 de la línea FCS, Fase 4 ([`diseno-sin-02.md`](diseno-sin-02.md), r
   `000100`.
 * **Contrato** (aditivo): `GET claims` y `GET claims/{id}` suman `current_stage` (etapa, inicio, responsable, próximo
   seguimiento y atraso) solo con `claim-stages.index`.
+
+## 6.46 Vigencia de la autorización, motivos de rechazo y requisitos de las aseguradoras
+
+Tarea SIN-03 de la línea FCS, Fase 4 ([`diseno-sin-03.md`](diseno-sin-03.md), reglas 1 a 17, aprobado por el usuario el
+2026-12-17, historial 2.180). Implementado el 2026-12-17 (historial 2.181; `InsurerAuthorizationService` e
+`InsurerRequirementService`). **Nada de esto bloquea una operación** (D-11): solo se informa.
+
+* **Vigencia** (`insurer_authorizations.valid_until`, opcional): el último día en que vale; no anterior a `decided_at`
+  (`VALIDATION_ERROR`). Se informa al registrar y no se edita: para extenderla se registra una versión nueva (sin evidencia si no
+  sube ningún importe). El formulario la propone con el plazo habitual de la aseguradora (`authorization_validity_days`, 1 a
+  365, `insurers.update`; viene también en `GET claims/{id}`, `insurer.authorization_validity_days`).
+* **Vencimiento:** lo calcula la API con la fecha del taller y solo mientras la vigencia importa: autorización `current`, con
+  fecha y sin OT empezada en su presupuesto (sin OT, o pendiente o cancelada). Campos `is_expired`, `expires_soon` (7 días o
+  menos) y `days_to_expiry` (negativo si venció; `null` si no importa) en la autorización; `valid_until` e `is_expired` en
+  `insurer_authorization` del presupuesto. Vencida, se señala: alerta del resumen del siniestro ("La autorización del
+  presupuesto … venció el …: confirme con la aseguradora antes de empezar") y `authorization_expired` en el tablero de etapas.
+  Crear la OT sigue permitido. La etapa sugerida (6.45) no cambia. Sin aviso en la bandeja.
+* **Motivo por línea** (`InsurerRejectionReason`): `not_covered_by_policy`, `pre_existing_damage`, `unrelated_to_claim`,
+  `wear_or_maintenance`, `repair_instead_of_replace`, `price_adjusted`, `quantity_adjusted` y `other` (con las notas de la
+  línea obligatorias). Obligatorio en las líneas `partial` y `not_covered`, prohibido en las `authorized`
+  (`VALIDATION_ERROR` en `items.N.rejection_reason`). Las líneas anteriores quedan con `rejection_reason = null`.
+* **Requisitos de la aseguradora** (`insurers/{insurer}/requirements`): nombre (único por aseguradora, sin distinguir
+  mayúsculas), descripción, etapa (`ClaimStage` sin `other`, opcional), orden (por defecto, al final) y activo. Uno con
+  marcas no se elimina (`INSURER_REQUIREMENT_IN_USE`, 409): se desactiva. Se auditan.
+* **Lista de control del siniestro** (`GET claims/{claim}/requirements`): los requisitos activos de su aseguradora más los
+  inactivos ya marcados; los de la etapa abierta primero, después por etapa (sin etapa al final) y por orden; `pending_count`.
+  `PUT claims/{claim}/requirements/{requirement}` marca `done` o `not_applicable` (con notas y un documento del siniestro no
+  dado de baja, opcionales) o vuelve a `pending` (borra la marca, que queda en la auditoría). Con el siniestro abierto o
+  cerrado; cancelado: `CLAIM_REQUIREMENT_CLAIM_CANCELLED` (422). Un requisito de otra aseguradora, o inactivo sin marca:
+  404. El resumen del siniestro avisa "Faltan N requisitos de la aseguradora" con `insurer-requirements.index`.
+* **Permisos:** `insurer-requirements.index` (administrador, recepcionista, jefe de taller y cajero) para ver los requisitos y
+  la lista; `.store`, `.update` y `.destroy` (administrador y recepcionista) para configurarlos; marcar con `claims.update`
+  (administrador, recepcionista y jefe de taller). En los talleres existentes, migración `000102`.
+* **Contrato:** aditivo; no cambia ningún campo, permiso, `error_code` ni código HTTP existente.

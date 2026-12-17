@@ -54,7 +54,7 @@ class WorkOrderInsurerFlowTest extends ClaimTestCase
         $items = $budget->items->where('responsibility.value', 'insurer')->values()->map(fn ($item) => [
             'budget_item_id' => $item->id,
             ...($bodywork !== null && $item->description === 'Chapería de puerta'
-                ? ['decision' => 'partial', 'authorized_total' => $bodywork]
+                ? ['decision' => 'partial', 'rejection_reason' => 'price_adjusted', 'authorized_total' => $bodywork]
                 : ['decision' => 'authorized']),
         ])->all();
 

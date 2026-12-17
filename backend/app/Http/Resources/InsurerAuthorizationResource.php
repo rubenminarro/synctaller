@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\InsurerAuthorization;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -29,6 +30,7 @@ class InsurerAuthorizationResource extends JsonResource
             ],
             'authorization_number' => $this->authorization_number,
             'decided_at' => $this->decided_at?->format('Y-m-d'),
+            ...self::validity($this->resource),
             'channel' => [
                 'value' => $this->channel->value,
                 'label' => $this->channel->label(),
@@ -56,10 +58,31 @@ class InsurerAuthorizationResource extends JsonResource
                 'authorized_quantity' => $item->authorized_quantity,
                 'authorized_unit_price' => $item->authorized_unit_price,
                 'authorized_total' => $item->authorized_total,
+                // SIN-03, regla 8: null en las líneas autorizadas y en las anteriores a SIN-03.
+                'rejection_reason' => $item->rejection_reason === null ? null : [
+                    'value' => $item->rejection_reason->value,
+                    'label' => $item->rejection_reason->label(),
+                ],
                 'notes' => $item->notes,
             ])->values()),
             'documents' => ClaimDocumentResource::collection($this->whenLoaded('documents')),
             'created_at' => $this->created_at,
+        ];
+    }
+
+    /**
+     * Vigencia (SIN-03, reglas 1 a 6): la fecha y las marcas que calcula la API. Las marcas solo valen mientras la
+     * vigencia importa (autorización vigente y ninguna OT del presupuesto empezada); si no, false y null.
+     *
+     * @return array{valid_until: ?string, is_expired: bool, expires_soon: bool, days_to_expiry: ?int}
+     */
+    public static function validity(InsurerAuthorization $authorization): array
+    {
+        return [
+            'valid_until' => $authorization->valid_until?->format('Y-m-d'),
+            'is_expired' => $authorization->isExpired(),
+            'expires_soon' => $authorization->expiresSoon(),
+            'days_to_expiry' => $authorization->daysToExpiry(),
         ];
     }
 }

@@ -6,6 +6,7 @@ use App\Enums\ClaimStatus;
 use App\Exceptions\ClaimException;
 use App\Models\Claim;
 use App\Models\ClaimDocument;
+use App\Models\ClaimRequirementCheck;
 use App\Models\User;
 use Closure;
 use Illuminate\Http\UploadedFile;
@@ -80,10 +81,10 @@ class ClaimDocumentService
         DB::transaction(function () use ($document, $reason, $user) {
             $document = ClaimDocument::whereKey($document->id)->lockForUpdate()->firstOrFail();
 
-            // La evidencia de una autorización no se da de baja (M6).
-            if ($document->insurer_authorization_id !== null) {
+            // La evidencia de una autorización (M6) o de un requisito marcado (SIN-03) no se da de baja.
+            if ($document->insurer_authorization_id !== null || ClaimRequirementCheck::where('claim_document_id', $document->id)->exists()) {
                 throw new ClaimException(
-                    'El documento respalda una autorización de la aseguradora y no puede darse de baja.',
+                    'El documento respalda una autorización o un requisito de la aseguradora y no puede darse de baja.',
                     409,
                     'CLAIM_DOCUMENT_IN_USE'
                 );

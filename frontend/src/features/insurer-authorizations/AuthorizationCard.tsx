@@ -5,7 +5,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge'
 import { useAuth } from '@/features/auth/useAuth'
 import { hasInsurerItems, type Budget } from '@/features/budgets/api'
 import type { Claim } from '@/features/claims/api'
-import { AUTHORIZATION_RESULT, AUTHORIZATION_STATUS, insurerAuthorizationsApi } from '@/features/insurer-authorizations/api'
+import { AUTHORIZATION_RESULT, AUTHORIZATION_STATUS, insurerAuthorizationsApi, type InsurerAuthorization } from '@/features/insurer-authorizations/api'
 import { AuthorizationFormModal } from '@/features/insurer-authorizations/AuthorizationFormModal'
 import { formatDate, formatDecimal, formatMoney } from '@/lib/format'
 
@@ -66,6 +66,7 @@ export function AuthorizationCard({ budget, claim, receptionOpen }: { budget: Bu
                 {formatDate(current.decided_at)} · {current.channel.label}
                 {current.adjuster_name && ` · ${current.adjuster_name}`}
               </span>
+              <ValidityInfo authorization={current} />
               <span className="ms-auto">
                 Autorizado (sin IVA): <strong>{formatMoney(current.authorized_total)}</strong>
               </span>
@@ -88,7 +89,12 @@ export function AuthorizationCard({ budget, claim, receptionOpen }: { budget: Bu
                       {item.description}
                       {item.notes && <div className="small text-secondary">{item.notes}</div>}
                     </td>
-                    <td>{item.decision.label}</td>
+                    <td>
+                      {item.decision.label}
+                      {item.decision.value !== 'authorized' && (
+                        <div className="small text-secondary">{item.rejection_reason?.label ?? 'Sin motivo informado'}</div>
+                      )}
+                    </td>
                     <td className="text-end text-nowrap">
                       {formatMoney(item.budgeted_total)}
                       <div className="small text-secondary">cant. {formatDecimal(item.budgeted_quantity)}</div>
@@ -135,5 +141,25 @@ export function AuthorizationCard({ budget, claim, receptionOpen }: { budget: Bu
       )}
       {registering && claim && <AuthorizationFormModal budget={budget} claim={claim} onClose={() => setRegistering(false)} />}
     </div>
+  )
+}
+
+/**
+ * Vigencia de la autorización (SIN-03, reglas 4 a 6): la fecha y, mientras ninguna OT del presupuesto empezó, la marca de
+ * vencida o por vencer que calcula la API. Solo informa: no bloquea nada.
+ */
+export function ValidityInfo({ authorization }: { authorization: Pick<InsurerAuthorization, 'valid_until' | 'is_expired' | 'expires_soon' | 'days_to_expiry'> }) {
+  if (!authorization.valid_until) return <span className="text-secondary">Vigencia: sin dato</span>
+
+  return (
+    <span>
+      Vigente hasta {formatDate(authorization.valid_until)}
+      {authorization.is_expired && <span className="badge bg-red-lt ms-2">Vencida</span>}
+      {authorization.expires_soon && (
+        <span className="badge bg-yellow-lt ms-2">
+          {authorization.days_to_expiry === 0 ? 'Vence hoy' : `Vence en ${authorization.days_to_expiry} ${authorization.days_to_expiry === 1 ? 'día' : 'días'}`}
+        </span>
+      )}
+    </span>
   )
 }

@@ -99,6 +99,14 @@ class Claim extends Model
         return $this->hasOne(ClaimStageEvent::class)->whereNull('ended_at');
     }
 
+    /**
+     * Marcas de los requisitos de la aseguradora (SIN-03).
+     */
+    public function requirementChecks(): HasMany
+    {
+        return $this->hasMany(ClaimRequirementCheck::class);
+    }
+
     public function documents(): HasMany
     {
         return $this->hasMany(ClaimDocument::class)->latest('id');

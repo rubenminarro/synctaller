@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\CashSessionController;
 use App\Http\Controllers\Api\CheckListController;
 use App\Http\Controllers\Api\ClaimController;
 use App\Http\Controllers\Api\ClaimDocumentController;
+use App\Http\Controllers\Api\ClaimRequirementController;
 use App\Http\Controllers\Api\ClaimStageController;
 use App\Http\Controllers\Api\ClientController;
 use App\Http\Controllers\Api\ClientNotificationController;
@@ -28,6 +29,7 @@ use App\Http\Controllers\Api\EstablishmentController;
 use App\Http\Controllers\Api\InsurerAuthorizationController;
 use App\Http\Controllers\Api\InsurerContactController;
 use App\Http\Controllers\Api\InsurerController;
+use App\Http\Controllers\Api\InsurerRequirementController;
 use App\Http\Controllers\Api\InternalExceptionController;
 use App\Http\Controllers\Api\InventoryMovementController;
 use App\Http\Controllers\Api\InventoryOperationController;
@@ -143,6 +145,13 @@ Route::middleware('auth:sanctum')->scopeBindings()->group(function () {
 
     Route::post('claims/{claim}/stages/{stage}/close', [ClaimStageController::class, 'close'])->name('claims.stages.close');
 
+    // Lista de control de los requisitos de la aseguradora (SIN-03): solo informativa. El requisito no es una relación
+    // del siniestro: ClaimRequirementController comprueba que sea de su aseguradora.
+    Route::get('claims/{claim}/requirements', [ClaimRequirementController::class, 'index'])->name('claims.requirements.index');
+
+    Route::put('claims/{claim}/requirements/{requirement}', [ClaimRequirementController::class, 'update'])
+        ->withoutScopedBindings()->name('claims.requirements.update');
+
     // Documentos privados del siniestro (M4): solo se descargan por la API.
     Route::apiResource('claims.documents', ClaimDocumentController::class)->only(['index', 'store', 'destroy']);
 
@@ -184,6 +193,11 @@ Route::middleware('auth:sanctum')->scopeBindings()->group(function () {
     Route::apiResource('insurers.contacts', InsurerContactController::class)->except(['show', 'update']);
 
     Route::patch('insurers/{insurer}/contacts/{contact}', [InsurerContactController::class, 'update'])->name('insurers.contacts.update');
+
+    // Requisitos de la aseguradora (SIN-03): lista de control informativa de sus siniestros.
+    Route::apiResource('insurers.requirements', InsurerRequirementController::class)->except(['show', 'update']);
+
+    Route::patch('insurers/{insurer}/requirements/{requirement}', [InsurerRequirementController::class, 'update'])->name('insurers.requirements.update');
 
     Route::apiResource('budgets', BudgetController::class);
 

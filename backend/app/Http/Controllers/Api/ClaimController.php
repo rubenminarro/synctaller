@@ -119,6 +119,7 @@ class ClaimController extends Controller implements HasMiddleware
             ClaimSummaryService::BUDGETS => 'claims.show',
             ClaimSummaryService::ALLOCATIONS => 'work-order-allocations.show',
             ClaimSummaryService::BILLING => 'invoices.show',
+            ClaimSummaryService::REQUIREMENTS => 'insurer-requirements.index',
         ])->filter(fn (string $permission) => $request->user()->can($permission))->keys()->all();
 
         return $this->successResponse(

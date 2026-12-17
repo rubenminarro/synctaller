@@ -1,5 +1,6 @@
 import type { StatusMap } from '@/components/ui/StatusBadge'
 import type { DeductibleBillingMode } from '@/features/claims/api'
+import type { ClaimStageValue } from '@/features/claims/stages'
 import type { Client } from '@/features/clients/api'
 import { nullIfEmpty } from '@/lib/forms'
 import { deleteData, getData, getPage, patchData, postData, postWithMeta } from '@/services/api'
@@ -38,6 +39,8 @@ export interface Insurer {
   status: { value: InsurerStatus; label: string }
   client: Client
   payment_term_days: number | null
+  /** SIN-03: plazo habitual de la autorización en días (propone la vigencia). */
+  authorization_validity_days: number | null
   /** M10: modalidad del deducible por defecto de sus siniestros; y si el backend permite elegirla. */
   deductible_billing_mode?: { value: DeductibleBillingMode; label: string } | null
   deductible_net_mode_available?: boolean
@@ -113,12 +116,52 @@ export interface InsurerContactInput {
   notes: string | null
 }
 
+/** `InsurerRequirementResource` (SIN-03, regla 12): solo informativo, nunca bloquea. */
+export interface InsurerRequirement {
+  id: number
+  insurer_id: number
+  name: string
+  description: string | null
+  stage: { value: ClaimStageValue; label: string } | null
+  sort_order: number
+  is_active: boolean
+  /** Tiene marcas en algún siniestro: no se elimina, se desactiva. */
+  in_use?: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface InsurerRequirementInput {
+  name: string
+  description: string | null
+  stage: ClaimStageValue | null
+  is_active: boolean
+}
+
+/** Cuerpo del alta o la edición de un requisito: textos recortados y vacíos como null. */
+export function requirementInput(values: { name: string; description: string; stage: ClaimStageValue | ''; is_active: boolean }): InsurerRequirementInput {
+  return {
+    name: values.name.trim(),
+    description: nullIfEmpty(values.description),
+    stage: values.stage === '' ? null : values.stage,
+    is_active: values.is_active,
+  }
+}
+
 export const insurersApi = {
   list: (params: ListParams) => getPage<InsurerSummary>('/insurers', params),
   show: (id: number) => getData<Insurer>(`/insurers/${id}`),
   /** `meta.warnings`: advertencias del alta, si el backend las manda. */
   create: (body: InsurerInput) => postWithMeta<Insurer, { warnings?: string[] }>('/insurers', body),
-  update: (id: number, body: { payment_term_days: number | null; notes: string | null; deductible_billing_mode?: DeductibleBillingMode | null }) =>
+  update: (
+    id: number,
+    body: {
+      payment_term_days: number | null
+      authorization_validity_days?: number | null
+      notes: string | null
+      deductible_billing_mode?: DeductibleBillingMode | null
+    },
+  ) =>
     patchData<Insurer>(`/insurers/${id}`, body),
   /** M11: activa o apaga cada aviso de cobro (permiso `insurers.update`). */
   setNotifications: (id: number, body: { notify_invoice_due_soon?: boolean; notify_invoice_overdue?: boolean }) =>
@@ -128,4 +171,9 @@ export const insurersApi = {
   createContact: (id: number, body: InsurerContactInput) => postData<InsurerContact>(`/insurers/${id}/contacts`, body),
   updateContact: (id: number, contactId: number, body: InsurerContactInput) => patchData<InsurerContact>(`/insurers/${id}/contacts/${contactId}`, body),
   removeContact: (id: number, contactId: number) => deleteData(`/insurers/${id}/contacts/${contactId}`),
+  requirements: (id: number) => getData<InsurerRequirement[]>(`/insurers/${id}/requirements`),
+  createRequirement: (id: number, body: InsurerRequirementInput) => postData<InsurerRequirement>(`/insurers/${id}/requirements`, body),
+  updateRequirement: (id: number, requirementId: number, body: Partial<InsurerRequirementInput> & { sort_order?: number }) =>
+    patchData<InsurerRequirement>(`/insurers/${id}/requirements/${requirementId}`, body),
+  removeRequirement: (id: number, requirementId: number) => deleteData(`/insurers/${id}/requirements/${requirementId}`),
 }

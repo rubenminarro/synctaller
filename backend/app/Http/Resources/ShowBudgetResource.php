@@ -64,6 +64,8 @@ class ShowBudgetResource extends JsonResource
                     ],
                     'authorization_number' => $this->currentInsurerAuthorization->authorization_number,
                     'decided_at' => $this->currentInsurerAuthorization->decided_at?->format('Y-m-d'),
+                    // SIN-03: vigencia y vencimiento.
+                    ...InsurerAuthorizationResource::validity($this->currentInsurerAuthorization->setRelation('budget', $this->resource)),
                     'authorized_total' => $this->currentInsurerAuthorization->authorized_total,
                 ] : null
             ),

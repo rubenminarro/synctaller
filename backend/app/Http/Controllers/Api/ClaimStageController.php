@@ -12,6 +12,7 @@ use App\Models\Claim;
 use App\Models\ClaimStageEvent;
 use App\Models\User;
 use App\Services\ClaimStageService;
+use App\Services\InsurerAuthorizationService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -25,7 +26,8 @@ class ClaimStageController extends Controller implements HasMiddleware
     use ApiResponse;
 
     public function __construct(
-        protected ClaimStageService $stageService
+        protected ClaimStageService $stageService,
+        protected InsurerAuthorizationService $authorizations
     ) {}
 
     public static function middleware(): array
@@ -83,6 +85,9 @@ class ClaimStageController extends Controller implements HasMiddleware
             'insurer_id' => $request->validated('insurer_id'),
             'overdue' => $request->boolean('overdue'),
         ]);
+        // SIN-03, regla 6: marcador de autorización vencida.
+        $expired = $this->authorizations->expiredForClaims($rows->map(fn (array $row) => $row['claim']->id)->all())
+            ->pluck('claim_id')->flip();
 
         return $this->successResponse('Tablero de siniestros obtenido correctamente.', $rows->map(fn (array $row) => [
             'claim' => [
@@ -99,6 +104,7 @@ class ClaimStageController extends Controller implements HasMiddleware
             'suggested_stage' => $this->stageValue($row['suggested_stage']),
             'stage_mismatch' => $row['stage_mismatch'],
             'follow_up_overdue' => $row['follow_up_overdue'],
+            'authorization_expired' => $expired->has($row['claim']->id),
         ])->values(), 200);
     }
 

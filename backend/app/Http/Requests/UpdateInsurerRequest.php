@@ -8,7 +8,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Enum;
 
 /**
- * Edición de la aseguradora: plazo de pago, modalidad del deducible por defecto
+ * Edición de la aseguradora: plazo de pago, plazo habitual de la autorización (SIN-03), modalidad del deducible por defecto
  * (M10), notas y avisos de cobro (M11). Razón social, RUC, email y teléfono se editan en su cliente.
  */
 class UpdateInsurerRequest extends FormRequest
@@ -29,6 +29,8 @@ class UpdateInsurerRequest extends FormRequest
                 'min:0',
                 'max:365',
             ],
+            // SIN-03, regla 2: plazo habitual de la autorización; propone la vigencia en el formulario.
+            'authorization_validity_days' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:365'],
             'notes' => [
                 'sometimes',
                 'nullable',
@@ -53,6 +55,11 @@ class UpdateInsurerRequest extends FormRequest
                 'integer' => 'El plazo de pago debe ser un número entero de días.',
                 'min' => 'El plazo de pago no puede ser negativo.',
                 'max' => 'El plazo de pago no puede superar los 365 días.',
+            ],
+            'authorization_validity_days' => [
+                'integer' => 'El plazo de la autorización debe ser un número entero de días.',
+                'min' => 'El plazo de la autorización debe ser de al menos 1 día.',
+                'max' => 'El plazo de la autorización no puede superar los 365 días.',
             ],
             'notes' => [
                 'string' => 'Las notas deben ser un texto válido.',

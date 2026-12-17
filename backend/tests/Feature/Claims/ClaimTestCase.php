@@ -105,7 +105,7 @@ abstract class ClaimTestCase extends InvoiceTestCase
         $budget = Budget::with('items')->findOrFail($budgetId);
 
         if ($authorize) {
-            $decisions = ['Chapería de puerta' => ['decision' => 'partial', 'authorized_total' => 800000], 'Paragolpes' => ['decision' => 'authorized'], 'Pintura' => ['decision' => 'not_covered']];
+            $decisions = ['Chapería de puerta' => ['decision' => 'partial', 'rejection_reason' => 'price_adjusted', 'authorized_total' => 800000], 'Paragolpes' => ['decision' => 'authorized'], 'Pintura' => ['decision' => 'not_covered', 'rejection_reason' => 'pre_existing_damage']];
             $this->postJson("/api/budgets/{$budgetId}/insurer-authorizations", [
                 'amounts_include_tax' => false,
                 'decided_at' => now()->toDateString(),

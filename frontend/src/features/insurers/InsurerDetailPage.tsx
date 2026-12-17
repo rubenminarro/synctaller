@@ -21,6 +21,7 @@ import {
   type InsurerContactRole,
 } from '@/features/insurers/api'
 import { EditInsurerModal } from '@/features/insurers/InsurerFormModals'
+import { InsurerRequirementsCard } from '@/features/insurers/InsurerRequirementsCard'
 import { nullIfEmpty } from '@/lib/forms'
 import { useApiMutation } from '@/lib/useApiMutation'
 import { validationErrors } from '@/services/api'
@@ -121,6 +122,10 @@ function InsurerDetail({ insurer }: { insurer: Insurer }) {
                   <dd className="col-7 text-break">{insurer.client.email}</dd>
                   <dt className="col-5">Plazo de pago</dt>
                   <dd className="col-7">{insurer.payment_term_days === null ? '30 días (predeterminado)' : `${insurer.payment_term_days} días`}</dd>
+                  <dt className="col-5">Vigencia</dt>
+                  <dd className="col-7">
+                    {insurer.authorization_validity_days === null ? 'Sin plazo habitual' : `${insurer.authorization_validity_days} días por autorización`}
+                  </dd>
                   {showDeductibleMode(insurer.deductible_net_mode_available, insurer.deductible_billing_mode?.value) && (
                     <>
                       <dt className="col-5">Deducible</dt>
@@ -139,6 +144,7 @@ function InsurerDetail({ insurer }: { insurer: Insurer }) {
           </div>
           <div className="col-12 col-lg-8">
             <ContactsCard insurer={insurer} />
+            <InsurerRequirementsCard insurer={insurer} />
           </div>
         </div>
       </PageBody>

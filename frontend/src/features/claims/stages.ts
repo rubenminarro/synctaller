@@ -80,6 +80,8 @@ export interface ClaimStageBoardRow {
   suggested_stage: Labeled<ClaimStageValue> | null
   stage_mismatch: boolean
   follow_up_overdue: boolean
+  /** SIN-03, regla 6: alguna autorización vigente venció antes de empezar la OT. Solo informa. */
+  authorization_expired: boolean
 }
 
 export type ClaimStageBoardFilters = {

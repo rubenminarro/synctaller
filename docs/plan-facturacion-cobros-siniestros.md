@@ -530,7 +530,7 @@ diseño técnico listo, pero su implementación espera C-1 y C-2.
 | 2A | COB-01 a COB-06 | COMPLETADA el 2026-12-17: [diseño de COB-01 a COB-04](diseno-cob-caja.md) aprobado el 2026-12-16; COB-01 COMPLETADO el 2026-12-16 (historial 2.170); COB-02 a COB-04 COMPLETADO el 2026-12-16 (historial 2.171); [diseño de COB-05 y COB-06](diseno-cob-cobranza.md) aprobado el 2026-12-17 (historial 2.172); COB-05 COMPLETADO el 2026-12-17 (historial 2.173); COB-06 COMPLETADO el 2026-12-17 (historial 2.174) | — (Fase 1, D-07a a D-07d y D-16 resueltas el 2026-12-16) |
 | 2B | COB-07 a COB-09 | PENDIENTE | C-1, C-2 |
 | 3 | CON-01 a CON-05 | PENDIENTE | Fase 2A, C-3, C-4 |
-| 4 | SIN-01 a SIN-05 | EN CURSO: [diseño de SIN-01](diseno-sin-01.md) aprobado el 2026-12-17 (historial 2.176); SIN-01 COMPLETADO el 2026-12-17 (historial 2.177); [diseño de SIN-02](diseno-sin-02.md) aprobado el 2026-12-17 (historial 2.178); SIN-02 COMPLETADO el 2026-12-17 (historial 2.179) | — (Fase 0 completa el 2026-12-15) |
+| 4 | SIN-01 a SIN-05 | EN CURSO: [diseño de SIN-01](diseno-sin-01.md) aprobado el 2026-12-17 (historial 2.176); SIN-01 COMPLETADO el 2026-12-17 (historial 2.177); [diseño de SIN-02](diseno-sin-02.md) aprobado el 2026-12-17 (historial 2.178); SIN-02 COMPLETADO el 2026-12-17 (historial 2.179); [diseño de SIN-03](diseno-sin-03.md) aprobado el 2026-12-17 (historial 2.180); SIN-03 COMPLETADO el 2026-12-17 (historial 2.181) | — (Fase 0 completa el 2026-12-15) |
 | 5 | ASE-01 a ASE-03 | PENDIENTE | Fase 3 (la Fase 2A y SIN-01 ya están completas) |
 | 6 | VAL-01 a VAL-07 | PENDIENTE | Fases 0 a 5 |
 

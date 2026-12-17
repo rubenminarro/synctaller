@@ -9,6 +9,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge'
 import { useAuth } from '@/features/auth/useAuth'
 import { CLAIM_STATUS, claimsApi, DEDUCTIBLE_BLOCK_MESSAGES, deductibleBlock as claimDeductibleBlock, type Claim } from '@/features/claims/api'
 import { ClaimDocumentsCard } from '@/features/claims/ClaimDocumentsCard'
+import { ClaimRequirementsCard } from '@/features/claims/ClaimRequirementsCard'
 import { ClaimStageCard } from '@/features/claims/ClaimStageCard'
 import { ClaimSummaryCard } from '@/features/claims/ClaimSummaryCard'
 import { ClaimFormModal } from '@/features/claims/ClaimFormModal'
@@ -206,6 +207,11 @@ function ClaimDetail({ claim }: { claim: Claim }) {
               {can('claim-stages.index') && (
                 <div className="col-12">
                   <ClaimStageCard claim={claim} />
+                </div>
+              )}
+              {can('insurer-requirements.index') && (
+                <div className="col-12">
+                  <ClaimRequirementsCard claim={claim} />
                 </div>
               )}
               <div className="col-12">

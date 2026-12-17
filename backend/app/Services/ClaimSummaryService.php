@@ -38,9 +38,14 @@ class ClaimSummaryService
 
     public const BILLING = 'billing';
 
+    /** Sin bloque propio: habilita la alerta de los requisitos pendientes (SIN-03, regla 17). */
+    public const REQUIREMENTS = 'requirements';
+
     public function __construct(
         protected OwnerShareService $ownerShare,
-        protected AllocationBillingService $allocationBilling
+        protected AllocationBillingService $allocationBilling,
+        protected InsurerAuthorizationService $authorizations,
+        protected InsurerRequirementService $requirements
     ) {}
 
     /**
@@ -325,6 +330,22 @@ class ClaimSummaryService
                 } elseif ($claim->deductible_includes_tax === null) {
                     $alerts[] = 'Indique si el deducible del siniestro incluye el IVA: sin eso no se reparte ni se factura.';
                 }
+            }
+        }
+
+        // SIN-03, regla 6: autorización vencida antes de empezar la OT. Solo se señala (P-1).
+        if ($claim->status === ClaimStatus::OPEN) {
+            foreach ($this->authorizations->expiredForClaims([$claim->id]) as $authorization) {
+                $alerts[] = "La autorización del presupuesto {$authorization->budget->code} venció el {$authorization->valid_until->format('d/m/Y')}: confirme con la aseguradora antes de empezar.";
+            }
+        }
+
+        // SIN-03, regla 17: requisitos de la aseguradora sin marcar. Nunca bloquean (D-11).
+        if ($claim->status !== ClaimStatus::CANCELLED && in_array(self::REQUIREMENTS, $blocks, true)) {
+            $pending = $this->requirements->pendingCount($claim);
+
+            if ($pending > 0) {
+                $alerts[] = $pending === 1 ? 'Falta 1 requisito de la aseguradora.' : "Faltan {$pending} requisitos de la aseguradora.";
             }
         }
 

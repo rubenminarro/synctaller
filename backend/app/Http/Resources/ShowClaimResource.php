@@ -53,6 +53,8 @@ class ShowClaimResource extends JsonResource
                 'name' => $this->insurer->client?->display_name,
                 'document_number' => $this->insurer->client?->document_number,
                 'status' => $this->insurer->status->value,
+                // SIN-03, regla 2: propone la vigencia en el formulario de la autorización.
+                'authorization_validity_days' => $this->insurer->authorization_validity_days,
             ]),
             'insured' => [
                 'client_id' => $this->insured_client_id,

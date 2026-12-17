@@ -43,6 +43,7 @@ function BoardCard({ row }: { row: ClaimStageBoardRow }) {
         {row.stage_mismatch && row.suggested_stage && (
           <div className="small mt-1 text-info">Sugerida: {row.suggested_stage.label}</div>
         )}
+        {row.authorization_expired && <span className="badge bg-red-lt mt-1">Autorización vencida</span>}
       </div>
     </div>
   )

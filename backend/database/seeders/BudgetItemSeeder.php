@@ -140,7 +140,7 @@ class BudgetItemSeeder extends Seeder
 
         if ($scenario['key'] === 'C07') {
             ExampleScenarios::travel($at(1, 12), fn () => $authorizationService->register($budget, [
-                ...$base, 'decided_at' => now()->toDateString(), 'authorization_number' => 'AUT-0457-1',
+                ...$base, 'decided_at' => now()->toDateString(), 'valid_until' => now()->addDays(30)->toDateString(), 'authorization_number' => 'AUT-0457-1',
                 'items' => $all(InsurerAuthorizationDecision::AUTHORIZED),
             ], $user));
 
@@ -152,7 +152,7 @@ class BudgetItemSeeder extends Seeder
         // C05: amortiguadores autorizados; la instalación, a la mitad.
         $service = $items->firstWhere('type', BudgetItemType::SERVICE);
         $partial = collect($all(InsurerAuthorizationDecision::AUTHORIZED))->map(fn (array $line) => $line['budget_item_id'] === $service->id
-            ? [...$line, 'decision' => InsurerAuthorizationDecision::PARTIAL->value, 'authorized_total' => bcdiv((string) $service->total, '2', 2)]
+            ? [...$line, 'decision' => InsurerAuthorizationDecision::PARTIAL->value, 'rejection_reason' => 'price_adjusted', 'authorized_total' => bcdiv((string) $service->total, '2', 2)]
             : $line)->all();
 
         ExampleScenarios::travel($at(1, 12), fn () => $authorizationService->register($budget, [
