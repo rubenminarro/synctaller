@@ -2195,6 +2195,19 @@ usuario el 2026-12-17. Con ella se completa la Fase 2A. Regla 6.43.
 | Navegador | Revisión (SQLite) con el administrador y la cajera: alta con promesa y próximo contacto, la gestión anterior del cliente cerrada como "Hecho", la agenda "Míos" y "Todos", el modal de edición y marcar hecho, sin errores. La recepcionista no ve la tarjeta ni el menú y recibe 403 en `/collections` |
 | Fuera de alcance | La cobranza por aseguradora (ASE-02), gestiones automáticas a partir de los avisos por email y el saldo en la pantalla "Cobranza" |
 
+### 2.175 Valores únicos en los datos de los tests (2026-12-17)
+
+La corrida de la CI sobre `main` después del merge de COB-06 (`50058516018`) falló en `backend-tests-mysql`:
+`FinancialLedgerQueryTest` creó dos clientes con el mismo email (`qa-762849@example.com`, índice único
+`clients_email_unique`). El mismo código había pasado en la corrida del pull request. Volver a correr el job, a pedido del
+usuario, fue la salida inmediata; la causa se corrigió aparte.
+
+| Tema | Decisión |
+|---|---|
+| Causa | Los helpers de los tests armaban columnas únicas con `random_int`: el email y el documento del cliente en `WorkOrderPartsTestCase`, el documento en `ClaimTestCase` y en los tests de `Tenancy`, el RUC `8009`/`8001` más 4 cifras (solo 9000 valores) de aseguradoras y empresas, y el número de las notas de crédito. Un test que crea varios clientes puede sacar dos veces el mismo valor |
+| Arreglo | `Tests\TestCase::uniqueDigits($digits)`: un contador de la corrida con la cantidad de cifras pedida, distinto en cada llamada. Reemplaza esos sorteos en 12 archivos; solo cambian los tests |
+| Sin cambios | Los teléfonos (no son únicos), los emails con `Str::random` (36⁸ valores o más), los números de referencia y de certificado, y `claim_number` (no es único) |
+
 ---
 
 ## 3. Frontend

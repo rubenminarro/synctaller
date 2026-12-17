@@ -23,6 +23,18 @@ abstract class TestCase extends BaseTestCase
 
     private static bool $centralDatabaseMigrated = false;
 
+    private static int $uniqueSequence = 0;
+
+    /**
+     * Cifras distintas en cada llamada de la corrida, para columnas únicas (documento del cliente, email, número de una
+     * nota de crédito). Un sorteo con `random_int` puede repetirse dentro de un test y romper el índice único: pasó en la
+     * CI sobre MySQL con el email de `WorkOrderPartsTestCase` (historial 2.175).
+     */
+    protected static function uniqueDigits(int $digits = 6): string
+    {
+        return str_pad((string) (++self::$uniqueSequence % (10 ** $digits)), $digits, '0', STR_PAD_LEFT);
+    }
+
     /**
      * Todo test corre en un taller de prueba (§3.12 de la especificación; historial 2.93), registrado en la base central
      * con el host de los requests de los tests (el de `APP_URL`) y la base de siempre (`database/testing.sqlite`).

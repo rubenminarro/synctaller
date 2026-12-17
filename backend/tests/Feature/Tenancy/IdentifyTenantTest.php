@@ -227,7 +227,7 @@ class IdentifyTenantTest extends TestCase
     private function client(): Client
     {
         return Client::create([
-            'document_number' => '4'.random_int(100000, 999999),
+            'document_number' => '4'.self::uniqueDigits(6),
             'first_name' => 'Ana',
             'last_name' => 'Gomez',
             'phone' => '0981'.random_int(100000, 999999),

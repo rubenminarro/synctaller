@@ -62,7 +62,7 @@ class FinancialLedgerQueryTest extends ClaimTestCase
     private function creditNote(array $invoice, int $amount): array
     {
         return $this->postJson("/api/invoices/{$invoice['id']}/credit-notes", [
-            'number' => '001-001-'.random_int(1000000, 9999999),
+            'number' => '001-001-'.self::uniqueDigits(7),
             'stamp_number' => '12345678',
             'issue_date' => now()->toDateString(),
             'reason' => 'Descuento acordado.',
