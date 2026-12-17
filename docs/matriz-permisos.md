@@ -197,7 +197,8 @@ Rechazar una acreditación no anula el pago: el pago lo anula después el admini
 
 SIN-01 y SIN-03 agregan campos a presupuestos y autorizaciones con sus permisos actuales. La línea de tiempo (SIN-04)
 usa `claims.show` y muestra cada sección solo con su permiso, como el resumen del siniestro. El mecánico no ve nada del
-siniestro (prueba de la Fase 4).
+siniestro (prueba de la Fase 4). Los permisos `claim-stages.*` existen desde SIN-02 (2026-12-17, historial 2.179): en los
+talleres existentes los crea la migración `000100`.
 
 ### Fase 5: aseguradoras
 

@@ -1496,3 +1496,41 @@ Tarea SIN-01 de la línea FCS, Fase 4 ([`diseno-sin-01.md`](diseno-sin-01.md), r
   por `kind`. El resumen del siniestro (`claims/{id}/summary`) suma en cada presupuesto `kind`, `parent_budget_id`,
   `parent_code` e `insurer_sent_at` (`null` = sin dato). El PDF de un complementario lleva "Complementario del
   presupuesto BUD-…".
+
+## 6.45 Etapas del siniestro
+
+Tarea SIN-02 de la línea FCS, Fase 4 ([`diseno-sin-02.md`](diseno-sin-02.md), reglas 1 a 14, aprobado por el usuario el
+2026-12-17, historial 2.178). Implementado el 2026-12-17 (historial 2.179; `ClaimStageService`).
+
+* **No cambian el estado:** ninguna etapa abre, cierra ni cancela el siniestro ni bloquea presupuestos, OT, facturas o la
+  entrega. Se registran a mano (D-12).
+* **Catálogo fijo** (`ClaimStage`): `inspection`, `quote`, `insurer_authorization`, `owner_acceptance`, `parts`,
+  `repair`, `billing` y `other` (con notas obligatorias).
+* **Una abierta por siniestro** (`claim_stage_events.ended_at` vacío): registrar una etapa (`POST claims/{claim}/stages`)
+  cierra la abierta con el inicio de la nueva (`end_reason = next_stage`); `POST claims/{claim}/stages/{stage}/close` la
+  cierra sin abrir otra (`manual`).
+* **Datos:** inicio (vacío = ahora; no futuro ni anterior al alta del siniestro ni al inicio de la etapa abierta), responsable
+  (un usuario activo con `claim-stages.store`; vacío = quien registra), a quién se espera (`ClaimStageWaitingOn`, opcional),
+  próximo seguimiento (fecha, hoy o después), notas y documentos del siniestro no dados de baja. Errores por campo:
+  `VALIDATION_ERROR`.
+* **Edición** (`PATCH claims/{claim}/stages/{stage}`): solo la etapa abierta y solo responsable, a quién se espera, próximo
+  seguimiento, notas y documentos; la etapa y el inicio no cambian. Una etapa cerrada: `CLAIM_STAGE_CLOSED` (422). Se audita.
+* **Solo con el siniestro abierto:** registrar, editar o cerrar en un siniestro cerrado o cancelado: `CLAIM_STAGE_CLAIM_NOT_OPEN`
+  (422).
+* **Cierre automático:** al entregar la recepción (`claim_closed`), al cancelar el siniestro o la recepción
+  (`claim_cancelled`), en la misma transacción, sin `ended_by`. Al anular la entrega y reabrirse el siniestro, vuelve a abrirse la
+  etapa que se cerró con ella, si no hay otra abierta. Los siniestros anteriores a SIN-02 quedan sin etapa (migración `000099`).
+* **Etapa sugerida** (solo con el siniestro abierto), la primera que se cumple: un presupuesto enviado o aprobado con ítems de la
+  aseguradora sin autorización vigente → `insurer_authorization`; uno enviado sin aprobar → `owner_acceptance`; uno aprobado sin OT
+  o una OT pendiente, en curso o pausada → `repair`; OT no canceladas todas terminadas → `billing`; si no, `inspection` sin
+  `inspected_at` y `quote` con él. `parts` y `other` no se sugieren. Solo se marca la diferencia (`stage_mismatch`).
+* **Atraso:** `follow_up_overdue` cuando el próximo seguimiento de la etapa abierta es anterior a hoy.
+* **Tablero** (`GET claim-stages/board`): siniestros abiertos, "Sin etapa" primero y después por el orden del catálogo; en cada
+  etapa, los atrasados primero y luego por próximo seguimiento. Filtros `assigned_to`, `insurer_id` y `overdue`. Sin
+  recordatorio en la bandeja (P-9).
+* **Permisos:** `claim-stages.index` (administrador, recepcionista, jefe de taller y cajero) para ver etapas y tablero;
+  `claim-stages.store` y `.update` (administrador, recepcionista y jefe de taller) para registrar, editar y cerrar, y
+  `claim-stages.store` para la lista de responsables (`GET claim-stages/assignees`). En los talleres existentes, migración
+  `000100`.
+* **Contrato** (aditivo): `GET claims` y `GET claims/{id}` suman `current_stage` (etapa, inicio, responsable, próximo
+  seguimiento y atraso) solo con `claim-stages.index`.

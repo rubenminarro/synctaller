@@ -9,6 +9,7 @@ import { BudgetDetailPage } from '@/features/budgets/BudgetDetailPage'
 import { BudgetsPage } from '@/features/budgets/BudgetsPage'
 import { ChecklistsPage } from '@/features/checklists/ChecklistsPage'
 import { ClaimDetailPage } from '@/features/claims/ClaimDetailPage'
+import { ClaimStageBoardPage } from '@/features/claims/ClaimStageBoardPage'
 import { ClaimsPage } from '@/features/claims/ClaimsPage'
 import { ClientDetailPage } from '@/features/clients/ClientDetailPage'
 import { ClientsPage } from '@/features/clients/ClientsPage'
@@ -100,6 +101,7 @@ const moduleRoutes: RouteObject[] = [
   guarded('insurers', 'insurers.index', <InsurersPage />),
   guarded('insurers/:id', 'insurers.show', <InsurerDetailPage />),
   guarded('claims', 'claims.index', <ClaimsPage />),
+  guarded('claims/board', 'claim-stages.index', <ClaimStageBoardPage />),
   guarded('claims/:id', 'claims.show', <ClaimDetailPage />),
   guarded('internal-exceptions', 'internal-exceptions.index', <InternalExceptionsPage />),
   guarded('client-notifications', 'client-notifications.index', <ClientNotificationsPage />),

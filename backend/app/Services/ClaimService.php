@@ -7,6 +7,7 @@ use App\Enums\AllocationStatus;
 use App\Enums\BudgetItemResponsibility;
 use App\Enums\BudgetStatus;
 use App\Enums\CancellationReasonCode;
+use App\Enums\ClaimStageEndReason;
 use App\Enums\ClaimStatus;
 use App\Enums\ClaimType;
 use App\Enums\DocumentSeries;
@@ -15,6 +16,7 @@ use App\Enums\InvoiceStatus;
 use App\Exceptions\ClaimException;
 use App\Models\BudgetItem;
 use App\Models\Claim;
+use App\Models\ClaimStageEvent;
 use App\Models\Insurer;
 use App\Models\Invoice;
 use App\Models\Reception;
@@ -151,6 +153,8 @@ class ClaimService
                 'cancellation_reason' => $reason,
                 'cancellation_reason_code' => $reasonCode,
             ]);
+            // SIN-02 (regla 7): la etapa abierta se cierra con el siniestro.
+            ClaimStageEvent::closeOpenFor($claim->id, ClaimStageEndReason::CLAIM_CANCELLED);
 
             // Sin siniestro, nada queda a cargo de la aseguradora en los borradores (§5.2). Un presupuesto enviado o
             // aprobado no se toca: se rechaza, se reabre y el cliente vuelve a aprobar (decisión del 2026-10-29).

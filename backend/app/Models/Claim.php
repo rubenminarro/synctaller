@@ -10,6 +10,7 @@ use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Siniestro de una recepción (M3). Datos del asegurado y del perito,
@@ -80,6 +81,22 @@ class Claim extends Model
     public function insurer(): BelongsTo
     {
         return $this->belongsTo(Insurer::class)->withTrashed();
+    }
+
+    /**
+     * Etapas operativas (SIN-02), la más reciente primero.
+     */
+    public function stages(): HasMany
+    {
+        return $this->hasMany(ClaimStageEvent::class)->orderByDesc('started_at')->orderByDesc('id');
+    }
+
+    /**
+     * Etapa abierta (como máximo una).
+     */
+    public function openStage(): HasOne
+    {
+        return $this->hasOne(ClaimStageEvent::class)->whereNull('ended_at');
     }
 
     public function documents(): HasMany

@@ -1,6 +1,7 @@
 import type { StatusMap } from '@/components/ui/StatusBadge'
 import type { ReceptionStatus } from '@/features/receptions/api'
 import { nullIfEmpty } from '@/lib/forms'
+import type { ClaimCurrentStage } from '@/features/claims/stages'
 import { deleteData, downloadFile, getData, getPage, isApiError, patchData, postData } from '@/services/api'
 import type { ListParams } from '@/types/api'
 import { type CancellationInput, type CancellationReasonCodeValue } from '@/lib/cancellation'
@@ -38,6 +39,8 @@ export interface ClaimSummary {
   plate?: string | null
   insurer?: { id: number; code: string; name: string | null }
   created_at: string
+  /** SIN-02: solo con `claim-stages.index`. */
+  current_stage?: ClaimCurrentStage | null
 }
 
 /** `ShowClaimResource`. */

@@ -2,11 +2,14 @@
 
 namespace App\Http\Resources;
 
+use App\Http\Resources\Concerns\CurrentStageField;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class ClaimResource extends JsonResource
 {
+    use CurrentStageField;
+
     public function toArray(Request $request): array
     {
         return [
@@ -36,6 +39,7 @@ class ClaimResource extends JsonResource
                 'name' => $this->insurer->client?->display_name,
             ]),
             'created_at' => $this->created_at,
+            ...$this->currentStageField(),
         ];
     }
 }

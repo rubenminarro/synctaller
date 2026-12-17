@@ -2240,6 +2240,40 @@ tarea de la Fase 4 de la línea FCS. Regla 6.44.
 | Revisión en navegador | Sobre una base SQLite temporal: el administrador creó un complementario de BUD-000027 con el daño del diagnóstico (con sus 2 fotos), lo envió y registró el envío a la aseguradora; vio el inicial con su complementario, el listado filtrado y el resumen del siniestro. La recepcionista y el jefe de taller corrigieron el envío; el cajero lo ve sin el botón y sin las fotos (no tiene `diagnostic-item-photos.index`). Sin problemas |
 | Tests | `BudgetSupplementTest` (9): alta y detalle, presupuestos sin padre, padres inválidos, cambios solo en borrador, ítems de diagnóstico, envío (condiciones, fechas, corrección y autorización previa), resumen del siniestro y permisos por rol. Vitest: `BudgetLinks.test.tsx` (5) y `groupSupplements` (2) |
 
+### 2.178 Diseño de las etapas del siniestro (SIN-02, 2026-12-17)
+
+Con SIN-01 en `main` y la CI en verde (`44a0f31`), se escribió el [diseño de SIN-02](diseno-sin-02.md), que aplica la
+decisión D-12 del plan (etapas registradas a mano, con sugerencias y cierre automático). El usuario lo aprobó el 2026-12-17
+con las nueve preguntas de su sección 9 respondidas según la propuesta. Solo documentación: el código llega con la entrega.
+
+| Decisión | Resolución | Motivo |
+|---|---|---|
+| P-1 Entregas | Todo SIN-02 en una entrega y una rama | Etapas, sugerencia y tablero leen los mismos datos |
+| P-2 Catálogo | Ocho etapas fijas en el código: inspección, presupuesto, autorización de la aseguradora, aceptación del dueño, espera de repuestos, reparación, facturación y entrega, y otra (con notas) | La sugerencia y los reportes necesitan valores conocidos; un ABM no hace falta todavía |
+| P-3 Sugerencia | Derivada de presupuestos, autorización, OT e inspección; solo se marca la diferencia | D-12: la etapa la decide una persona |
+| P-4 Reapertura | Al anular la entrega se reabre la etapa que se cerró con ella | El siniestro vuelve a donde estaba |
+| P-5 Edición | Solo la etapa abierta: responsable, notas, a quién se espera, próximo seguimiento y documentos; etapa e inicio fijos; las cerradas no cambian | Las duraciones registradas no se reescriben; un error se corrige con la etapa correcta |
+| P-6 Documentos | Se eligen entre los documentos del siniestro | Un solo lugar para los archivos (M4), sin otra subida |
+| P-7 Existentes | Los siniestros abiertos quedan "Sin etapa", con la sugerencia | No se inventa una fecha de inicio |
+| P-8 Tablero | Columnas por etapa, con "Míos" o "Todos", aseguradora y atrasados | Muestra la carga de trabajo y lo vencido de un vistazo |
+| P-9 Recordatorio | Sin aviso en la bandeja en esta entrega | Menor alcance; el tablero muestra los atrasados |
+
+### 2.179 Etapas del siniestro (SIN-02, 2026-12-17)
+
+Implementación del [diseño de SIN-02](diseno-sin-02.md) (historial 2.178), autorizada por el usuario el 2026-12-17. Segunda
+tarea de la Fase 4 de la línea FCS. Regla 6.45.
+
+| Tema | Decisión |
+|---|---|
+| Datos | Migración `000099`: `claim_stage_events` (etapa, inicio, fin, motivo de cierre, responsable, a quién se espera, próximo seguimiento, notas, quién la abrió y quién la cerró) y `claim_stage_event_documents` (documentos del siniestro, `restrictOnDelete`). Migración `000100`: los permisos `claim-stages.*` en los talleres existentes, según la matriz. Enums `ClaimStage`, `ClaimStageEndReason` y `ClaimStageWaitingOn` |
+| Una abierta por siniestro | Se controla en `ClaimStageService` con el siniestro bloqueado (`lockForUpdate`), no con un índice único |
+| Cierre automático | `ClaimStageEvent::closeOpenFor` desde `ClaimStatusService` (entrega y cancelación de la recepción) y `ClaimService::cancel`. La reapertura al anular la entrega solo vuelve a abrir la última etapa si se cerró con `claim_closed` |
+| Rutas anidadas | La relación del siniestro se llama `stages()` (y no `stageEvents()`): la ruta `claims/{claim}/stages/{stage}` resuelve la etapa dentro del siniestro con esa relación |
+| Contrato | Aditivo: `current_stage` en el listado y el detalle del siniestro, cargado solo con `claim-stages.index` (trait `CurrentStageField`). Duración en días (`days`) y atraso calculados por la API |
+| Pantallas | Ficha del siniestro: tarjeta "Etapa" (etapa abierta, sugerencia con "Registrar la sugerida", "Cambiar etapa", "Editar", "Cerrar etapa" e historial). Listado: columna "Etapa" y botón "Tablero". Pantalla `/claims/board` ("Tablero de siniestros" en el menú) con columnas por etapa y filtros Todos/Míos, aseguradora y atrasados |
+| Revisión en navegador | Sobre una base SQLite temporal: el administrador registró "Inspección del perito" con un documento; la recepcionista editó notas y seguimiento; el jefe de taller vio el error de "Otra" sin notas, la registró con notas y la cerró a mano, y vio la sugerencia "Facturación y entrega"; el cajero vio ficha, listado y tablero sin acciones; el mecánico, 403 en el tablero y sin el ítem del menú. Detalles menores sin corregir: la ayuda de las notas de "Otra" se repite junto al error, y el tablero muestra también las columnas vacías |
+| Tests | `ClaimStageTest` (10): alta y cierre de la anterior, validaciones, edición limitada, cierre manual, cierre automático y reapertura, sugerencia (con un complementario durante la reparación y con OT terminadas), tablero con filtros y permisos por rol. Sobre MySQL 8.4.3, en bases temporales: `ClaimStageTest` y `BudgetSupplementTest` (19). Vitest: `ClaimStages.test.tsx` (6). No se probó la vuelta atrás de las migraciones `000099` y `000100` |
+
 ---
 
 ## 3. Frontend

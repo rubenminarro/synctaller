@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\CashSessionController;
 use App\Http\Controllers\Api\CheckListController;
 use App\Http\Controllers\Api\ClaimController;
 use App\Http\Controllers\Api\ClaimDocumentController;
+use App\Http\Controllers\Api\ClaimStageController;
 use App\Http\Controllers\Api\ClientController;
 use App\Http\Controllers\Api\ClientNotificationController;
 use App\Http\Controllers\Api\ClientStatementController;
@@ -128,6 +129,19 @@ Route::middleware('auth:sanctum')->scopeBindings()->group(function () {
     Route::get('receptions/{reception}/claim', [ClaimController::class, 'forReception'])->name('receptions.claim');
 
     Route::get('claims/{claim}/summary', [ClaimController::class, 'summary'])->name('claims.summary');
+
+    // Etapas del siniestro y tablero (SIN-02).
+    Route::get('claim-stages/board', [ClaimStageController::class, 'board'])->name('claim-stages.board');
+
+    Route::get('claim-stages/assignees', [ClaimStageController::class, 'assignees'])->name('claim-stages.assignees');
+
+    Route::get('claims/{claim}/stages', [ClaimStageController::class, 'index'])->name('claims.stages.index');
+
+    Route::post('claims/{claim}/stages', [ClaimStageController::class, 'store'])->name('claims.stages.store');
+
+    Route::patch('claims/{claim}/stages/{stage}', [ClaimStageController::class, 'update'])->name('claims.stages.update');
+
+    Route::post('claims/{claim}/stages/{stage}/close', [ClaimStageController::class, 'close'])->name('claims.stages.close');
 
     // Documentos privados del siniestro (M4): solo se descargan por la API.
     Route::apiResource('claims.documents', ClaimDocumentController::class)->only(['index', 'store', 'destroy']);
