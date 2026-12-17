@@ -1,11 +1,13 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { IconLayoutKanban } from '@tabler/icons-react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { DataTable, type Column } from '@/components/ui/DataTable'
 import { PageBody, PageHeader } from '@/components/ui/Page'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { useAuth } from '@/features/auth/useAuth'
 import { CLAIM_STATUS, claimsApi, type ClaimSummary } from '@/features/claims/api'
+import { ClaimStageBadge } from '@/features/claims/ClaimStageCard'
 import { insurersApi } from '@/features/insurers/api'
 import { formatDate, formatMoney } from '@/lib/format'
 import { useListParams } from '@/lib/useListParams'
@@ -62,11 +64,39 @@ export function ClaimsPage() {
       render: (claim) => (claim.deductible_amount === null ? <span className="text-secondary">Desconocido</span> : formatMoney(claim.deductible_amount)),
     },
     { key: 'status', header: 'Estado', render: (claim) => <StatusBadge value={claim.status.value} map={CLAIM_STATUS} /> },
+    ...(can('claim-stages.index')
+      ? [
+          {
+            key: 'stage',
+            header: 'Etapa',
+            render: (claim: ClaimSummary) =>
+              claim.current_stage ? (
+                <>
+                  <ClaimStageBadge stage={claim.current_stage.stage.value} />
+                  {claim.current_stage.follow_up_overdue && <div className="small text-danger">Seguimiento atrasado</div>}
+                </>
+              ) : (
+                <span className="text-secondary">—</span>
+              ),
+          },
+        ]
+      : []),
   ]
 
   return (
     <>
-      <PageHeader pretitle="Taller" title="Siniestros" />
+      <PageHeader
+        pretitle="Taller"
+        title="Siniestros"
+        actions={
+          can('claim-stages.index') && (
+            <Link to="/claims/board" className="btn btn-outline-primary">
+              <IconLayoutKanban size={18} className="me-1" aria-hidden="true" />
+              Tablero
+            </Link>
+          )
+        }
+      />
       <PageBody>
         <DataTable
           columns={columns}

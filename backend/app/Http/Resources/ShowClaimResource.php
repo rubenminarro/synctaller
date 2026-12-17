@@ -3,11 +3,14 @@
 namespace App\Http\Resources;
 
 use App\Enums\CancellationReasonCode;
+use App\Http\Resources\Concerns\CurrentStageField;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class ShowClaimResource extends JsonResource
 {
+    use CurrentStageField;
+
     public function toArray(Request $request): array
     {
         $user = fn (?object $user) => $user ? ['id' => $user->id, 'name' => $user->name] : null;
@@ -81,6 +84,7 @@ class ShowClaimResource extends JsonResource
             'cancellation_reason_code' => CancellationReasonCode::present($this->cancellation_reason_code),
             'created_by' => $this->whenLoaded('creator', fn () => $user($this->creator)),
             'created_at' => $this->created_at,
+            ...$this->currentStageField(),
             'updated_at' => $this->updated_at,
         ];
     }

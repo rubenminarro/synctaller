@@ -42,6 +42,7 @@ class ClaimController extends Controller implements HasMiddleware
 
         $claims = Claim::query()
             ->with(['insurer.client', 'reception.vehicle'])
+            ->when($request->user()->can('claim-stages.index'), fn ($q) => $q->with('openStage.assignee'))
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('code', 'like', "%{$search}%")
@@ -80,11 +81,16 @@ class ClaimController extends Controller implements HasMiddleware
         );
     }
 
-    public function show(Claim $claim)
+    public function show(Request $request, Claim $claim)
     {
+        $claim = $this->claimService->load($claim);
+        if ($request->user()->can('claim-stages.index')) {
+            $claim->load('openStage.assignee');
+        }
+
         return $this->successResponse(
             'Siniestro obtenido correctamente.',
-            new ShowClaimResource($this->claimService->load($claim)),
+            new ShowClaimResource($claim),
             200
         );
     }

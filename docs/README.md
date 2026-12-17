@@ -26,6 +26,7 @@ la discrepancia se registra en la [deuda técnica](deuda-tecnica.md).
 | [`diseno-cob-caja.md`](diseno-cob-caja.md) | Diseño de COB-01 a COB-04: caja por puesto, sesiones, operaciones y cierre con arqueo |
 | [`diseno-cob-cobranza.md`](diseno-cob-cobranza.md) | Diseño de COB-05 y COB-06: estado de cuenta del cliente y gestiones de cobranza |
 | [`diseno-sin-01.md`](diseno-sin-01.md) | Diseño de SIN-01: presupuestos complementarios, envío a la aseguradora y daño del diagnóstico |
+| [`diseno-sin-02.md`](diseno-sin-02.md) | Diseño de SIN-02: etapas del siniestro, etapa sugerida y tablero |
 
 Fuera de `docs/`: las convenciones del backend y del frontend están en `backend/CLAUDE.md` y `frontend/CLAUDE.md`, y el
 contrato de la API es el código (`backend/routes/api.php`, los Form Requests y los Resources, con el formato común de

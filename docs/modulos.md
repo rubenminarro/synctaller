@@ -423,7 +423,7 @@ responsable.
 | Dato | Referencia |
 |---|---|
 | Diseño y validaciones | [`especificacion-aseguradoras.html`](especificacion-aseguradoras.html), versión 4 |
-| Reglas vigentes | `reglas-de-negocio.md` 6.22 a 6.31, 6.33, 6.39 y 6.44 |
+| Reglas vigentes | `reglas-de-negocio.md` 6.22 a 6.31, 6.33, 6.39, 6.44 y 6.45 |
 | Decisiones | [historial](historial.md), secciones 2.59 a 2.75, 2.83 a 2.89, 2.136 a 2.139 |
 | Depende de | Clientes, recepción, presupuestos, OT, facturación, pagos y entrega |
 
@@ -446,6 +446,7 @@ responsable.
 | M11 | Avisos de cobro a la aseguradora | COMPLETADO (2026-12-07, V7 reabierta) | 6.39 | `InsurerNotification` 4 |
 | M12 | Retenciones de IVA y renta | COMPLETADO | 6.33 | `InvoiceWithholding` 5 |
 | SIN-01 | Presupuestos complementarios, envío a la aseguradora y daño del diagnóstico (línea FCS, Fase 4) | COMPLETADO (2026-12-17, historial 2.177) | 6.44 | `BudgetSupplement` 9 |
+| SIN-02 | Etapas del siniestro, etapa sugerida y tablero (línea FCS, Fase 4) | COMPLETADO (2026-12-17, historial 2.179) | 6.45 | `ClaimStage` 10 |
 
 El frontend cubre estas entregas (FA0–FA4, M10 y M12): ver la parte 3 del [historial](historial.md#3-frontend).
 
