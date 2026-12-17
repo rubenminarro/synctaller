@@ -2,11 +2,14 @@
 
 namespace App\Http\Resources;
 
+use App\Http\Resources\Concerns\BudgetLinkFields;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class BudgetResource extends JsonResource
 {
+    use BudgetLinkFields;
+
     public function toArray(Request $request): array
     {
         return [
@@ -18,6 +21,7 @@ class BudgetResource extends JsonResource
             'total' => $this->total,
             'notes' => $this->notes,
             'approved_at' => $this->approved_at,
+            ...$this->linkFields(),
             'reception_id' => $this->reception_id,
             'reception' => new ReceptionResource(
                 $this->whenLoaded('reception')

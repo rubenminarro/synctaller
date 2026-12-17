@@ -289,6 +289,11 @@ export interface ClaimEconomicSummary {
       code: string
       status: string
       status_label: string
+      /** SIN-01: tipo, presupuesto inicial y envío a la aseguradora (`null` = sin dato). */
+      kind: 'initial' | 'supplement'
+      parent_budget_id: number | null
+      parent_code: string | null
+      insurer_sent_at: string | null
       subtotal: string
       insurer_amount: string
       owner_amount: string
@@ -347,4 +352,14 @@ export interface ClaimEconomicSummary {
     }[]
   }
   alerts: string[]
+}
+
+export type ClaimSummaryBudget = NonNullable<ClaimEconomicSummary['budgets']>['items'][number]
+
+/** SIN-01: cada presupuesto inicial seguido de sus complementarios (el orden de alta se mantiene dentro de cada grupo). */
+export function groupSupplements(items: ClaimSummaryBudget[]): ClaimSummaryBudget[] {
+  const ids = new Set(items.map((item) => item.budget_id))
+  const roots = items.filter((item) => item.parent_budget_id === null || !ids.has(item.parent_budget_id))
+
+  return roots.flatMap((root) => [root, ...items.filter((item) => item.parent_budget_id === root.budget_id && item !== root)])
 }

@@ -2,11 +2,16 @@
 
 namespace App\Http\Resources;
 
+use App\Http\Resources\Concerns\BudgetLinkFields;
+use App\Models\Budget;
+use App\Models\DiagnosticItem;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class ShowBudgetResource extends JsonResource
 {
+    use BudgetLinkFields;
+
     public function toArray(Request $request): array
     {
         return [
@@ -18,6 +23,21 @@ class ShowBudgetResource extends JsonResource
             'total' => $this->total,
             'notes' => $this->notes,
             'approved_at' => $this->approved_at,
+            ...$this->linkFields(),
+            // SIN-01: complementarios de un inicial y daño del diagnóstico que motiva el presupuesto.
+            'supplements' => $this->whenLoaded('supplements', fn () => $this->supplements->map(fn (Budget $supplement) => [
+                'id' => $supplement->id,
+                'code' => $supplement->code,
+                'status' => $supplement->status,
+                'total' => $supplement->total,
+            ])->values()),
+            'diagnostic_items' => $this->whenLoaded('diagnosticItems', fn () => $this->diagnosticItems->map(fn (DiagnosticItem $item) => [
+                'id' => $item->id,
+                'diagnostic_id' => $item->diagnostic_id,
+                'title' => $item->title,
+                'severity' => $item->severity,
+                'photos_count' => (int) ($item->photos_count ?? 0),
+            ])->values()),
             'reception_id' => $this->reception_id,
             'reception' => new ReceptionResource(
                 $this->whenLoaded('reception')

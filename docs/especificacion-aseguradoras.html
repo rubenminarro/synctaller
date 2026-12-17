@@ -743,7 +743,7 @@ stateDiagram-v2
 
   <h3>5.6 Presupuestos complementarios</h3>
   <ul>
-    <li><span class="tag h">Hecho</span> Una recepción admite N presupuestos (<code>BudgetService::create</code> solo exige la recepción abierta) y cada presupuesto aprobado genera su propia OT (<code>work_orders.budget_id</code> único). No existe un tipo "complementario" ni un vínculo al original.</li>
+    <li><span class="tag h">Hecho</span> Una recepción admite N presupuestos (<code>BudgetService::create</code> solo exige la recepción abierta) y cada presupuesto aprobado genera su propia OT (<code>work_orders.budget_id</code> único). Hasta SIN-01 no existía un tipo "complementario" ni un vínculo al original: desde el 2026-12-17 existen (último punto de esta sección).</li>
     <li><b>Propuesta:</b> no se crea un tipo nuevo. El complementario es otro presupuesto de la misma recepción, con <b>su propia</b> autorización (FK <code>budget_id</code>) y su propia OT.</li>
     <li><b>Por qué la cobertura no se arrastra:</b>
       <ul>
@@ -755,6 +755,7 @@ stateDiagram-v2
     <li><b>Criterio operativo (P5):</b> un daño oculto, un repuesto o un trabajo adicional que deba cubrir la aseguradora se tramita con un complementario, <b>no como extra</b>. Un complementario no corrige retroactivamente un extra ya consumido: ese extra sigue a cargo del dueño o se absorbe con excepción. <span class="tag u">Pendiente</span> validar con talleres y aseguradoras si exigen complementario para daños ocultos y si es operativo con un solo repuesto.</li>
     <li><b>Deducible compartido:</b> el deducible es uno por siniestro aunque haya varias OT. Se controla a nivel de siniestro (R7 y concurrencia en §6.3; Ejemplo 4).</li>
     <li>Más adelante se podría agregar <code>budgets.supplements_budget_id</code> (nulo) para reportes. No hace falta en el MVP.</li>
+    <li><span class="tag h">Hecho</span> <b>SIN-01 (2026-12-17, historial 2.177):</b> el vínculo ya existe como <code>budgets.kind</code> (<code>initial|supplement</code>) y <code>budgets.parent_budget_id</code>, con la fecha de envío a la aseguradora y los ítems de diagnóstico que motivan el presupuesto. Sigue siendo informativo: la cobertura no se arrastra. Reglas en <code>reglas-de-negocio.md</code> 6.44; diseño en <code>diseno-sin-01.md</code>.</li>
   </ul>
 
   <h3>5.7 Reparto económico</h3>

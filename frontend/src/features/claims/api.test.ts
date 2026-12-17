@@ -1,5 +1,28 @@
 import { describe, expect, it } from 'vitest'
-import { claimDocumentFormData, claimFormValues, claimUpdateInput, deductibleBlock, newClaimInput, type Claim } from '@/features/claims/api'
+import {
+  claimDocumentFormData,
+  claimFormValues,
+  claimUpdateInput,
+  deductibleBlock,
+  groupSupplements,
+  newClaimInput,
+  type Claim,
+  type ClaimSummaryBudget,
+} from '@/features/claims/api'
+
+describe('groupSupplements (SIN-01)', () => {
+  const row = (budgetId: number, parentId: number | null) => ({ budget_id: budgetId, parent_budget_id: parentId }) as ClaimSummaryBudget
+
+  it('pone cada complementario debajo de su inicial, en orden de alta', () => {
+    const rows = [row(1, null), row(2, null), row(3, 1), row(4, 2), row(5, 1)]
+
+    expect(groupSupplements(rows).map((item) => item.budget_id)).toEqual([1, 3, 5, 2, 4])
+  })
+
+  it('un complementario cuyo inicial no está en la lista queda en su lugar', () => {
+    expect(groupSupplements([row(3, 1), row(6, null)]).map((item) => item.budget_id)).toEqual([3, 6])
+  })
+})
 
 const claim: Claim = {
   id: 4,

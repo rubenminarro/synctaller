@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\DecideBudgetRequest;
+use App\Http\Requests\RegisterBudgetInsurerSendRequest;
 use App\Http\Requests\StoreBudgetRequest;
 use App\Http\Requests\UpdateBudgetRequest;
 use App\Http\Resources\BudgetResource;
@@ -39,6 +40,7 @@ class BudgetController extends Controller implements HasMiddleware
             new Middleware('permission:budgets.reject', only: ['reject']),
             new Middleware('permission:budgets.cancel', only: ['cancel']),
             new Middleware('permission:budgets.reopen', only: ['reopen']),
+            new Middleware('permission:insurer-authorizations.store', only: ['insurerSent']),
         ];
     }
 
@@ -54,6 +56,7 @@ class BudgetController extends Controller implements HasMiddleware
                 'reception.vehicle.brand',
                 'reception.vehicle.vehicleModel',
                 'creator',
+                'parent',
             ]);
 
         $query->when($request->filled('search'), function ($query) use ($search) {
@@ -111,6 +114,10 @@ class BudgetController extends Controller implements HasMiddleware
 
         $query->when($request->filled('status'), function ($q) use ($request) {
             $q->where('status', $request->status);
+        });
+
+        $query->when($request->filled('kind'), function ($q) use ($request) {
+            $q->where('kind', $request->kind);
         });
 
         $query->when($request->filled('created_by'), function ($q) use ($request) {
@@ -267,6 +274,18 @@ class BudgetController extends Controller implements HasMiddleware
         );
     }
 
+    public function insurerSent(RegisterBudgetInsurerSendRequest $request, Budget $budget)
+    {
+        $budget = $this->budgetService->registerInsurerSend($budget, $request->validated(), $request->user());
+
+        $this->loadShowRelations($budget);
+
+        return $this->successResponse(
+            'Envío a la aseguradora registrado exitosamente.',
+            new ShowBudgetResource($budget)
+        );
+    }
+
     private function loadShowRelations(Budget $budget): void
     {
         $budget->load([
@@ -277,6 +296,10 @@ class BudgetController extends Controller implements HasMiddleware
             'reception.vehicle.vehicleModel',
             'creator',
             'clientAcceptances.decidedBy',
+            'parent',
+            'supplements',
+            'insurerSentBy',
+            'diagnosticItems' => fn ($query) => $query->withCount('photos'),
         ]);
     }
 }

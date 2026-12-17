@@ -37,7 +37,7 @@ class DocumentPdfService
      */
     public function budget(Budget $budget): array
     {
-        $budget->loadMissing(['items', 'reception.client', 'reception.vehicle.brand', 'reception.vehicle.vehicleModel']);
+        $budget->loadMissing(['items', 'parent', 'reception.client', 'reception.vehicle.brand', 'reception.vehicle.vehicleModel']);
 
         return $this->render('pdf.budget', "presupuesto-{$budget->code}.pdf", [
             'title' => "Presupuesto {$budget->code}",

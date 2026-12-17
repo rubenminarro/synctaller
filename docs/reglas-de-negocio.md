@@ -159,6 +159,8 @@ Cada cambio de regla actualiza este documento en la misma rama.
   No cambia totales, IVA, estados, OT ni factura.
 * Contrato: el detalle trae cada ítem con `part` / `service` (`id`, `code`, `name`) y la recepción con marca y modelo
   del vehículo. Editar un ítem acepta los mismos caracteres que el alta y vacía `notes` con `null`.
+* **Complementarios** (SIN-01): tipo inicial o complementario, padre, daño del diagnóstico y envío a la aseguradora, en
+  6.44.
 
 ## 6.5 Orden de trabajo
 
@@ -1461,3 +1463,36 @@ el usuario el 2026-12-17, historial 2.172). Implementado el 2026-12-17 (historia
   para el administrador y el cajero (migración `000097` para los talleres existentes).
 * **Baja del cliente:** un cliente con gestiones no se puede eliminar (`409 CLIENT_IN_USE`, como con vehículos,
   recepciones o facturas).
+
+## 6.44 Presupuestos complementarios
+
+Tarea SIN-01 de la línea FCS, Fase 4 ([`diseno-sin-01.md`](diseno-sin-01.md), reglas 1 a 15, aprobado por el usuario el
+2026-12-17, historial 2.176). Implementado el 2026-12-17 (historial 2.177; `BudgetService`).
+
+* **Tipo** (`budgets.kind`, `BudgetKind`: `initial|supplement`): un presupuesto con `parent_budget_id` es complementario;
+  sin él, inicial. Los presupuestos anteriores a SIN-01 quedaron `initial`, sin padre ni fecha de envío (migración
+  `000098`).
+* **Padre:** un presupuesto **inicial aprobado de la misma recepción**. Un solo nivel: un complementario no puede ser
+  padre (el siguiente cuelga también del inicial), ni un presupuesto puede ser su propio padre. Si no:
+  `BUDGET_PARENT_INVALID` (422, con el motivo en `message`); un id inexistente, `VALIDATION_ERROR` en `parent_budget_id`.
+  Vale con o sin siniestro.
+* **Cuándo:** en el alta (`POST budgets`) y, mientras está en borrador, en la edición (`PATCH budgets/{id}`;
+  `BUDGET_NOT_EDITABLE` después). Con `parent_budget_id: null` vuelve a inicial.
+* **El vínculo es informativo:** el complementario tiene su propio flujo, aceptación del cliente, autorización de la
+  aseguradora y OT. No cambia estados, totales, autorizaciones, repartos ni el deducible (6.25 a 6.31).
+* **Daño del diagnóstico** (`budget_diagnostic_item`): `diagnostic_item_ids` en el alta y en la edición del borrador
+  (reemplaza la lista; vacía la quita). Solo ítems de diagnósticos no cancelados de la misma recepción
+  (`VALIDATION_ERROR` en `diagnostic_item_ids`). Si el ítem del diagnóstico se elimina, el vínculo desaparece.
+* **Envío a la aseguradora** (`PUT budgets/{id}/insurer-sent`, permiso `insurer-authorizations.store`): `sent_at`
+  (fecha, obligatoria, no futura ni anterior a la creación del presupuesto) y `channel` opcional (`ClientDecisionChannel`);
+  guarda quién lo registró (`insurer_sent_by`). Exige el presupuesto `sent|approved`, la recepción con un siniestro abierto
+  y al menos un ítem `insurer`; si no, `BUDGET_INSURER_SEND_NOT_ALLOWED` (422). Se corrige hasta que se registra la
+  primera autorización; después, el mismo error. Sin fecha previa se puede registrar con una autorización ya cargada, pero
+  no posterior a su `decided_at` (`VALIDATION_ERROR` en `sent_at`). No bloquea nada: la autorización no la exige. Se
+  audita como un cambio del presupuesto.
+* **Contrato** (aditivo): el presupuesto trae `kind` (`value`, `label`), `parent_budget_id`, `parent` (`id`, `code`,
+  `status`), `insurer_sent_at`, `insurer_sent_channel` e `insurer_sent_by`; el detalle suma `supplements` (`id`, `code`,
+  `status`, `total`) y `diagnostic_items` (`id`, `diagnostic_id`, `title`, `severity`, `photos_count`). El listado filtra
+  por `kind`. El resumen del siniestro (`claims/{id}/summary`) suma en cada presupuesto `kind`, `parent_budget_id`,
+  `parent_code` e `insurer_sent_at` (`null` = sin dato). El PDF de un complementario lleva "Complementario del
+  presupuesto BUD-…".

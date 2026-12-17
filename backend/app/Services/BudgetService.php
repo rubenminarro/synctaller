@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\BudgetItemResponsibility;
 use App\Enums\BudgetItemType;
+use App\Enums\BudgetKind;
 use App\Enums\BudgetStatus;
 use App\Enums\ClaimStatus;
 use App\Enums\ClientAcceptanceKind;
@@ -19,11 +20,13 @@ use App\Models\BudgetClientAcceptance;
 use App\Models\BudgetItem;
 use App\Models\Claim;
 use App\Models\Diagnostic;
+use App\Models\DiagnosticItem;
 use App\Models\Part;
 use App\Models\Service;
 use App\Models\User;
 use App\Support\Decimal;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class BudgetService
 {
@@ -475,18 +478,31 @@ class BudgetService
     {
         return DB::transaction(function () use ($data, $userId) {
 
-            $this->receptionStatusService->ensureOpen((int) $data['reception_id']);
+            $receptionId = (int) $data['reception_id'];
+            $this->receptionStatusService->ensureOpen($receptionId);
+
+            $parentId = $data['parent_budget_id'] ?? null;
+            if ($parentId !== null) {
+                $this->ensureValidParent($receptionId, (int) $parentId);
+            }
+            $diagnosticItemIds = $this->validDiagnosticItemIds($receptionId, $data['diagnostic_item_ids'] ?? []);
 
             $budget = $this->documentSequences->create(DocumentSeries::BUDGET, fn (string $code) => Budget::create([
-                'reception_id' => $data['reception_id'],
+                'reception_id' => $receptionId,
                 'created_by' => $userId,
                 'code' => $code,
                 'status' => BudgetStatus::DRAFT,
+                'kind' => $parentId !== null ? BudgetKind::SUPPLEMENT : BudgetKind::INITIAL,
+                'parent_budget_id' => $parentId,
                 'subtotal' => 0,
                 'tax' => 0,
                 'total' => 0,
                 'notes' => $data['notes'] ?? null,
             ]));
+
+            if ($diagnosticItemIds !== []) {
+                $budget->diagnosticItems()->sync($diagnosticItemIds);
+            }
 
             // Presupuestar pone la recepción "en proceso".
             $this->receptionStatusService->sync($budget->reception_id);
@@ -499,9 +515,140 @@ class BudgetService
     {
         $this->ensureEditable($budget);
 
-        $budget->update($data);
+        return DB::transaction(function () use ($budget, $data) {
+            // SIN-01 (regla 5): el tipo sale del padre y solo cambia en borrador (ya lo exige ensureEditable).
+            if (array_key_exists('parent_budget_id', $data)) {
+                $parentId = $data['parent_budget_id'];
+                if ($parentId !== null) {
+                    $this->ensureValidParent($budget->reception_id, (int) $parentId, $budget);
+                }
+                $data['kind'] = $parentId !== null ? BudgetKind::SUPPLEMENT : BudgetKind::INITIAL;
+            }
 
-        return $budget->refresh();
+            if (array_key_exists('diagnostic_item_ids', $data)) {
+                $budget->diagnosticItems()->sync($this->validDiagnosticItemIds($budget->reception_id, $data['diagnostic_item_ids'] ?? []));
+                unset($data['diagnostic_item_ids']);
+            }
+
+            $budget->update($data);
+
+            return $budget->refresh();
+        });
+    }
+
+    /**
+     * SIN-01 (regla 3): el padre es un presupuesto inicial aprobado de la misma recepción. Un solo nivel: un
+     * complementario no tiene complementarios.
+     */
+    private function ensureValidParent(int $receptionId, int $parentId, ?Budget $budget = null): void
+    {
+        $parent = Budget::find($parentId);
+
+        $reason = match (true) {
+            $parent === null => 'el presupuesto inicial no existe.',
+            $budget !== null && $parent->id === $budget->id => 'un presupuesto no puede ser complementario de sí mismo.',
+            $parent->reception_id !== $receptionId => "{$parent->code} es de otra recepción.",
+            $parent->kind === BudgetKind::SUPPLEMENT => "{$parent->code} ya es complementario: el nuevo debe colgar del presupuesto inicial.",
+            $parent->status !== BudgetStatus::APPROVED => "{$parent->code} no está aprobado.",
+            $budget !== null && $budget->supplements()->exists() => "{$budget->code} tiene complementarios y no puede ser complementario.",
+            default => null,
+        };
+
+        if ($reason !== null) {
+            throw new BudgetException(
+                "No se puede vincular el presupuesto complementario: {$reason}",
+                422,
+                'BUDGET_PARENT_INVALID'
+            );
+        }
+    }
+
+    /**
+     * SIN-01 (regla 13): ítems de diagnósticos no cancelados de la misma recepción.
+     *
+     * @param  array<int, int|string>|null  $ids
+     * @return array<int, int>
+     */
+    private function validDiagnosticItemIds(int $receptionId, ?array $ids): array
+    {
+        $ids = array_values(array_unique(array_map('intval', $ids ?? [])));
+        if ($ids === []) {
+            return [];
+        }
+
+        $valid = DiagnosticItem::whereIn('id', $ids)
+            ->whereHas('diagnostic', fn ($query) => $query
+                ->where('reception_id', $receptionId)
+                ->where('status', '!=', DiagnosticStatus::CANCELLED->value))
+            ->pluck('id')
+            ->all();
+
+        if (count($valid) !== count($ids)) {
+            throw ValidationException::withMessages([
+                'diagnostic_item_ids' => 'Los ítems de diagnóstico tienen que ser de diagnósticos no cancelados de la misma recepción.',
+            ]);
+        }
+
+        return $ids;
+    }
+
+    /**
+     * SIN-01 (reglas 7 a 11): fecha y medio del envío del presupuesto a la aseguradora. Se corrige hasta que se registra
+     * la primera autorización; no bloquea nada.
+     *
+     * @param  array{sent_at: string, channel?: string|null}  $data
+     */
+    public function registerInsurerSend(Budget $budget, array $data, User $user): Budget
+    {
+        return DB::transaction(function () use ($budget, $data, $user) {
+            $budget = Budget::whereKey($budget->id)->lockForUpdate()->firstOrFail();
+
+            $notAllowed = fn (string $reason) => new BudgetException(
+                "No se puede registrar el envío a la aseguradora: {$reason}",
+                422,
+                'BUDGET_INSURER_SEND_NOT_ALLOWED'
+            );
+
+            if (! in_array($budget->status, [BudgetStatus::SENT, BudgetStatus::APPROVED], true)) {
+                throw $notAllowed('el presupuesto tiene que estar enviado o aprobado.');
+            }
+
+            $hasOpenClaim = Claim::where('reception_id', $budget->reception_id)
+                ->where('status', ClaimStatus::OPEN)
+                ->exists();
+            if (! $hasOpenClaim) {
+                throw $notAllowed('la recepción no tiene un siniestro abierto.');
+            }
+
+            if (! $budget->items()->where('responsibility', BudgetItemResponsibility::INSURER->value)->exists()) {
+                throw $notAllowed('el presupuesto no tiene ítems a cargo de la aseguradora.');
+            }
+
+            $firstDecision = $budget->insurerAuthorizations()->min('decided_at');
+            if ($budget->insurer_sent_at !== null && $firstDecision !== null) {
+                throw $notAllowed('ya hay una autorización registrada y la fecha de envío no se corrige.');
+            }
+
+            $sentAt = (string) $data['sent_at'];
+            if ($sentAt < $budget->created_at->toDateString()) {
+                throw ValidationException::withMessages([
+                    'sent_at' => 'La fecha de envío no puede ser anterior a la creación del presupuesto.',
+                ]);
+            }
+            if ($firstDecision !== null && $sentAt > substr((string) $firstDecision, 0, 10)) {
+                throw ValidationException::withMessages([
+                    'sent_at' => 'La fecha de envío no puede ser posterior a la autorización ya registrada.',
+                ]);
+            }
+
+            $budget->update([
+                'insurer_sent_at' => $sentAt,
+                'insurer_sent_channel' => $data['channel'] ?? null,
+                'insurer_sent_by' => $user->id,
+            ]);
+
+            return $budget->refresh();
+        });
     }
 
     public function delete(Budget $budget): void

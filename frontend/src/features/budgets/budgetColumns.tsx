@@ -14,7 +14,22 @@ interface BudgetColumnsOptions {
 
 export function budgetColumns({ showReception, linkReception }: BudgetColumnsOptions): Column<Budget>[] {
   return [
-    { key: 'code', header: 'Código', className: 'text-nowrap', render: (budget) => <span className="text-secondary">{budget.code}</span> },
+    {
+      key: 'code',
+      header: 'Código',
+      className: 'text-nowrap',
+      render: (budget) => (
+        <>
+          <span className="text-secondary">{budget.code}</span>
+          {budget.kind.value === 'supplement' && (
+            <div className="small">
+              <span className="badge bg-purple-lt">Complementario</span>
+              {budget.parent && <span className="text-secondary ms-1">de {budget.parent.code}</span>}
+            </div>
+          )}
+        </>
+      ),
+    },
     { key: 'date', header: 'Fecha', className: 'text-nowrap', render: (budget) => formatDate(budget.created_at) },
     ...(showReception
       ? [

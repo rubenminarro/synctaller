@@ -133,6 +133,7 @@ export const diagnosticsApi = {
   createItem: (body: DiagnosticItemInput) => postData<DiagnosticItem>('/diagnostic-items', body),
   updateItem: (id: number, body: DiagnosticItemInput) => patchData<DiagnosticItem>(`/diagnostic-items/${id}`, body),
   removeItem: (id: number) => deleteData(`/diagnostic-items/${id}`),
+  listItemPhotos: (itemId: number) => getData<DiagnosticItemPhoto[]>(`/diagnostic-items/${itemId}/photos`),
   uploadItemPhotos: (itemId: number, files: File[], description: string | null) =>
     postData<DiagnosticItemPhoto[]>(`/diagnostic-items/${itemId}/photos`, photosFormData(files, description)),
   updateItemPhoto: (itemId: number, photoId: number, description: string | null) =>
