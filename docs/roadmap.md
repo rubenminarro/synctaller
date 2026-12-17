@@ -22,7 +22,8 @@ FAC-08 el 2026-12-16 (2.165 a 2.168, FAC-08 con su [diseño](diseno-fac-08.md); 
 N-3). Con la Fase 1 completa (FAC-08 en `main`, `becb8ed`, con la CI en verde) queda sin bloqueo la Fase 4 (SIN-01 a SIN-05). La Fase 2A (COB-01 a COB-06) esperaba además D-07a a D-07d y
 D-16, que el usuario resolvió el 2026-12-16 (historial 2.169); su [diseño de COB-01 a COB-04](diseno-cob-caja.md) se
 aprobó ese día y COB-01 (cajas y usuarios autorizados) se completó el 2026-12-16 (historial 2.170), y COB-02 a COB-04
-(sesiones, operaciones y cierre con arqueo) el mismo día (2.171). Sigue el diseño de COB-05 y COB-06. La siguiente entrega espera la autorización del usuario. Lo pendiente sin fase está en "Pendiente sin fase".
+(sesiones, operaciones y cierre con arqueo) el mismo día (2.171). El [diseño de COB-05 y COB-06](diseno-cob-cobranza.md)
+(estado de cuenta y gestiones de cobranza) se aprobó el 2026-12-17 (historial 2.172): sigue COB-05 y después COB-06. La siguiente entrega espera la autorización del usuario. Lo pendiente sin fase está en "Pendiente sin fase".
 
 ## Fases
 
@@ -80,7 +81,7 @@ Plan aprobado el 2026-12-11 (historial 2.147). Tareas, dependencias, criterios d
 |---|---|---|
 | 0 | Integridad y seguridad: INT-01 a INT-05, SEG-01 a SEG-04 | COMPLETADO el 2026-12-15: INT-01 e INT-03 el 2026-12-11 (historial 2.148 y 2.149), INT-04, INT-02 (mitigación), SEG-01, SEG-02, SEG-03 y SEG-04 el 2026-12-14 (2.150 a 2.154 y 2.157) e INT-05 el 2026-12-15 (2.158); la regla definitiva de INT-02 espera N-1 |
 | 1 | Consolidación de facturación: FAC-01 a FAC-08 | COMPLETADO el 2026-12-16: FAC-04, FAC-01, FAC-05 y FAC-02 el 2026-12-15 (historial 2.161 a 2.164), FAC-03, FAC-06, FAC-07 y FAC-08 el 2026-12-16 (2.165 a 2.168); el borrado físico de los adjuntos de FAC-03 espera N-3 |
-| 2A | Caja, estado de cuenta y cobranza: COB-01 a COB-06 | EN CURSO: [diseño de COB-01 a COB-04](diseno-cob-caja.md) aprobado el 2026-12-16; COB-01 COMPLETADO el 2026-12-16 (historial 2.170); COB-02 a COB-04 COMPLETADO el 2026-12-16 (historial 2.171) |
+| 2A | Caja, estado de cuenta y cobranza: COB-01 a COB-06 | EN CURSO: [diseño de COB-01 a COB-04](diseno-cob-caja.md) aprobado el 2026-12-16; COB-01 COMPLETADO el 2026-12-16 (historial 2.170); COB-02 a COB-04 COMPLETADO el 2026-12-16 (historial 2.171); [diseño de COB-05 y COB-06](diseno-cob-cobranza.md) aprobado el 2026-12-17 (historial 2.172) |
 | 2B | Saldos del cliente y anticipos: COB-07 a COB-09 | PENDIENTE: espera la validación contable C-1 y C-2 |
 | 3 | Conciliación financiera: CON-01 a CON-05 | PENDIENTE |
 | 4 | Evolución operativa de siniestros: SIN-01 a SIN-05 | PENDIENTE |
