@@ -131,9 +131,13 @@ class ClaimStageTest extends ClaimTestCase
         $cashier = $this->userWithRole('cajero');
         $this->stage($claim, ['stage' => 'quote', 'assigned_to' => $cashier->id])->assertUnprocessable()->assertJsonValidationErrors('assigned_to');
 
-        // El inicio no puede ser anterior al de la etapa abierta.
-        $this->stage($claim, ['stage' => 'inspection'])->assertCreated();
-        $this->stage($claim, ['stage' => 'quote', 'started_at' => $claim->created_at->toDateTimeString()])->assertUnprocessable()->assertJsonValidationErrors('started_at');
+        // El inicio no puede ser anterior al de la etapa abierta (fechas explícitas: sin depender de cuánto tarda el test).
+        Claim::whereKey($claim->id)->update(['created_at' => now()->subHours(2)]);
+        $this->stage($claim, ['stage' => 'inspection', 'started_at' => now()->subHour()->toDateTimeString()])->assertCreated();
+        $this->stage($claim, ['stage' => 'quote', 'started_at' => now()->subMinutes(90)->toDateTimeString()])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('started_at')
+            ->assertJsonPath('errors.started_at.0', fn (string $message) => str_starts_with($message, 'El inicio no puede ser anterior al de la etapa abierta'));
         $this->stage($claim, ['stage' => 'other', 'notes' => 'El dueño viaja'])->assertCreated();
     }
 
