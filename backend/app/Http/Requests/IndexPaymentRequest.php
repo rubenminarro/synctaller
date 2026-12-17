@@ -20,6 +20,8 @@ class IndexPaymentRequest extends FormRequest
         return [
             'invoice_id' => ['nullable', 'integer'],
             'client_id' => ['nullable', 'integer'],
+            // COB-03: lo registrado o anulado en una sesión de caja.
+            'cash_session_id' => ['nullable', 'integer'],
             'method' => ['nullable', Rule::enum(PaymentMethod::class)],
             'status' => ['nullable', Rule::enum(PaymentStatus::class)],
             'search' => ['nullable', 'string', 'max:100'],

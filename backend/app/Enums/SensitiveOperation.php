@@ -2,6 +2,7 @@
 
 namespace App\Enums;
 
+use App\Models\CashSession;
 use App\Models\Invoice;
 use App\Models\InvoiceCreditNote;
 use App\Models\InvoiceWithholding;
@@ -10,7 +11,8 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Operaciones sensibles que pueden pedir la aprobación de otro usuario (SEG-04, historial 2.156). El catálogo tiene las
- * 7 del plan; las 3 de la Fase 2 (caja y saldo a favor) todavía no existen y no se pueden configurar (`available()`).
+ * 7 del plan; las 2 de la Fase 2B (saldo a favor) todavía no existen y no se pueden configurar (`available()`). El
+ * cierre de caja con diferencia existe desde COB-04 (historial 2.171).
  */
 enum SensitiveOperation: string
 {
@@ -71,6 +73,7 @@ enum SensitiveOperation: string
             self::PAYMENT_CANCEL => Payment::class,
             self::CREDIT_NOTE_CANCEL => InvoiceCreditNote::class,
             self::WITHHOLDING_CANCEL => InvoiceWithholding::class,
+            self::CASH_SESSION_DIFFERENCE => CashSession::class,
             default => null,
         };
     }
@@ -82,6 +85,8 @@ enum SensitiveOperation: string
     {
         return (string) match ($this) {
             self::INVOICE_CANCEL, self::CREDIT_NOTE_CANCEL => $document->total,
+            // La diferencia del arqueo, en valor absoluto: sobrante o faltante.
+            self::CASH_SESSION_DIFFERENCE => ltrim((string) $document->difference, '-'),
             default => $document->amount,
         };
     }
@@ -95,6 +100,7 @@ enum SensitiveOperation: string
             self::INVOICE_CANCEL, self::CREDIT_NOTE_CANCEL => $document->issue_date,
             self::PAYMENT_CANCEL => $document->payment_date,
             self::WITHHOLDING_CANCEL => $document->withholding_date,
+            self::CASH_SESSION_DIFFERENCE => $document->opened_at,
             default => null,
         };
 

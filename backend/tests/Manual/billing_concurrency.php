@@ -6,7 +6,8 @@
  *
  *   php tests/Manual/billing_concurrency.php <base del taller> [escenario|todos] [procesos] [rondas]
  *
- * Escenarios: emision, pagos, recibos, responsable, reparto. Cada ronda arma sus datos, lanza N procesos que arrancan
+ * Escenarios: emision, pagos, recibos, responsable, reparto, apertura y cierre (estos dos de caja, COB-02 a COB-04).
+ * Cada ronda arma sus datos, lanza N procesos que arrancan
  * en el mismo instante y verifica el resultado en la base. Una excepción sin `error_code` de negocio (un 500 para el
  * usuario, incluido un deadlock) o un código no previsto es una falla. Sale con 0 si todo pasa.
  *
@@ -29,6 +30,8 @@ use App\Enums\InvoiceCondition;
 use App\Enums\InvoiceStatus;
 use App\Enums\PaymentMethod;
 use App\Exceptions\AppException;
+use App\Models\CashRegister;
+use App\Models\CashSession;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\InvoiceStamp;
@@ -40,6 +43,7 @@ use App\Models\WorkOrderAllocation;
 use App\Multitenancy\TenantRuntime;
 use App\Services\AllocationBillingService;
 use App\Services\AllocationService;
+use App\Services\CashSessionService;
 use App\Services\CreditNoteService;
 use App\Services\InvoiceService;
 use App\Services\InvoiceWithholdingService;
@@ -57,7 +61,7 @@ $app->make(Kernel::class)->bootstrap();
 
 const CASHIER = 'caja1@mail.com.py';
 const ADMIN = 'admin@mail.com.py';
-const SCENARIOS = ['emision', 'pagos', 'recibos', 'responsable', 'reparto'];
+const SCENARIOS = ['emision', 'pagos', 'recibos', 'responsable', 'reparto', 'apertura', 'cierre'];
 
 /**
  * Activa el taller de la base indicada. Solo uno de demostración: el script escribe y anula documentos.
@@ -95,6 +99,17 @@ function user(string $email): User
     return User::where('email', $email)->first() ?? fail("Falta el usuario {$email} de la demo.");
 }
 
+/**
+ * Cierra la sesión con lo que haya: la justificación va siempre, así una diferencia no la rechaza. Con la política de
+ * SEG-04 del cierre con diferencia activa la prueba no sirve.
+ */
+function closeSession(CashSession $session, User $user): int
+{
+    $result = app(CashSessionService::class)->close($session, ['counted_cash' => 0, 'difference_reason' => 'Prueba de concurrencia (COB-04)'], $user);
+
+    return $result instanceof CashSession ? $result->id : fail('El cierre quedó pendiente de aprobación (SEG-04): la prueba necesita la política «none».');
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Proceso hijo: espera el instante de arranque y ejecuta sus operaciones en orden; una línea JSON por operación.
 // ---------------------------------------------------------------------------------------------------------------------
@@ -126,6 +141,13 @@ if (($argv[1] ?? null) === '--child') {
                 ], $cashier)->receipt_number ?? 'sin recibo',
                 'bill' => app(InvoiceService::class)->generateForAllocation(WorkOrderAllocation::findOrFail($op['allocation']), $op['client'], $cashier)->id,
                 'confirm' => app(AllocationService::class)->confirm(WorkOrderAllocation::findOrFail($op['allocation']), $cashier)->id,
+                'open' => app(CashSessionService::class)->open(['cash_register_id' => $op['register'], 'opening_amount' => 0], $cashier)->id,
+                'cashpay' => app(PaymentService::class)->register(Invoice::findOrFail($op['invoice']), [
+                    'amount' => $op['amount'],
+                    'method' => PaymentMethod::CASH->value,
+                    'cash_session_id' => $op['session'],
+                ], $cashier)->id,
+                'close' => closeSession(CashSession::findOrFail($op['session']), $cashier),
             };
         } catch (AppException $e) {
             $result['code'] = $e->getErrorCode() ?? 'SIN_CODIGO';
@@ -541,6 +563,85 @@ $scenarios['reparto'] = function (int $round) use ($database, $processes, $admin
         $confirmed->version, Invoice::where('allocation_id', $confirmed->id)->whereIn('status', InvoiceStatus::currentStatuses())->count(),
         json_encode($summary['codes'], JSON_UNESCAPED_UNICODE)
     );
+
+    return $failures;
+};
+
+/**
+ * Una caja nueva por ronda, con el cajero de la demo como único autorizado.
+ */
+function cashRegisterFor(User $user, string $scenario, int $round): CashRegister
+{
+    $register = CashRegister::create(['name' => "Concurrencia {$scenario} ".Str::lower(Str::random(6))." r{$round}"]);
+    $register->users()->sync([$user->id]);
+
+    return $register;
+}
+
+/**
+ * Apertura (COB-02, regla 7): todos abren la misma caja a la vez. Una sola sesión sin cerrar por caja.
+ */
+$scenarios['apertura'] = function (int $round) use ($database, $processes, $cashier, &$report): array {
+    $register = cashRegisterFor($cashier, 'apertura', $round);
+
+    $ops = array_fill(0, $processes, [['op' => 'open', 'target' => 'caja', 'register' => $register->id]]);
+    $summary = classify(launch($database, $ops), ['open' => ['CASH_SESSION_ALREADY_OPEN']]);
+    $failures = $summary['failures'];
+
+    $sessions = CashSession::where('cash_register_id', $register->id)->get();
+
+    ($summary['ok']['open caja'] ?? 0) === 1 || $failures[] = 'Aperturas aceptadas: '.($summary['ok']['open caja'] ?? 0).' (esperada 1).';
+    $sessions->count() === 1 || $failures[] = "Sesiones de la caja: {$sessions->count()} (esperada 1).";
+
+    // La caja queda cerrada: el cajero no debe tener sesiones abiertas para los demás escenarios.
+    $sessions->each(fn (CashSession $session) => closeSession($session, $cashier));
+
+    $report = sprintf('1 sesión, %d rechazos CASH_SESSION_ALREADY_OPEN', $summary['codes']['open CASH_SESSION_ALREADY_OPEN'] ?? 0);
+
+    return $failures;
+};
+
+/**
+ * Cobro y cierre (COB-04, regla 20): la mitad cobra en efectivo en la sesión y la otra mitad la cierra. Un solo cierre;
+ * cada cobro entra antes del cierre o se rechaza, y el esperado guardado suma exactamente los cobros de la sesión.
+ */
+$scenarios['cierre'] = function (int $round) use ($database, $processes, $cashier, &$report): array {
+    $register = cashRegisterFor($cashier, 'cierre', $round);
+    $session = app(CashSessionService::class)->open(['cash_register_id' => $register->id, 'opening_amount' => 0], $cashier);
+    $stamp = stampId();
+    $perProcess = 6;
+
+    // Cada proceso que cobra tiene su factura (no esperan entre ellos) y los cierres salen 100 ms tarde: así algunos
+    // cobros entran antes del cierre y otros se rechazan.
+    $ops = collect(range(0, $processes - 1))->map(function (int $i) use ($session, $stamp, $cashier, $perProcess) {
+        if ($i % 2) {
+            return [['op' => 'close', 'target' => 'sesión', 'session' => $session->id, 'delay_ms' => 100]];
+        }
+
+        $invoice = app(InvoiceService::class)->issue(makeDraft(InvoiceCondition::CREDIT, $cashier), $stamp, $cashier);
+
+        return collect(range(1, $perProcess))->map(fn () => [
+            'op' => 'cashpay', 'target' => 'cobro', 'invoice' => $invoice->id, 'session' => $session->id, 'amount' => 1000, 'delay_ms' => 25,
+        ])->all();
+    })->all();
+
+    $summary = classify(launch($database, $ops), [
+        'close' => ['CASH_SESSION_NOT_OPEN'],
+        'cashpay' => ['CASH_SESSION_NOT_OPEN'],
+    ]);
+    $failures = $summary['failures'];
+
+    $session->refresh();
+    $payments = Payment::where('cash_session_id', $session->id)->get();
+    $total = (int) $payments->sum(fn (Payment $p) => (int) $p->amount);
+
+    ($summary['ok']['close sesión'] ?? 0) === 1 || $failures[] = 'Cierres aceptados: '.($summary['ok']['close sesión'] ?? 0).' (esperado 1).';
+    $session->status->value === 'closed' || $failures[] = "La sesión quedó {$session->status->value}.";
+    $payments->count() === ($summary['ok']['cashpay cobro'] ?? 0) || $failures[] = "Cobros en la sesión: {$payments->count()}; aceptados: ".($summary['ok']['cashpay cobro'] ?? 0).'.';
+    (int) $session->expected_cash === $total || $failures[] = "El esperado guardado ({$session->expected_cash}) no suma los cobros de la sesión ({$total}).";
+    $payments->contains(fn (Payment $p) => $p->created_at->gt($session->closed_at)) && $failures[] = 'Hay cobros registrados después del cierre.';
+
+    $report = sprintf('%d cobros antes del cierre (esperado %s), %s', $payments->count(), $session->expected_cash, json_encode($summary['codes']));
 
     return $failures;
 };

@@ -10,6 +10,8 @@ import { PageBody, PageHeader } from '@/components/ui/Page'
 import { StatusBadge, type StatusMap } from '@/components/ui/StatusBadge'
 import { useAuth } from '@/features/auth/useAuth'
 import { cashRegistersApi, type CashRegister } from '@/features/cash-registers/api'
+import { CASH_SESSION_STATUS } from '@/features/cash-sessions/api'
+import { formatDateTime } from '@/lib/format'
 import { usersApi } from '@/features/users/api'
 import { useApiMutation } from '@/lib/useApiMutation'
 import { validationErrors } from '@/services/api'
@@ -36,6 +38,21 @@ export function CashRegistersPage() {
       header: 'Estado',
       className: 'w-1 text-nowrap',
       render: (register) => <StatusBadge value={register.is_active ? 'active' : 'inactive'} map={STATUS} />,
+    },
+    {
+      key: 'session',
+      header: 'Sesión',
+      render: (register) =>
+        register.current_session ? (
+          <>
+            <StatusBadge value={register.current_session.status.value} map={CASH_SESSION_STATUS} />
+            <div className="small text-secondary">
+              {register.current_session.opened_by?.name ?? '—'} · {formatDateTime(register.current_session.opened_at)}
+            </div>
+          </>
+        ) : (
+          <span className="text-secondary">Cerrada</span>
+        ),
     },
     {
       key: 'users',
@@ -92,7 +109,8 @@ export function CashRegistersPage() {
         />
         <div className="small text-secondary mt-2">
           Para operar una caja hace falta el permiso y figurar entre sus usuarios autorizados, también para el
-          administrador. Una caja inactiva no se puede abrir.
+          administrador. Una caja inactiva no se puede abrir; con una sesión sin cerrar no se puede desactivar, y una
+          caja que ya tuvo sesiones no se elimina: se desactiva.
         </div>
       </PageBody>
       {editing && <CashRegisterFormModal register={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}

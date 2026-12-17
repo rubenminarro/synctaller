@@ -12,10 +12,12 @@ use Illuminate\Http\JsonResponse;
  */
 trait PendingApprovalResponse
 {
-    protected function pendingApprovalResponse(OperationApproval $approval): JsonResponse
-    {
+    protected function pendingApprovalResponse(
+        OperationApproval $approval,
+        string $message = 'La anulación quedó pendiente de aprobación: la debe aprobar otro usuario.'
+    ): JsonResponse {
         return $this->successResponse(
-            'La anulación quedó pendiente de aprobación: la debe aprobar otro usuario.',
+            $message,
             new OperationApprovalResource($approval->load(['requester', 'decider', 'approvable'])),
             202
         );

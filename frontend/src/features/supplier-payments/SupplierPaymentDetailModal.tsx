@@ -12,17 +12,21 @@ import { PAYMENT_STATUS } from '@/features/payments/api'
 import { supplierPaymentsApi, type SupplierPayment } from '@/features/supplier-payments/api'
 import { formatDate, formatDateTime, formatGuarani } from '@/lib/format'
 import { useApiMutation } from '@/lib/useApiMutation'
-import { cancellationReasonText, type CancellationInput } from '@/lib/cancellation'
+import { validationErrors } from '@/services/api'
+import { cancellationReasonText } from '@/lib/cancellation'
+import type { CashCancellationInput } from '@/features/cash-sessions/api'
+import { CashSessionPicker } from '@/features/cash-sessions/CashSessionPicker'
 
 /** Detalle de un pago a proveedor (`supplier-payments.show`) con anulación por motivo. */
 export function SupplierPaymentDetailModal({ paymentId, onClose }: { paymentId: number; onClose: () => void }) {
   const { can } = useAuth()
   const [cancelling, setCancelling] = useState(false)
+  const [cashSessionId, setCashSessionId] = useState<number | null>(null)
   const query = useQuery({ queryKey: ['supplier-payments', 'detail', paymentId], queryFn: () => supplierPaymentsApi.show(paymentId) })
   const payment = query.data
 
-  const cancel = useApiMutation((input: CancellationInput) => supplierPaymentsApi.cancel(paymentId, input), {
-    invalidate: [['supplier-payments'], ['purchases']],
+  const cancel = useApiMutation((input: CashCancellationInput) => supplierPaymentsApi.cancel(paymentId, input), {
+    invalidate: [['supplier-payments'], ['purchases'], ['cash-sessions']],
     successMessage: 'Pago anulado.',
     onSuccess: () => setCancelling(false),
   })
@@ -42,9 +46,11 @@ export function SupplierPaymentDetailModal({ paymentId, onClose }: { paymentId: 
         reason={{ label: 'Motivo de la anulación', withCode: true }}
         isLoading={cancel.isPending}
         error={cancel.error}
-        onConfirm={(reason, reasonCode) => cancel.mutate({ reason: reason ?? '', reason_code: reasonCode ?? null })}
+        onConfirm={(reason, reasonCode) => cancel.mutate({ reason: reason ?? '', reason_code: reasonCode ?? null, cash_session_id: cashSessionId })}
         onClose={() => setCancelling(false)}
-      />
+      >
+        <CashSessionPicker cash={payment.method.value === 'cash'} value={cashSessionId} onChange={setCashSessionId} errors={validationErrors(cancel.error)} forCancellation />
+      </ConfirmDialog>
     )
   }
 
@@ -90,6 +96,11 @@ function PaymentData({ payment }: { payment: SupplierPayment }) {
       <dd className="col-7">{formatGuarani(payment.amount)}</dd>
       <dt className="col-5">Medio</dt>
       <dd className="col-7">{payment.method.label}</dd>
+      <dt className="col-5">Caja</dt>
+      <dd className="col-7">
+        {payment.cash_session?.cash_register_name ?? <span className="text-secondary">Fuera de caja</span>}
+        {payment.cancel_cash_session && <div className="small text-secondary">Anulado en {payment.cancel_cash_session.cash_register_name}</div>}
+      </dd>
       {payment.reference && (
         <>
           <dt className="col-5">Referencia</dt>

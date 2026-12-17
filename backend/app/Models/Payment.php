@@ -22,7 +22,7 @@ class Payment extends Model
     /**
      * Campos que pueden cambiar una vez registrado (solo la anulación).
      */
-    private const CANCELLATION_FIELDS = ['status', 'cancelled_at', 'cancelled_by', 'cancellation_reason', 'cancellation_reason_code', 'updated_at'];
+    private const CANCELLATION_FIELDS = ['status', 'cancelled_at', 'cancelled_by', 'cancellation_reason', 'cancellation_reason_code', 'cancel_cash_session_id', 'updated_at'];
 
     protected $fillable = [
         'invoice_id',
@@ -42,6 +42,8 @@ class Payment extends Model
         'cancelled_by',
         'cancellation_reason',
         'cancellation_reason_code',
+        'cash_session_id',
+        'cancel_cash_session_id',
     ];
 
     protected function casts(): array
@@ -100,5 +102,18 @@ class Payment extends Model
     public function canceller(): BelongsTo
     {
         return $this->belongsTo(User::class, 'cancelled_by');
+    }
+
+    /**
+     * Sesión de caja del registro y de la anulación (COB-03, regla 15): ninguna cambia después.
+     */
+    public function cashSession(): BelongsTo
+    {
+        return $this->belongsTo(CashSession::class);
+    }
+
+    public function cancelCashSession(): BelongsTo
+    {
+        return $this->belongsTo(CashSession::class, 'cancel_cash_session_id');
     }
 }

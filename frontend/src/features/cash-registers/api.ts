@@ -1,4 +1,5 @@
 import { deleteData, getData, patchData, postData } from '@/services/api'
+import type { CashSessionStatus } from '@/features/cash-sessions/api'
 
 /** Usuario autorizado a operar una caja (`CashRegisterResource.users`). */
 export interface CashRegisterUser {
@@ -13,6 +14,13 @@ export interface CashRegister {
   name: string
   is_active: boolean
   users: CashRegisterUser[]
+  /** COB-02: la sesión sin cerrar (abierta o con el cierre pendiente de aprobación), o `null`. */
+  current_session: {
+    id: number
+    status: { value: CashSessionStatus; label: string }
+    opened_at: string
+    opened_by: { id: number; name: string } | null
+  } | null
   created_at: string
   updated_at: string
 }

@@ -3,7 +3,8 @@ import type { InvoicePaymentStatus } from '@/features/invoices/api'
 import { postCancellation, type CancellationOutcome, type PendingApproval } from '@/features/operation-approvals/api'
 import { downloadFile, getData, getPage, postData } from '@/services/api'
 import type { ListParams } from '@/types/api'
-import { type CancellationInput, type CancellationReasonCodeValue } from '@/lib/cancellation'
+import type { CashCancellationInput, CashSessionRef } from '@/features/cash-sessions/api'
+import type { CancellationReasonCodeValue } from '@/lib/cancellation'
 
 export type PaymentMethod = 'cash' | 'card' | 'transfer' | 'check'
 export type PaymentStatus = 'registered' | 'cancelled'
@@ -43,6 +44,9 @@ export interface Payment {
   cancellation_reason_code?: CancellationReasonCodeValue | null
   /** SEG-04: la solicitud de anulación pendiente de aprobación. Solo en `GET /payments/{id}`. */
   pending_approval?: PendingApproval | null
+  /** COB-03: la caja del registro y la de la anulación, o `null` (fuera de caja). */
+  cash_session?: CashSessionRef | null
+  cancel_cash_session?: CashSessionRef | null
   created_at: string
   updated_at?: string
 }
@@ -57,6 +61,8 @@ export interface PaymentInput {
   reference: string | null
   bank: string | null
   notes: string | null
+  /** COB-03: la caja, cuando el usuario tiene varias abiertas. */
+  cash_session_id?: number | null
 }
 
 export interface CashSummary {
@@ -84,7 +90,7 @@ export const paymentsApi = {
   list: (params: ListParams) => getPage<Payment>('/payments', params),
   show: (id: number) => getData<Payment>(`/payments/${id}`),
   create: (invoiceId: number, body: PaymentInput) => postData<Payment>(`/invoices/${invoiceId}/payments`, body),
-  cancel: (id: number, input: CancellationInput): Promise<CancellationOutcome<Payment>> => postCancellation<Payment>(`/payments/${id}/cancel`, input),
+  cancel: (id: number, input: CashCancellationInput): Promise<CancellationOutcome<Payment>> => postCancellation<Payment>(`/payments/${id}/cancel`, input),
   /** Sin fechas: el día de hoy. */
   summary: (params: ListParams) => getData<CashSummary>('/payments/summary', params),
   receipt: (payment: Pick<Payment, 'id' | 'receipt_number'>) =>

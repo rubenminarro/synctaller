@@ -30,6 +30,7 @@ class OperationApproval extends Model
         'reason_code',
         'amount',
         'document_date',
+        'cash_session_id',
         'decided_by',
         'decided_at',
         'decision_notes',
@@ -68,19 +69,32 @@ class OperationApproval extends Model
         return $this->belongsTo(User::class, 'decided_by')->withTrashed();
     }
 
+    /**
+     * Sesión de caja elegida al pedir la anulación de un cobro, para su contrapartida (COB-03, regla 14).
+     */
+    public function cashSession(): BelongsTo
+    {
+        return $this->belongsTo(CashSession::class);
+    }
+
     public function auditContext(): array
     {
         return ['operation' => $this->operation?->value, 'approvable_id' => $this->approvable_id];
     }
 
     /**
-     * La factura del documento: la propia, o aquella a la que pertenece el pago, la nota o la retención.
+     * La factura del documento: la propia, o aquella a la que pertenece el pago, la nota o la retención. Una sesión de
+     * caja (cierre con diferencia) no tiene factura.
      */
     public function invoice(): ?Invoice
     {
         $document = $this->approvable;
 
-        return $document instanceof Invoice ? $document : $document?->invoice;
+        return match (true) {
+            $document instanceof Invoice => $document,
+            $document instanceof CashSession, $document === null => null,
+            default => $document->invoice,
+        };
     }
 
     /**
@@ -97,7 +111,18 @@ class OperationApproval extends Model
                 ." de la factura {$invoiceNumber}",
             SensitiveOperation::CREDIT_NOTE_CANCEL => "la nota de crédito {$document?->number} de la factura {$invoiceNumber}",
             SensitiveOperation::WITHHOLDING_CANCEL => "la retención {$document?->certificate_number} de la factura {$invoiceNumber}",
+            SensitiveOperation::CASH_SESSION_DIFFERENCE => "la sesión de {$document?->label()}",
             default => 'el documento',
         };
+    }
+
+    /**
+     * Lo que se pidió, para los avisos: «anular la factura …» o «cerrar con diferencia la sesión de …» (COB-04).
+     */
+    public function actionLabel(): string
+    {
+        return $this->operation === SensitiveOperation::CASH_SESSION_DIFFERENCE
+            ? "cerrar con diferencia {$this->documentLabel()}"
+            : "anular {$this->documentLabel()}";
     }
 }

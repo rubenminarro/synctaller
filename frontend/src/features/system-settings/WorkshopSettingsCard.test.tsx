@@ -27,6 +27,7 @@ const settings: WorkshopSettings = {
   invoice_overdue_repeat_days: 7,
   invoice_stamp_alert_days: 30,
   invoice_stamp_alert_usage_percent: 80,
+  cash_session_required: false,
 }
 
 function renderCard() {
@@ -64,6 +65,16 @@ describe('changedWorkshopSettings', () => {
 })
 
 describe('WorkshopSettingsCard', () => {
+  it('el interruptor de caja obligatoria va como booleano (COB-03)', async () => {
+    const update = renderCard()
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByLabelText('Exigir caja abierta para operar en efectivo'))
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    expect(update).toHaveBeenCalledWith({ cash_session_required: true })
+  })
+
   it('guarda solo lo cambiado y empieza sin nada para guardar', async () => {
     const update = renderCard()
     const user = userEvent.setup()

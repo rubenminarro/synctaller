@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { FormModal } from '@/components/ui/FormModal'
 import { SelectField, TextareaField, TextField } from '@/components/ui/FormField'
+import { CashSessionPicker } from '@/features/cash-sessions/CashSessionPicker'
 import { PAYMENT_METHODS, type PaymentMethod } from '@/features/payments/api'
 import type { Purchase } from '@/features/purchases/api'
 import { supplierPaymentsApi } from '@/features/supplier-payments/api'
@@ -22,6 +23,7 @@ export function SupplierPaymentFormModal({ purchase, onClose }: { purchase: Purc
   const [bank, setBank] = useState('')
   const [receiptNumber, setReceiptNumber] = useState('')
   const [notes, setNotes] = useState('')
+  const [cashSessionId, setCashSessionId] = useState<number | null>(null)
   const cash = method === 'cash'
 
   const mutation = useApiMutation(
@@ -34,8 +36,9 @@ export function SupplierPaymentFormModal({ purchase, onClose }: { purchase: Purc
         bank: method === 'check' || method === 'transfer' ? nullIfEmpty(bank) : null,
         supplier_receipt_number: nullIfEmpty(receiptNumber),
         notes: nullIfEmpty(notes),
+        cash_session_id: cashSessionId,
       }),
-    { invalidate: [['purchases'], ['supplier-payments']], successMessage: 'Pago al proveedor registrado.', onSuccess: onClose },
+    { invalidate: [['purchases'], ['supplier-payments'], ['cash-sessions']], successMessage: 'Pago al proveedor registrado.', onSuccess: onClose },
   )
   const errors = validationErrors(mutation.error)
 
@@ -120,6 +123,7 @@ export function SupplierPaymentFormModal({ purchase, onClose }: { purchase: Purc
         </div>
       </div>
       <TextareaField label="Notas" name="notes" rows={2} maxLength={1000} value={notes} onChange={(event) => setNotes(event.target.value)} errors={errors} />
+      <CashSessionPicker cash={cash} value={cashSessionId} onChange={setCashSessionId} errors={errors} />
     </FormModal>
   )
 }

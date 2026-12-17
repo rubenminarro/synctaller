@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from '@/lib/toast'
-import { SelectField, TextField } from '@/components/ui/FormField'
+import { SelectField, SwitchField, TextField } from '@/components/ui/FormField'
 import { ErrorState, LoadingState } from '@/components/ui/States'
 import {
   changedWorkshopSettings,
@@ -128,6 +128,16 @@ function WorkshopSettingsForm({ settings }: { settings: WorkshopSettings }) {
           </div>
         </div>
         <p className="small text-secondary">Un aviso interno por timbrado y por umbral, al administrador y al cajero.</p>
+
+        <h4>Caja</h4>
+        <SwitchField
+          label="Exigir caja abierta para operar en efectivo"
+          name="cash_session_required"
+          checked={values.cash_session_required === 'true'}
+          onChange={(checked) => set('cash_session_required', checked ? 'true' : 'false')}
+          errors={errors}
+          hint="Encendido, un cobro o un pago a proveedor en efectivo (y su anulación) necesita una caja abierta del usuario. Apagado, sin caja quedan fuera de caja."
+        />
       </div>
       <div className="card-footer text-end">
         <button type="submit" className="btn btn-primary" disabled={!hasChanges || mutation.isPending}>

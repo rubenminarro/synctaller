@@ -45,6 +45,9 @@ class ShowPaymentResource extends JsonResource
             'cancellation_reason_code' => CancellationReasonCode::present($this->cancellation_reason_code),
             // SEG-04: la solicitud de anulación pendiente de aprobación, o null.
             'pending_approval' => OperationApprovalResource::pending($this->pendingApproval),
+            // COB-03: la caja del registro y de la anulación, o null (fuera de caja).
+            'cash_session' => CashSessionResource::brief($this->cashSession),
+            'cancel_cash_session' => CashSessionResource::brief($this->cancelCashSession),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

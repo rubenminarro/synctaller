@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { FormModal } from '@/components/ui/FormModal'
 import { SelectField, TextareaField, TextField } from '@/components/ui/FormField'
+import { CashSessionPicker } from '@/features/cash-sessions/CashSessionPicker'
 import type { Invoice } from '@/features/invoices/api'
 import { PAYMENT_METHODS, paymentsApi, type PaymentMethod } from '@/features/payments/api'
 import { formatDate, formatGuarani, todayInput } from '@/lib/format'
@@ -10,7 +11,8 @@ import { validationErrors } from '@/services/api'
 
 /**
  * Pago contra una factura emitida, hasta su saldo. Referencia obligatoria salvo en efectivo; banco en cheque (opcional
- * en transferencia); en efectivo, lo entregado para calcular el vuelto. Los de facturas a crédito llevan recibo.
+ * en transferencia); en efectivo, lo entregado para calcular el vuelto. Los de facturas a crédito llevan recibo. Con
+ * varias cajas abiertas, se elige en cuál queda (COB-03).
  */
 export function PaymentFormModal({ invoice, onClose }: { invoice: Invoice; onClose: () => void }) {
   const balance = invoice.payment_summary.balance
@@ -21,6 +23,7 @@ export function PaymentFormModal({ invoice, onClose }: { invoice: Invoice; onClo
   const [reference, setReference] = useState('')
   const [bank, setBank] = useState('')
   const [notes, setNotes] = useState('')
+  const [cashSessionId, setCashSessionId] = useState<number | null>(null)
   const cash = method === 'cash'
 
   const mutation = useApiMutation(
@@ -33,9 +36,10 @@ export function PaymentFormModal({ invoice, onClose }: { invoice: Invoice; onClo
         reference: cash ? null : nullIfEmpty(reference),
         bank: method === 'check' || method === 'transfer' ? nullIfEmpty(bank) : null,
         notes: nullIfEmpty(notes),
+        cash_session_id: cashSessionId,
       }),
     {
-      invalidate: [['invoices'], ['payments']],
+      invalidate: [['invoices'], ['payments'], ['cash-sessions']],
       successMessage: 'Pago registrado.',
       onSuccess: onClose,
     },
@@ -134,6 +138,7 @@ export function PaymentFormModal({ invoice, onClose }: { invoice: Invoice; onClo
         </div>
       </div>
       <TextareaField label="Notas" name="notes" rows={2} maxLength={1000} value={notes} onChange={(event) => setNotes(event.target.value)} errors={errors} />
+      <CashSessionPicker cash={cash} value={cashSessionId} onChange={setCashSessionId} errors={errors} />
     </FormModal>
   )
 }

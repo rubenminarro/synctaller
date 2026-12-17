@@ -27,6 +27,9 @@ class SupplierPaymentResource extends JsonResource
                 'value' => $this->status?->value,
                 'label' => $this->status?->label(),
             ],
+            // COB-03: la caja del registro y de la anulación, o null (fuera de caja).
+            'cash_session' => CashSessionResource::brief($this->cashSession),
+            'cancel_cash_session' => CashSessionResource::brief($this->cancelCashSession),
             'created_at' => $this->created_at,
         ];
     }

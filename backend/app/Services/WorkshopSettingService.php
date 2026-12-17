@@ -79,6 +79,8 @@ class WorkshopSettingService
                     SystemSetting::updateOrCreate(['key' => $key], ['value' => '']);
                 } elseif ($value === null) {
                     SystemSetting::where('key', $key)->first()?->delete();
+                } elseif (in_array($field, WorkshopSettings::BOOLEANS, true)) {
+                    SystemSetting::updateOrCreate(['key' => $key], ['value' => filter_var($value, FILTER_VALIDATE_BOOLEAN) ? '1' : '0']);
                 } else {
                     SystemSetting::updateOrCreate(['key' => $key], ['value' => (string) $value]);
                 }
@@ -106,8 +108,12 @@ class WorkshopSettingService
         return now()->format('H:i') >= (string) config('notifications.reminders_at');
     }
 
-    private function cast(string $field, string $value): int|string
+    private function cast(string $field, string $value): bool|int|string
     {
-        return in_array($field, WorkshopSettings::INTEGERS, true) ? (int) $value : $value;
+        return match (true) {
+            in_array($field, WorkshopSettings::INTEGERS, true) => (int) $value,
+            in_array($field, WorkshopSettings::BOOLEANS, true) => $value === '1',
+            default => $value,
+        };
     }
 }

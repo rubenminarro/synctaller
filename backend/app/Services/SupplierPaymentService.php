@@ -17,11 +17,17 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Pagos a proveedores contra compras recibidas (contado o crédito): varios
- * pagos hasta cubrir el total. Orden de bloqueo: compra → pago.
+ * pagos hasta cubrir el total. El efectivo que sale queda en la sesión de caja que lo registró y, si se anula, en la
+ * de la anulación (COB-03, reglas 6.41). Orden de bloqueo: compra → pago → sesión de caja. La compra se bloquea con la
+ * primera consulta de la transacción, para que el saldo vea los pagos confirmados entretanto (historial 2.171).
  */
 class SupplierPaymentService
 {
-    private const RELATIONS = ['purchase', 'supplier'];
+    private const RELATIONS = ['purchase', 'supplier', 'cashSession.register', 'cancelCashSession.register'];
+
+    public function __construct(
+        protected CashSessionService $cashSessions
+    ) {}
 
     public function register(Purchase $purchase, array $data, User $user): SupplierPayment
     {
@@ -69,6 +75,13 @@ class SupplierPaymentService
 
             $method = PaymentMethod::from($data['method']);
 
+            // COB-03: la sesión de caja, ya bloqueada, o null si queda fuera de caja (reglas 10 y 11).
+            $session = $this->cashSessions->resolveFor(
+                $user,
+                isset($data['cash_session_id']) ? (int) $data['cash_session_id'] : null,
+                $method === PaymentMethod::CASH
+            );
+
             $payment = $purchase->payments()->create([
                 'code' => $this->generateCode(),
                 'supplier_id' => $purchase->supplier_id,
@@ -81,26 +94,34 @@ class SupplierPaymentService
                 'notes' => $data['notes'] ?? null,
                 'status' => PaymentStatus::REGISTERED,
                 'created_by' => $user->id,
+                'cash_session_id' => $session?->id,
             ]);
 
             return $payment->load(self::RELATIONS);
         });
     }
 
-    public function cancel(SupplierPayment $payment, string $reason, User $user, ?CancellationReasonCode $reasonCode = null): SupplierPayment
-    {
-        return DB::transaction(function () use ($payment, $reason, $user, $reasonCode) {
+    /**
+     * `$cashSessionId` elige la caja de la contrapartida cuando la sesión del pago ya cerró (regla 14).
+     */
+    public function cancel(
+        SupplierPayment $payment,
+        string $reason,
+        User $user,
+        ?CancellationReasonCode $reasonCode = null,
+        ?int $cashSessionId = null
+    ): SupplierPayment {
+        return DB::transaction(function () use ($payment, $reason, $user, $reasonCode, $cashSessionId) {
 
             Purchase::withTrashed()->whereKey($payment->purchase_id)->lockForUpdate()->firstOrFail();
             $payment = SupplierPayment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
 
             if ($payment->status !== PaymentStatus::REGISTERED) {
-                throw new SupplierPaymentException(
-                    'El pago al proveedor ya está anulado.',
-                    422,
-                    'SUPPLIER_PAYMENT_NOT_CANCELLABLE'
-                );
+                throw $this->notCancellable();
             }
+
+            // COB-03, regla 14: la sesión de la anulación, ya bloqueada; la del registro no cambia nunca.
+            $session = $this->cashSessions->forCancellation($payment->cash_session_id, $user, $cashSessionId, $payment->method === PaymentMethod::CASH);
 
             $payment->update([
                 'status' => PaymentStatus::CANCELLED,
@@ -108,10 +129,16 @@ class SupplierPaymentService
                 'cancelled_by' => $user->id,
                 'cancellation_reason' => $reason,
                 'cancellation_reason_code' => $reasonCode,
+                'cancel_cash_session_id' => $session?->id,
             ]);
 
             return $payment->load(self::RELATIONS);
         });
+    }
+
+    private function notCancellable(): SupplierPaymentException
+    {
+        return new SupplierPaymentException('El pago al proveedor ya está anulado.', 422, 'SUPPLIER_PAYMENT_NOT_CANCELLABLE');
     }
 
     /**

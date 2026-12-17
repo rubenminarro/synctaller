@@ -304,6 +304,14 @@ class RolesAndPermissionsSeeder extends Seeder
             'cash-registers.update',
             'cash-registers.destroy',
 
+            /* COB-02 a COB-04: sesiones y movimientos de caja. En los talleres existentes, migración 000094 */
+            'cash-sessions.index',
+            'cash-sessions.show',
+            'cash-sessions.open',
+            'cash-sessions.close',
+            'cash-movements.store',
+            'cash-movements.cancel',
+
             /* vehicle delivery permissions */
             'vehicle-deliveries.index',
             'vehicle-deliveries.show',
@@ -373,9 +381,9 @@ class RolesAndPermissionsSeeder extends Seeder
             'system-settings.update',
 
             /*
-             * SEG-04, autorización adicional (solo administrador, matriz de permisos). Los de la Fase 2
-             * (cash-sessions.approve-difference, client-refunds.approve, client-credits.approve-cancel) llegan con su
-             * fase. En los talleres existentes los crea la migración 000081.
+             * SEG-04, autorización adicional (solo administrador, matriz de permisos). Los de la Fase 2B
+             * (client-refunds.approve, client-credits.approve-cancel) llegan con su fase. En los talleres existentes
+             * los crea la migración 000081; cash-sessions.approve-difference, la 000094 (COB-04).
              */
             'operation-policies.index',
             'operation-policies.update',
@@ -385,6 +393,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'payments.approve-cancel',
             'invoice-credit-notes.approve-cancel',
             'invoice-withholdings.approve-cancel',
+            'cash-sessions.approve-difference',
         ];
 
         foreach ($permissions as $permission) {
@@ -589,6 +598,8 @@ class RolesAndPermissionsSeeder extends Seeder
                     'invoices.history',
                     'payments.index', 'payments.show', 'payments.store', 'payments.summary',
                     'cash-registers.index', 'cash-registers.show',
+                    'cash-sessions.index', 'cash-sessions.show', 'cash-sessions.open', 'cash-sessions.close',
+                    'cash-movements.store',
                     'purchases.index', 'purchases.show',
                     'supplier-payments.index', 'supplier-payments.show', 'supplier-payments.store',
                     'supplier-payments.summary', 'accounts-payable.view',

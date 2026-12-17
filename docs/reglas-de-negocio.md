@@ -1288,8 +1288,9 @@ Tarea SEG-04 de la línea FCS (D-15 y diseño aprobados por el usuario el 2026-1
 [`diseno-seg-04.md`](diseno-seg-04.md); `OperationPolicyService`, `OperationApprovalService`).
 
 * **Catálogo** (`SensitiveOperation`): `invoice_cancel`, `payment_cancel`, `credit_note_cancel` y
-  `withholding_cancel` se configuran desde esta entrega. `cash_session_difference`, `client_refund` y
-  `client_credit_cancel` están en el catálogo pero llegan con la Fase 2: configurarlas → `OPERATION_NOT_AVAILABLE` (422).
+  `withholding_cancel` se configuran desde esta entrega, y `cash_session_difference` (cierre de caja con diferencia,
+  6.41) desde COB-04. `client_refund` y `client_credit_cancel` están en el catálogo pero llegan con la Fase 2B:
+  configurarlas → `OPERATION_NOT_AVAILABLE` (422).
 * **Política por operación y por taller** (`operation_policies`; `GET operation-policies`, `PATCH
   operation-policies/{operation}`, permisos `operation-policies.index|update`, solo administrador): `mode` `none` (por
   defecto, también sin fila) o `second_user`; `min_amount` (guaraníes enteros, opcional) y `min_age_days` (opcional). PATCH
@@ -1328,16 +1329,80 @@ Tarea SEG-04 de la línea FCS (D-15 y diseño aprobados por el usuario el 2026-1
 ## 6.41 Caja por puesto
 
 Tareas COB-01 a COB-04 de la línea FCS, Fase 2A ([`diseno-cob-caja.md`](diseno-cob-caja.md), aprobado por el usuario el
-2026-12-16; decisiones D-07a a D-07d y D-16, historial 2.169). Implementado: COB-01 (historial 2.170). Las sesiones, las
-operaciones y el cierre (COB-02 a COB-04) llegan juntos en la entrega siguiente; hasta entonces, cobrar y pagar no cambian.
+2026-12-16; decisiones D-07a a D-07d y D-16, historial 2.169). Implementado: COB-01 (historial 2.170) y COB-02 a COB-04,
+juntas (historial 2.171; `CashSessionService`).
 
 * **Cajas** (`cash_registers`, `CashRegisterService`): nombre (obligatorio, hasta 80 caracteres, único), estado
   (`is_active`, activa por defecto) y usuarios autorizados (`user_ids`, lista de usuarios existentes sin repetir). En la
   edición, `user_ids` reemplaza la lista entera; sin él, la lista no cambia. Los cambios de autorizados quedan en la
   auditoría de la caja (`cash_register`, evento `updated`, con los usuarios antes y después).
 * **Operar exige las dos cosas:** el permiso del rol y figurar entre los usuarios autorizados de la caja, también para el
-  administrador (matriz de permisos, "Fase 2A"). Se aplica desde COB-02, cuando existan las sesiones.
+  administrador (matriz de permisos, "Fase 2A"). Sin figurar → `CASH_REGISTER_NOT_AUTHORIZED` (403), aunque tenga el
+  permiso.
 * **Permisos:** `cash-registers.index` y `.show` (administrador y cajero); `cash-registers.store`, `.update` y `.destroy`
-  (solo administrador). Migración `000090` para los talleres existentes.
-* **Baja:** en COB-01 se elimina sin restricciones, porque todavía no hay sesiones. Con COB-02, una caja con sesiones no se
-  elimina (`CASH_REGISTER_IN_USE`, 409) y no se desactiva con una sesión abierta (`CASH_REGISTER_HAS_OPEN_SESSION`, 409).
+  (solo administrador). Migración `000090` para los talleres existentes. Sesiones: `cash-sessions.index`, `.show`,
+  `.open`, `.close` y `cash-movements.store` (administrador y cajero); `cash-movements.cancel` y
+  `cash-sessions.approve-difference` (solo administrador). Migración `000094`.
+* **Baja:** una caja con sesiones no se elimina (`CASH_REGISTER_IN_USE`, 409): se desactiva. Con una sesión sin cerrar no
+  se desactiva (`CASH_REGISTER_HAS_OPEN_SESSION`, 409). `GET cash-registers` trae `current_session` (`id`, `status`,
+  `opened_at`, `opened_by`) o `null`.
+
+**Sesiones (COB-02)** (`cash_sessions`; `GET cash-sessions` con `cash_register_id`, `status`, `user_id` —abrió o
+cerró— y fechas de apertura; `GET cash-sessions/{id}` con el resumen; `POST cash-sessions`):
+
+* **Apertura:** caja activa (si no, `CASH_REGISTER_INACTIVE`, 422) en la que el usuario está autorizado, con el fondo
+  inicial en guaraníes enteros (`opening_amount`, libre; la pantalla sugiere lo contado en el último cierre de esa caja,
+  P-3).
+* **Una sola sesión sin cerrar por caja** → `CASH_SESSION_ALREADY_OPEN` (409). Lo garantiza además la base: la columna
+  `open_register_id` (única) vale el id de la caja mientras la sesión no está cerrada y `null` al cerrarla.
+* La sesión es de la caja, no de la persona: la opera cualquier autorizado mientras está abierta. Quién abre y quién
+  cierra quedan registrados; cada operación guarda su `created_by`.
+* **Estados:** `open` → `closing` (cierre con diferencia pendiente de aprobación) → `closed`. En `closing` no entran
+  operaciones ni anulaciones (`CASH_SESSION_NOT_OPEN`, 409). Una sesión cerrada no cambia ni se reabre, y ninguna sesión
+  se elimina.
+* `GET cash-sessions/current` (sin permiso propio): las sesiones abiertas de las cajas activas en las que el usuario
+  está autorizado, y `meta.session_required` (el ajuste de D-07a), para el selector de caja.
+
+**Operaciones (COB-03)**:
+
+* **Qué sesión toma un cobro o un pago a proveedor** (`cash_session_id` opcional en `POST invoices/{id}/payments` y
+  `POST purchases/{id}/payments`): con una sesión disponible, esa; con varias y sin `cash_session_id` →
+  `CASH_SESSION_AMBIGUOUS` (422). Un `cash_session_id` que no está abierto → `CASH_SESSION_NOT_OPEN` (409); de una caja
+  no autorizada → `CASH_REGISTER_NOT_AUTHORIZED` (403); de una caja inactiva → `CASH_REGISTER_INACTIVE` (422). Los otros
+  medios también se vinculan a la sesión, para el resumen por medio.
+* **Sin sesión disponible (D-07a):** con el ajuste `cash_session_required` apagado (por defecto) la operación queda fuera
+  de caja (`cash_session_id` nulo), como antes. Encendido (`PATCH system-settings/workshop`), un cobro o pago en efectivo
+  → `CASH_SESSION_REQUIRED` (422); los otros medios nunca exigen sesión. El mismo ajuste vale para cobros y pagos (P-5).
+* La sesión se toma por el momento del registro, no por `payment_date`: un cobro en efectivo con fecha pasada entra en
+  la sesión abierta (P-8).
+* Retenciones y notas de crédito no van a caja.
+* **Movimientos manuales** (`cash_movements`; `GET|POST cash-sessions/{id}/movements`, `POST cash-movements/{id}/cancel`):
+  ingreso, egreso o retiro, con monto (guaraníes enteros) y descripción (3 a 255 caracteres). Solo con la sesión abierta
+  (`CASH_SESSION_NOT_OPEN`, 409). Inmutables: se anulan con motivo (SEG-03) y solo mientras su sesión está abierta (P-4);
+  uno ya anulado → `CASH_MOVEMENT_NOT_CANCELLABLE` (422). Después del cierre se corrigen con un movimiento contrario.
+* **Anulación de un cobro o de un pago a proveedor** (`cash_session_id` opcional en `POST …/cancel`): si su sesión sigue
+  abierta, la anulación queda en esa sesión; si está en `closing` → `CASH_SESSION_NOT_OPEN` (409, P-6); si ya cerró (o el
+  pago fue fuera de caja), la anulación toma una sesión como una operación nueva (reglas de arriba) y la cerrada no
+  cambia. Con SEG-04, la sesión se resuelve al pedir y se guarda en la solicitud; si al aprobar ya no está abierta →
+  `CASH_SESSION_NOT_OPEN` (409) y la solicitud sigue pendiente: se retira y se vuelve a pedir (P-7).
+* Cada pago tiene una sesión de registro (`cash_session`) y, si se anula, una de anulación (`cancel_cash_session`), que
+  no cambian. Los listados de cobros y de pagos a proveedores filtran por `cash_session_id` (registrados o anulados en la
+  sesión).
+
+**Cierre y arqueo (COB-04)** (`POST cash-sessions/{id}/close` con `counted_cash` y `difference_reason`):
+
+* **Efectivo esperado** = fondo inicial + cobros en efectivo de la sesión − cobros en efectivo anulados en la sesión −
+  pagos a proveedores en efectivo de la sesión + pagos a proveedores en efectivo anulados en la sesión + ingresos −
+  egresos − retiros (los movimientos anulados no cuentan). El vuelto ya está descontado del cobro.
+* **Diferencia** = contado − esperado. Con cualquier diferencia, la justificación es obligatoria (`VALIDATION_ERROR` en
+  `difference_reason`, D-16).
+* **Resumen** (`summary` del detalle, la apertura y el cierre): el esperado y su desglose, cobros y pagos a proveedores
+  por medio (cantidad y total, registrados y anulados) y los cheques uno por uno.
+* **Cierre con diferencia y SEG-04** (`cash_session_difference`, permiso de aprobación
+  `cash-sessions.approve-difference`): si la política lo pide (monto = la diferencia en valor absoluto; fecha = la
+  apertura), la sesión pasa a `closing` y responde `202` con la solicitud. Aprobada, queda `closed`; rechazada o retirada,
+  vuelve a `open` y se borra el conteo: hay que contar de nuevo. Sin esa política, cierra directo (`200`).
+* **Concurrencia:** el documento (factura o compra) se bloquea primero y con la primera consulta de la transacción;
+  después el pago, la sesión y la serie de recibos. Abrir bloquea la caja. Cobrar, pagar o registrar un movimiento
+  bloquean la sesión y comprueban que siga abierta; cerrar bloquea la sesión y calcula el esperado con ella bloqueada, así
+  que un cobro simultáneo entra antes del cierre o se rechaza con `CASH_SESSION_NOT_OPEN`.

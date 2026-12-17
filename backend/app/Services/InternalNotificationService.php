@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\BudgetStatus;
 use App\Enums\InternalNotificationType;
 use App\Enums\OperationApprovalStatus;
+use App\Enums\SensitiveOperation;
 use App\Models\Budget;
 use App\Models\InvoiceStamp;
 use App\Models\OperationApproval;
@@ -137,7 +138,7 @@ class InternalNotificationService
         Notification::send($approvers, new WorkshopNotification(
             InternalNotificationType::OPERATION_APPROVAL_REQUESTED,
             'Solicitud pendiente de aprobación',
-            "{$requester->first_name} {$requester->last_name} pidió anular {$approval->documentLabel()}. Necesita la aprobación de otro usuario.",
+            "{$requester->first_name} {$requester->last_name} pidió {$approval->actionLabel()}. Necesita la aprobación de otro usuario.",
             ['type' => 'operation_approval', 'id' => $approval->id, 'code' => null]
         ));
     }
@@ -150,13 +151,17 @@ class InternalNotificationService
         $approval->loadMissing(['requester', 'decider']);
         $decider = "{$approval->decider->first_name} {$approval->decider->last_name}";
 
-        $message = $approval->status === OperationApprovalStatus::APPROVED
-            ? "{$decider} aprobó anular {$approval->documentLabel()}."
-            : "{$decider} rechazó anular {$approval->documentLabel()}: {$approval->decision_notes}";
+        $approved = $approval->status === OperationApprovalStatus::APPROVED;
+        $message = $approved
+            ? "{$decider} aprobó {$approval->actionLabel()}."
+            : "{$decider} rechazó {$approval->actionLabel()}: {$approval->decision_notes}";
+        $title = $approval->operation === SensitiveOperation::CASH_SESSION_DIFFERENCE
+            ? ($approved ? 'Cierre de caja aprobado' : 'Cierre de caja rechazado')
+            : ($approved ? 'Anulación aprobada' : 'Anulación rechazada');
 
         $approval->requester?->notify(new WorkshopNotification(
             InternalNotificationType::OPERATION_APPROVAL_DECIDED,
-            $approval->status === OperationApprovalStatus::APPROVED ? 'Anulación aprobada' : 'Anulación rechazada',
+            $title,
             $message,
             ['type' => 'operation_approval', 'id' => $approval->id, 'code' => null]
         ));

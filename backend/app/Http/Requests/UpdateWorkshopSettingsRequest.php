@@ -37,6 +37,8 @@ class UpdateWorkshopSettingsRequest extends FormRequest
             'invoice_overdue_repeat_days' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:365'],
             'invoice_stamp_alert_days' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:365'],
             'invoice_stamp_alert_usage_percent' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100'],
+            // D-07a (COB-03): exigir una sesión de caja abierta para operar en efectivo.
+            'cash_session_required' => ['sometimes', 'nullable', 'boolean'],
         ];
     }
 
@@ -57,6 +59,7 @@ class UpdateWorkshopSettingsRequest extends FormRequest
             'required' => 'El dato es obligatorio: encabeza los comprobantes.',
             'string' => 'El dato debe ser un texto.',
             'integer' => 'El dato debe ser un número entero.',
+            'boolean' => 'El dato debe ser verdadero o falso.',
             'email' => 'El correo debe tener el formato correcto.',
             'max' => 'El dato supera el máximo permitido (:max).',
             'min' => 'El dato debe ser como mínimo :min.',
