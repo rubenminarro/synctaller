@@ -11,6 +11,7 @@ import { useAuth } from '@/features/auth/useAuth'
 import { INVOICE_PAYMENT_STATUS } from '@/features/invoices/api'
 import { cancellationMessage } from '@/features/operation-approvals/api'
 import { PendingApprovalNotice } from '@/features/operation-approvals/PendingApprovalNotice'
+import { SettlementBadge } from '@/features/payment-settlements/SettlementBadge'
 import { PAYMENT_STATUS, paymentsApi, type Payment } from '@/features/payments/api'
 import { formatDate, formatDateTime, formatGuarani } from '@/lib/format'
 import { toast } from '@/lib/toast'
@@ -107,6 +108,14 @@ function PaymentData({ payment }: { payment: Payment }) {
       <dd className="col-7">{formatGuarani(payment.amount)}</dd>
       <dt className="col-5">Medio</dt>
       <dd className="col-7">{payment.method.label}</dd>
+      {payment.method.value !== 'cash' && (
+        <>
+          <dt className="col-5">Acreditación</dt>
+          <dd className="col-7">
+            <SettlementBadge payment={payment} />
+          </dd>
+        </>
+      )}
       <dt className="col-5">Caja</dt>
       <dd className="col-7">
         {payment.cash_session?.cash_register_name ?? <span className="text-secondary">Fuera de caja</span>}

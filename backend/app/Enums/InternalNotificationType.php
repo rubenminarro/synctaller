@@ -19,11 +19,14 @@ enum InternalNotificationType: string
     case OPERATION_APPROVAL_DECIDED = 'operation_approval_decided';
     // COB-06: va al responsable del seguimiento, no por rol.
     case COLLECTION_FOLLOW_UP = 'collection_follow_up';
+    // CON-02a: va por permiso (quien puede anular el cobro), no por rol.
+    case PAYMENT_SETTLEMENT_REJECTED = 'payment_settlement_rejected';
 
     public function label(): string
     {
         return match ($this) {
             self::COLLECTION_FOLLOW_UP => 'Seguimiento de cobranza',
+            self::PAYMENT_SETTLEMENT_REJECTED => 'Cobro no acreditado',
             self::OPERATION_APPROVAL_REQUESTED => 'Solicitud pendiente de aprobación',
             self::OPERATION_APPROVAL_DECIDED => 'Solicitud de aprobación decidida',
             self::BUDGET_APPROVED => 'Presupuesto aprobado',

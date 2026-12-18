@@ -48,6 +48,8 @@ class ShowPaymentResource extends JsonResource
             // COB-03: la caja del registro y de la anulación, o null (fuera de caja).
             'cash_session' => CashSessionResource::brief($this->cashSession),
             'cancel_cash_session' => CashSessionResource::brief($this->cancelCashSession),
+            // CON-02a: la acreditación vigente, o null (pendiente de acreditar, o efectivo).
+            'settlement' => PaymentSettlementResource::brief($this->settlement),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

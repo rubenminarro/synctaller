@@ -4,12 +4,13 @@ namespace App\Services;
 
 use App\Exceptions\BankAccountException;
 use App\Models\BankAccount;
+use App\Models\PaymentSettlement;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Cuentas bancarias del taller (CON-01, reglas 6.48). Los textos se guardan sin espacios de más y el par banco y
- * número no se repite, comparado sin mayúsculas (regla 2). En CON-01 nada usa una cuenta: la baja siempre procede; desde
- * CON-02, una cuenta usada se desactiva en lugar de eliminarse (`BANK_ACCOUNT_IN_USE`).
+ * número no se repite, comparado sin mayúsculas (regla 2). Desde CON-02a, una cuenta usada en una acreditación (también
+ * anulada) se desactiva en lugar de eliminarse (`BANK_ACCOUNT_IN_USE`).
  */
 class BankAccountService
 {
@@ -53,7 +54,17 @@ class BankAccountService
     public function delete(BankAccount $account): void
     {
         DB::transaction(function () use ($account) {
-            BankAccount::whereKey($account->id)->lockForUpdate()->firstOrFail()->delete();
+            $account = BankAccount::whereKey($account->id)->lockForUpdate()->firstOrFail();
+
+            if (PaymentSettlement::where('bank_account_id', $account->id)->exists()) {
+                throw new BankAccountException(
+                    "La cuenta {$account->name} tiene acreditaciones registradas: no se puede eliminar. Desactívela para que no se elija en operaciones nuevas.",
+                    409,
+                    'BANK_ACCOUNT_IN_USE'
+                );
+            }
+
+            $account->delete();
         });
     }
 

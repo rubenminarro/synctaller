@@ -326,6 +326,14 @@ class RolesAndPermissionsSeeder extends Seeder
             'bank-accounts.update',
             'bank-accounts.destroy',
 
+            /* CON-02a: acreditación de los cobros (matriz de permisos, "Fase 3"). En los talleres existentes, migración 000106 */
+            'payment-settlements.index',
+            'payment-settlements.show',
+            'payment-settlements.confirm',
+            'payment-settlements.reject',
+            'payment-settlements.cancel',
+            'payment-settlements.approve-difference',
+
             /* COB-02 a COB-04: sesiones y movimientos de caja. En los talleres existentes, migración 000094 */
             'cash-sessions.index',
             'cash-sessions.show',
@@ -626,6 +634,7 @@ class RolesAndPermissionsSeeder extends Seeder
                     'payments.index', 'payments.show', 'payments.store', 'payments.summary',
                     'cash-registers.index', 'cash-registers.show',
                     'bank-accounts.index', 'bank-accounts.show',
+                    'payment-settlements.index', 'payment-settlements.show', 'payment-settlements.confirm', 'payment-settlements.reject',
                     'cash-sessions.index', 'cash-sessions.show', 'cash-sessions.open', 'cash-sessions.close',
                     'cash-movements.store',
                     'purchases.index', 'purchases.show',

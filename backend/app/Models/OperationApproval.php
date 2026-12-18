@@ -84,7 +84,7 @@ class OperationApproval extends Model
 
     /**
      * La factura del documento: la propia, o aquella a la que pertenece el pago, la nota o la retención. Una sesión de
-     * caja (cierre con diferencia) no tiene factura.
+     * caja (cierre con diferencia) no tiene factura; la acreditación (CON-02a), la de su cobro.
      */
     public function invoice(): ?Invoice
     {
@@ -93,6 +93,7 @@ class OperationApproval extends Model
         return match (true) {
             $document instanceof Invoice => $document,
             $document instanceof CashSession, $document === null => null,
+            $document instanceof PaymentSettlement => $document->payment?->invoice,
             default => $document->invoice,
         };
     }
@@ -112,17 +113,22 @@ class OperationApproval extends Model
             SensitiveOperation::CREDIT_NOTE_CANCEL => "la nota de crédito {$document?->number} de la factura {$invoiceNumber}",
             SensitiveOperation::WITHHOLDING_CANCEL => "la retención {$document?->certificate_number} de la factura {$invoiceNumber}",
             SensitiveOperation::CASH_SESSION_DIFFERENCE => "la sesión de {$document?->label()}",
+            SensitiveOperation::SETTLEMENT_DIFFERENCE => ($document?->payment?->receipt_number ? "el cobro con recibo {$document->payment->receipt_number}" : "el cobro #{$document?->payment_id}")
+                ." de la factura {$invoiceNumber}",
             default => 'el documento',
         };
     }
 
     /**
-     * Lo que se pidió, para los avisos: «anular la factura …» o «cerrar con diferencia la sesión de …» (COB-04).
+     * Lo que se pidió, para los avisos: «anular la factura …», «cerrar con diferencia la sesión de …» (COB-04) o
+     * «acreditar con diferencia el cobro …» (CON-02a).
      */
     public function actionLabel(): string
     {
-        return $this->operation === SensitiveOperation::CASH_SESSION_DIFFERENCE
-            ? "cerrar con diferencia {$this->documentLabel()}"
-            : "anular {$this->documentLabel()}";
+        return match ($this->operation) {
+            SensitiveOperation::CASH_SESSION_DIFFERENCE => "cerrar con diferencia {$this->documentLabel()}",
+            SensitiveOperation::SETTLEMENT_DIFFERENCE => "acreditar con diferencia {$this->documentLabel()}",
+            default => "anular {$this->documentLabel()}",
+        };
     }
 }

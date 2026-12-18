@@ -11,6 +11,7 @@ use App\Models\CollectionAction;
 use App\Models\InvoiceStamp;
 use App\Models\OperationApproval;
 use App\Models\Part;
+use App\Models\PaymentSettlement;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderPart;
@@ -157,9 +158,11 @@ class InternalNotificationService
         $message = $approved
             ? "{$decider} aprobó {$approval->actionLabel()}."
             : "{$decider} rechazó {$approval->actionLabel()}: {$approval->decision_notes}";
-        $title = $approval->operation === SensitiveOperation::CASH_SESSION_DIFFERENCE
-            ? ($approved ? 'Cierre de caja aprobado' : 'Cierre de caja rechazado')
-            : ($approved ? 'Anulación aprobada' : 'Anulación rechazada');
+        $title = match ($approval->operation) {
+            SensitiveOperation::CASH_SESSION_DIFFERENCE => $approved ? 'Cierre de caja aprobado' : 'Cierre de caja rechazado',
+            SensitiveOperation::SETTLEMENT_DIFFERENCE => $approved ? 'Acreditación aprobada' : 'Acreditación rechazada',
+            default => $approved ? 'Anulación aprobada' : 'Anulación rechazada',
+        };
 
         $approval->requester?->notify(new WorkshopNotification(
             InternalNotificationType::OPERATION_APPROVAL_DECIDED,
@@ -184,6 +187,32 @@ class InternalNotificationService
             'Seguimiento de cobranza',
             "Contactar a {$client->display_name} (próximo contacto: {$date}). Saldo a hoy: ".Format::money($balance).'.',
             ['type' => 'client', 'id' => $client->id, 'code' => null]
+        ));
+    }
+
+    /**
+     * CON-02a (regla 7, P-6): el dinero de un cobro no llegó. Avisa a quienes pueden anular el cobro (el administrador
+     * y quien tenga `payments.cancel`), menos a quien registró el rechazo; el enlace lleva a la factura.
+     */
+    public function paymentSettlementRejected(PaymentSettlement $settlement, User $rejectedBy): void
+    {
+        $settlement->loadMissing('payment.invoice');
+        $payment = $settlement->payment;
+        $invoice = $payment->invoice;
+        $document = $payment->receipt_number ? "El cobro con recibo {$payment->receipt_number}" : "El cobro de {$payment->method->label()}";
+
+        $recipients = User::query()
+            ->where(fn ($query) => $query
+                ->whereHas('roles', fn ($roles) => $roles->where('name', 'administrador'))
+                ->orWhere(fn ($users) => $users->permission('payments.cancel')))
+            ->whereKeyNot($rejectedBy->id)
+            ->get();
+
+        Notification::send($recipients, new WorkshopNotification(
+            InternalNotificationType::PAYMENT_SETTLEMENT_REJECTED,
+            'Cobro no acreditado',
+            "{$document} por ".Format::money((string) $payment->amount)." de la factura {$invoice->number} no se acreditó: {$settlement->rejection_reason}. La factura sigue figurando cobrada hasta que se anule el cobro.",
+            ['type' => 'invoice', 'id' => $invoice->id, 'code' => $invoice->number]
         ));
     }
 

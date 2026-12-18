@@ -13,6 +13,7 @@ export type SensitiveOperation =
   | 'credit_note_cancel'
   | 'withholding_cancel'
   | 'cash_session_difference'
+  | 'settlement_difference'
   | 'client_refund'
   | 'client_credit_cancel'
 
@@ -91,6 +92,7 @@ export const SENSITIVE_OPERATIONS: Record<SensitiveOperation, string> = {
   credit_note_cancel: 'Anular una nota de crédito',
   withholding_cancel: 'Anular una retención',
   cash_session_difference: 'Cerrar la caja con diferencia',
+  settlement_difference: 'Acreditar un cobro con diferencia',
   client_refund: 'Devolver dinero',
   client_credit_cancel: 'Anular un saldo a favor',
 }

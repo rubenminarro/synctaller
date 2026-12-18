@@ -66,6 +66,7 @@ export const AUDITABLE_TYPES: Record<string, string> = {
   insurer_requirement: 'Requisito de aseguradora',
   claim_requirement_check: 'Requisito marcado en el siniestro',
   payment: 'Cobro',
+  payment_settlement: 'Acreditación de un cobro',
   purchase: 'Compra',
   purchase_item: 'Ítem de compra',
   supplier_payment: 'Pago a proveedor',

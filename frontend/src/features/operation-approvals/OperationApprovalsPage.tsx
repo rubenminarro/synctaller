@@ -11,6 +11,7 @@ import {
   SENSITIVE_OPERATIONS,
   operationApprovalsApi,
   type OperationApproval,
+  type SensitiveOperation,
 } from '@/features/operation-approvals/api'
 import { cancellationReasonText } from '@/lib/cancellation'
 import { formatDate, formatDateTime, formatGuarani } from '@/lib/format'
@@ -23,11 +24,50 @@ function inSentence(label: string | undefined): string {
 }
 
 /** Operaciones disponibles hoy (las de la Fase 2 todavía no generan solicitudes). */
-const FILTERABLE_OPERATIONS = ['invoice_cancel', 'payment_cancel', 'credit_note_cancel', 'withholding_cancel', 'cash_session_difference'] as const
+const FILTERABLE_OPERATIONS = [
+  'invoice_cancel',
+  'payment_cancel',
+  'credit_note_cancel',
+  'withholding_cancel',
+  'cash_session_difference',
+  'settlement_difference',
+] as const
 
 /**
- * Bandeja de solicitudes de anulación pendientes de aprobación (SEG-04). Aprobar ejecuta la anulación con el motivo
- * que cargó el solicitante; rechazar pide una nota. Nadie decide su propia solicitud: el backend lo rechaza y la
+ * Textos de la decisión según la operación. El cierre de caja con diferencia (COB-04) y la acreditación de un cobro con
+ * diferencia (CON-02a) no son anulaciones.
+ */
+function decisionTexts(operation: SensitiveOperation | undefined, document: string) {
+  if (operation === 'cash_session_difference') {
+    return {
+      approveTitle: 'Aprobar el cierre con diferencia',
+      approveQuestion: `¿Cerrar ${document}?`,
+      approveLabel: 'Aprobar y cerrar',
+      rejectTitle: 'Rechazar el cierre con diferencia',
+      rejectQuestion: `¿Rechazar el cierre de ${document}? La caja vuelve a quedar abierta y se cuenta de nuevo.`,
+    }
+  }
+  if (operation === 'settlement_difference') {
+    return {
+      approveTitle: 'Aprobar la acreditación con diferencia',
+      approveQuestion: `¿Acreditar con diferencia ${document}? El cobro y el saldo de la factura no cambian.`,
+      approveLabel: 'Aprobar y acreditar',
+      rejectTitle: 'Rechazar la acreditación con diferencia',
+      rejectQuestion: `¿Rechazar la acreditación de ${document}? La acreditación se anula y el cobro vuelve a pendientes, para cargarla de nuevo.`,
+    }
+  }
+  return {
+    approveTitle: 'Aprobar la anulación',
+    approveQuestion: `¿Anular ${document}?`,
+    approveLabel: 'Aprobar y anular',
+    rejectTitle: 'Rechazar la anulación',
+    rejectQuestion: `¿Rechazar la solicitud para anular ${document}? El documento sigue vigente.`,
+  }
+}
+
+/**
+ * Bandeja de solicitudes pendientes de aprobación (SEG-04): anulaciones, el cierre de caja con diferencia (COB-04) y la
+ * acreditación de un cobro con diferencia (CON-02a). Aprobar ejecuta la operación con el motivo que cargó el solicitante; rechazar pide una nota. Nadie decide su propia solicitud: el backend lo rechaza y la
  * pantalla no ofrece las acciones.
  */
 export function OperationApprovalsPage() {
@@ -45,11 +85,10 @@ export function OperationApprovalsPage() {
   })
 
   const done = {
-    invalidate: [['operation-approvals'], ['invoices'], ['payments'], ['work-orders'], ['cash-sessions'], ['cash-registers']],
+    invalidate: [['operation-approvals'], ['invoices'], ['payments'], ['work-orders'], ['cash-sessions'], ['cash-registers'], ['payment-settlements']],
     onSuccess: () => setDeciding(null),
   }
-  // El cierre de caja con diferencia (COB-04) no es una anulación: sus textos cambian.
-  const closing = deciding?.approval.operation.value === 'cash_session_difference'
+  const texts = decisionTexts(deciding?.approval.operation.value, inSentence(deciding?.approval.document.label))
   const approve = useApiMutation((id: number) => operationApprovalsApi.approve(id), {
     ...done,
     successMessage: 'Solicitud aprobada: la operación se ejecutó.',
@@ -194,14 +233,14 @@ export function OperationApprovalsPage() {
 
       <ConfirmDialog
         open={deciding?.action === 'approve'}
-        title={closing ? 'Aprobar el cierre con diferencia' : 'Aprobar la anulación'}
+        title={texts.approveTitle}
         message={
           <>
-            ¿{closing ? 'Cerrar' : 'Anular'} {inSentence(deciding?.approval.document.label)}? Lo pidió {deciding?.approval.requested_by?.name ?? 'otro usuario'} con el
+            {texts.approveQuestion} Lo pidió {deciding?.approval.requested_by?.name ?? 'otro usuario'} con el
             motivo «{deciding && cancellationReasonText(deciding.approval.reason, deciding.approval.reason_code)}».
           </>
         }
-        confirmLabel={closing ? 'Aprobar y cerrar' : 'Aprobar y anular'}
+        confirmLabel={texts.approveLabel}
         variant="danger"
         isLoading={approve.isPending}
         error={approve.error}
@@ -210,14 +249,8 @@ export function OperationApprovalsPage() {
       />
       <ConfirmDialog
         open={deciding?.action === 'reject'}
-        title={closing ? 'Rechazar el cierre con diferencia' : 'Rechazar la anulación'}
-        message={
-          <>
-            {closing
-              ? `¿Rechazar el cierre de ${inSentence(deciding?.approval.document.label)}? La caja vuelve a quedar abierta y se cuenta de nuevo.`
-              : `¿Rechazar la solicitud para anular ${inSentence(deciding?.approval.document.label)}? El documento sigue vigente.`}
-          </>
-        }
+        title={texts.rejectTitle}
+        message={texts.rejectQuestion}
         confirmLabel="Rechazar"
         variant="warning"
         reason={{ label: 'Por qué se rechaza', field: 'notes' }}

@@ -121,6 +121,7 @@ asignan.
 | `invoice-credit-notes.approve-cancel` | Aprobar la anulación de una nota de crédito | ✓ | | | | | |
 | `invoice-withholdings.approve-cancel` | Aprobar la anulación de una retención | ✓ | | | | | |
 | `cash-sessions.approve-difference` | Aprobar el cierre de caja con diferencia | ✓ | | | | | |
+| `payment-settlements.approve-difference` | Aprobar una acreditación con diferencia (CON-02a) | ✓ | | | | | |
 | `client-refunds.approve` | Aprobar una devolución de dinero (2B) | ✓ | | | | | |
 | `client-credits.approve-cancel` | Aprobar la anulación de un saldo a favor (2B) | ✓ | | | | | |
 
@@ -179,6 +180,7 @@ de SEG-04 (migración `000094`). COB-05 (historial 2.173) crea `clients.statemen
 | `bank-accounts.index`, `.show` | Ver las cuentas del taller | ✓ | | | ✓ | | |
 | `bank-accounts.store`, `.update`, `.destroy` | Configurar las cuentas | ✓ | | | | | |
 | `payment-settlements.index`, `.show`, `.confirm`, `.reject` | Bandeja de acreditaciones | ✓ | | | ✓ | | |
+| `payment-settlements.cancel` | Anular una acreditación (CON-02, P-4) | ✓ | | | | | |
 | `payment-batches.index`, `.show`, `.store` | Lotes de pago | ✓ | | | ✓ | | |
 | `payment-batches.cancel` | Anular un lote | ✓ | | | | | |
 | `bank-reconciliations.index`, `.store` | Conciliación contra el extracto | ✓ | | | ✓ | | |
@@ -186,8 +188,9 @@ de SEG-04 (migración `000094`). COB-05 (historial 2.173) crea `clients.statemen
 
 Rechazar una acreditación no anula el pago: el pago lo anula después el administrador, con motivo (CON-02).
 
-CON-01 (historial 2.188) crea los cinco `bank-accounts.*` (migración `000104`). Los demás permisos de esta fase todavía
-no existen.
+CON-01 (historial 2.188) crea los cinco `bank-accounts.*` (migración `000104`). CON-02a (historial 2.192) crea los seis
+`payment-settlements.*`, incluidos `.cancel` y `.approve-difference`, que la matriz no preveía (migración `000106`). Los
+demás permisos de esta fase todavía no existen; `card-processors.*` llega con CON-02b.
 
 ### Fase 4: siniestros
 

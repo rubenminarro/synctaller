@@ -33,7 +33,7 @@ export function OperationPoliciesPage() {
                 <div>
                   <h3 className="card-title">Aprobación de otro usuario</h3>
                   <p className="card-subtitle">
-                    Con «Aprobación de otro usuario», la anulación queda pendiente hasta que la apruebe alguien distinto de quien la
+                    Con «Aprobación de otro usuario», la operación queda pendiente hasta que la apruebe alguien distinto de quien la
                     pidió, desde Caja › Aprobaciones. Sin montos ni días, se pide siempre; con alguno cargado, solo cuando el
                     documento lo alcanza (basta con uno). Hace falta que al menos dos usuarios puedan aprobar.
                   </p>

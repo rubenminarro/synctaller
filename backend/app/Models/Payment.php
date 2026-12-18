@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\CancellationReasonCode;
 use App\Enums\PaymentMethod;
+use App\Enums\PaymentSettlementStatus;
 use App\Enums\PaymentStatus;
 use App\Exceptions\PaymentException;
 use App\Traits\Auditable;
@@ -11,6 +12,8 @@ use App\Traits\HasPendingApproval;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Pago contra una factura emitida. No se edita ni se elimina: se anula.
@@ -115,5 +118,41 @@ class Payment extends Model
     public function cancelCashSession(): BelongsTo
     {
         return $this->belongsTo(CashSession::class, 'cancel_cash_session_id');
+    }
+
+    /**
+     * Acreditaciones del cobro (CON-02a), también las anuladas.
+     */
+    public function settlements(): HasMany
+    {
+        return $this->hasMany(PaymentSettlement::class);
+    }
+
+    /**
+     * La acreditación vigente (no anulada), o null: el cobro está pendiente de acreditar.
+     */
+    public function settlement(): HasOne
+    {
+        return $this->hasOne(PaymentSettlement::class)
+            ->where('status', '!=', PaymentSettlementStatus::CANCELLED)
+            ->latestOfMany();
+    }
+
+    /**
+     * ¿Se acredita? Transferencia, cheque y tarjeta; el efectivo va a la caja (CON-02, regla 1).
+     */
+    public function isSettleable(): bool
+    {
+        return $this->method !== PaymentMethod::CASH;
+    }
+
+    /**
+     * Cobros registrados que se acreditan y no tienen una acreditación vigente (regla 2).
+     */
+    public function scopePendingSettlement(Builder $query): Builder
+    {
+        return $query->registered()
+            ->where('method', '!=', PaymentMethod::CASH)
+            ->whereDoesntHave('settlements', fn (Builder $settlements) => $settlements->open());
     }
 }

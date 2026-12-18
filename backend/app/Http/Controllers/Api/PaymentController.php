@@ -45,7 +45,7 @@ class PaymentController extends Controller implements HasMiddleware
         $search = trim($request->input('search', ''));
 
         $payments = Payment::query()
-            ->with(['invoice', 'cashSession.register', 'cancelCashSession.register'])
+            ->with(['invoice', 'cashSession.register', 'cancelCashSession.register', 'settlement.bankAccount'])
             ->when($request->filled('invoice_id'), fn ($q) => $q->where('invoice_id', $request->invoice_id))
             ->when($request->filled('cash_session_id'), fn ($q) => $q->where(fn ($q) => $q
                 ->where('cash_session_id', $request->cash_session_id)

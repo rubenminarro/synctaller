@@ -86,7 +86,7 @@ class InvoiceController extends Controller implements HasMiddleware
     {
         return $this->successResponse(
             'Factura obtenida correctamente.',
-            new ShowInvoiceResource($invoice->load(['items', 'workOrder', 'payments', 'creditNotes.items', 'creditNotes.registrar', 'creditNotes.verifier', 'creditNotes.canceller', 'creditNotes.documents.uploader', 'withholdings.registrar', 'withholdings.canceller'])),
+            new ShowInvoiceResource($invoice->load(['items', 'workOrder', 'payments.settlement.bankAccount', 'creditNotes.items', 'creditNotes.registrar', 'creditNotes.verifier', 'creditNotes.canceller', 'creditNotes.documents.uploader', 'withholdings.registrar', 'withholdings.canceller'])),
             200
         );
     }

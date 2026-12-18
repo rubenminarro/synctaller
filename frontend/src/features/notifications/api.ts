@@ -13,6 +13,7 @@ export type InternalNotificationType =
   | 'operation_approval_requested'
   | 'operation_approval_decided'
   | 'collection_follow_up'
+  | 'payment_settlement_rejected'
 
 /** `UserNotificationResource`: aviso interno de la bandeja del usuario. */
 export interface UserNotification {
@@ -21,7 +22,11 @@ export interface UserNotification {
   title: string | null
   message: string | null
   /** Documento que lo originó (o el cliente, en un seguimiento de cobranza); las cuentas por pagar vencidas no tienen. */
-  subject: { type: 'budget' | 'work_order' | 'operation_approval' | 'invoice_stamp' | 'client'; id: number; code: string | null } | null
+  subject: {
+    type: 'budget' | 'work_order' | 'operation_approval' | 'invoice_stamp' | 'client' | 'invoice'
+    id: number
+    code: string | null
+  } | null
   read_at: string | null
   created_at: string
 }
@@ -42,6 +47,7 @@ export const INTERNAL_NOTIFICATION_TYPES: Record<InternalNotificationType, strin
   operation_approval_requested: 'Solicitud pendiente de aprobación',
   operation_approval_decided: 'Solicitud de aprobación decidida',
   collection_follow_up: 'Seguimiento de cobranza',
+  payment_settlement_rejected: 'Cobro no acreditado',
 }
 
 /** Pantalla del documento que originó el aviso (cuentas por pagar no tiene documento propio). */
@@ -55,6 +61,8 @@ export function internalNotificationLink(notification: UserNotification): string
   if (notification.subject?.type === 'operation_approval') return '/operation-approvals'
   // COB-06: la ficha del cliente, con sus gestiones de cobranza.
   if (notification.subject?.type === 'client') return `/clients/${notification.subject.id}`
+  // CON-02a: la factura del cobro que no se acreditó, para anularlo.
+  if (notification.subject?.type === 'invoice') return `/invoices/${notification.subject.id}`
   return null
 }
 
