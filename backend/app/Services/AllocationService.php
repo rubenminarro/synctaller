@@ -127,6 +127,14 @@ class AllocationService
             WorkOrder::whereKey($allocation->work_order_id)->lockForUpdate()->first();
             $allocation = $this->lockDraft($allocation);
 
+            // SIN-05 (historial 2.185): la versión anterior se bloquea antes de la primera lectura sin bloqueo. En MySQL
+            // esa lectura fija la instantánea de REPEATABLE READ: bloqueada después de los controles, una nota de
+            // crédito anulada mientras tanto no se veía y la versión se sustituía con facturado neto (R-1).
+            $previous = WorkOrderAllocation::where('work_order_id', $allocation->work_order_id)
+                ->where('status', AllocationStatus::CONFIRMED)
+                ->lockForUpdate()
+                ->first();
+
             if ($claim->status !== ClaimStatus::OPEN) {
                 throw new ClaimException('El siniestro no está abierto: no se confirma el reparto.', 422, 'CLAIM_NOT_EDITABLE');
             }
@@ -136,11 +144,6 @@ class AllocationService
             if ($failure) {
                 throw new AllocationException($failure['message'], $failure['status'], $failure['error_code']);
             }
-
-            $previous = WorkOrderAllocation::where('work_order_id', $allocation->work_order_id)
-                ->where('status', AllocationStatus::CONFIRMED)
-                ->lockForUpdate()
-                ->first();
 
             // P6 con P10 (M9): la versión anterior no puede tener facturado neto; antes se eliminan sus borradores y se
             // acreditan (o anulan, sin pagos) sus facturas emitidas.

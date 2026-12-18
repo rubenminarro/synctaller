@@ -449,6 +449,7 @@ responsable.
 | SIN-02 | Etapas del siniestro, etapa sugerida y tablero (línea FCS, Fase 4) | COMPLETADO (2026-12-17, historial 2.179) | 6.45 | `ClaimStage` 10 |
 | SIN-03 | Vigencia de las autorizaciones, motivo de rechazo por línea y requisitos de las aseguradoras (línea FCS, Fase 4) | COMPLETADO (2026-12-17, historial 2.181) | 6.46 | `InsurerAuthorizationValidity` 4, `InsurerRequirement` 4 |
 | SIN-04 | Línea de tiempo del siniestro (línea FCS, Fase 4) | COMPLETADO (2026-12-18, historial 2.183) | 6.47 | `ClaimTimeline` 6 |
+| SIN-05 | Regresión de R-1 y concurrencia del reparto: invariantes, comando `claims:check-allocations` y corrección de la confirmación (línea FCS, Fase 4) | COMPLETADO (2026-12-18, historial 2.185 y 2.186) | 6.27 (confirmación del reparto) | `AllocationIntegrity` 5 |
 
 El frontend cubre estas entregas (FA0–FA4, M10 y M12): ver la parte 3 del [historial](historial.md#3-frontend).
 

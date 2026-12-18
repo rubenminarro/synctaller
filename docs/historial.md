@@ -2344,6 +2344,49 @@ tarea de la Fase 4 de la línea FCS. Regla 6.47.
 | Revisión en navegador | Sobre una base SQLite temporal, en SIN-000002 (19 eventos de ocho categorías), SIN-000001 (cerrado) y SIN-000004 (cancelado): el administrador y el cajero vieron todas las categorías y el filtro ocultó facturación y pagos; la recepcionista, sin "Pagos"; el jefe de taller, sin "Facturación" ni "Pagos"; mecánico y depósito, 403. Ajustes durante la revisión: el título de las OT y los repartos ("OT OT-000020" pasó a "Orden de trabajo OT-000020" y "Reparto de OT-000020") y el color de los enlaces |
 | Tests | `ClaimTimelineTest` (6): todas las categorías y el orden, el pago con solo fecha antes de la factura del mismo día, cierre y reapertura por una entrega anulada, documento dado de baja y pago anulado con su motivo, siniestro cancelado con la etapa cerrada sola, cada categoría y cada enlace según el permiso de cuatro roles, 403 del mecánico y del depósito, 404 y la cantidad de consultas, que no crece con los eventos. También sobre MySQL 8.4.3, en bases temporales. Vitest: `ClaimTimeline.test.tsx` nuevo (3) |
 
+### 2.184 Diseño de la regresión de R-1 y la concurrencia del reparto (SIN-05, 2026-12-18)
+
+Con SIN-04 en `main` y la CI en verde (`8988da8`), se escribió el [diseño de SIN-05](diseno-sin-05.md). El usuario lo
+aprobó el 2026-12-18 con las ocho preguntas de su sección 8 respondidas según la propuesta. Solo documentación: el código
+llega con la entrega. SIN-05 no cambia reglas ni contratos: si una prueba encuentra un defecto, se corrige en otra tarea.
+
+| Decisión | Resolución | Motivo |
+|---|---|---|
+| P-1 Alcance | Tests de PHPUnit, dos escenarios de concurrencia y una verificación de los datos existentes | R-1 se corrigió en INT-01; después llegaron SEG-04 y los complementarios, que abren caminos no probados |
+| P-2 Escenario `nota` | Anular la nota de crédito contra confirmar la versión nueva, con procesos a la vez sobre MySQL | Es la carrera exacta de R-1 y no la cubría INT-05 (confirmar contra facturar) |
+| P-3 Invariantes | Un servicio de solo lectura, `AllocationIntegrityService`, con I-1 a I-5, usado por los tests, el script y el comando | Una sola definición de "porción facturada dos veces"; el escenario `reparto` contaba facturas vigentes, que no sirve con una factura acreditada entera |
+| P-4 Aprobación (SEG-04) | Se prueba que la aprobación de una anulación pedida antes de sustituir el reparto recibe el 409 y la solicitud queda pendiente | SEG-04 llegó después de INT-01 y vuelve a llamar a la anulación |
+| P-5 Escenario `deducible` | Dos OT del mismo siniestro (inicial y complementario) confirman a la vez un deducible entero | Los complementarios (SIN-01) reparten el deducible entre varias OT; solo estaba probado en secuencia |
+| P-6 Comando | `claims:check-allocations [--tenant=]`, de solo lectura, para correr una vez sobre el piloto | El piloto estuvo en el servidor del 2026-12-07 al 2026-12-11 sin la corrección de INT-01 |
+| P-7 Hallazgos | Solo se informan; la corrección se decide aparte (D-01b) | Corregir datos fiscales exige una decisión del usuario |
+| P-8 Entregas | Una entrega y una rama; con SIN-05 la Fase 4 queda completa | — |
+
+### 2.185 Corrección de R-1 en concurrencia al confirmar el reparto (SIN-05, 2026-12-18)
+
+El escenario `nota` encontró que R-1 seguía abierto en MySQL: anular la nota de crédito y confirmar la versión nueva
+ganaban las dos en todas las rondas (6 de 6, con 8 procesos), y la versión sustituida quedaba con facturado neto. El usuario
+decidió el 2026-12-18 corregirlo dentro de SIN-05, en la misma rama, en lugar de en otra tarea como decía 2.184.
+
+| Tema | Resolución |
+|---|---|
+| Causa | `AllocationService::confirm` corría los controles (lecturas sin bloqueo) y recién después bloqueaba la versión confirmada anterior. En REPEATABLE READ la primera lectura sin bloqueo fija la instantánea: si la anulación tomaba antes el bloqueo de esa versión, la confirmación la esperaba y después leía las notas con la instantánea vieja, veía la nota registrada y sustituía la versión. El orden inverso ya estaba bien: la anulación lee el reparto con bloqueo y lo ve sustituido (INT-01). Es el mismo error que COB-04 en la caja (2.137) |
+| Corrección | La versión anterior se bloquea junto con el borrador, antes de los controles. El orden de bloqueo no cambia (siniestro → OT → reparto); sin cambios de reglas, contratos, permisos ni `error_code`: la anulación que gana deja a la confirmación con `ALLOCATION_HAS_INVOICES` (409) |
+| Escenario `deducible` | Se arma sobre el siniestro C07 de la demo con un deducible común (no la modalidad neta del diseño): en la neta, liberar el deducible entre rondas exige rehacer las porciones del reparto. El control R7 que se prueba es el mismo en las dos modalidades. La modalidad neta queda probada en secuencia en `AllocationIntegrityTest` |
+| Verificación | MySQL 8.4.3 local, en bases temporales borradas al terminar: `billing_concurrency.php` en verde en los nueve escenarios (8 procesos, 4 rondas); en `nota` ganó cada lado en rondas alternas. Sin la corrección, `nota` fallaba en todas las rondas |
+
+### 2.186 Regresión de R-1 y concurrencia del reparto (SIN-05, 2026-12-18)
+
+Entrega de SIN-05 según su [diseño](diseno-sin-05.md) (2.184), con la corrección de 2.185. Con ella la Fase 4 de la línea FCS
+queda completa (P-8). Sin migraciones, rutas, permisos ni `error_code` nuevos, y sin cambios en el frontend.
+
+| Tema | Resolución |
+|---|---|
+| Invariantes | `AllocationIntegrityService::findings()`, de solo lectura: I-1 (una versión confirmada y un borrador por OT), I-2 (ninguna versión sustituida con facturado neto, R-1), I-3 (ninguna porción facturada, emitida y neta de notas de crédito, por más de su importe, R8), I-4 (una factura vigente por cliente y versión) e I-5 (los deducibles confirmados no superan el del siniestro). Cada hallazgo informa invariante, siniestro, OT, versión y detalle |
+| Comando | `claims:check-allocations [--tenant=]`: revisa cada taller con base (o uno) y muestra los hallazgos en una tabla; código 1 con algún hallazgo, un taller que no existe o una base que no se pudo revisar. No corrige nada (P-7, D-01b). Queda por correr una vez sobre el piloto, en el servidor ([producción](produccion.md)) |
+| Script de concurrencia | `billing_concurrency.php` suma `nota` y `deducible` y corre las invariantes al final de cada ronda; `reparto` dejó de contar facturas vigentes de la versión sustituida (lo cubre I-2). La CI los corre con el paso existente (`todos 8 2`) |
+| Tests | `AllocationIntegrityTest` (5): el ciclo completo (dos facturas, cobro, nota anulada y vuelta a cargar, anulación del pago y la factura, versión nueva y su facturación, segunda factura rechazada) con las invariantes en cada paso; R-1 con SEG-04 (la aprobación recibe `CREDIT_NOTE_ALLOCATION_SUPERSEDED` y la solicitud queda pendiente); dos OT del siniestro con el deducible entero en la modalidad neta; cada invariante rota detectada por el servicio y el comando; taller inexistente. Después de la corrección: `tests/Feature/Claims` (93, 2946 aserciones) y `OperationApprovals` (12, 337 aserciones) en verde |
+| Navegador | Sin revisión: la entrega no toca pantallas |
+
 ---
 
 ## 3. Frontend

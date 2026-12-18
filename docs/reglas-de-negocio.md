@@ -777,7 +777,8 @@ Entrega M8 de `docs/especificacion-aseguradoras.html` (§4.5, §5.7, §6.2–6.3
   aseguradora por R4, cantidad, precio y `base_total`, lo que debe sumar por R1) y `authorized_total` de su ítem en la
   autorización vigente (por ítem: varios conceptos lo comparten; `null` en extras o sin autorización). Lo usa el editor
   del frontend (FA3).
-* **Confirmación** (`POST …/{allocation}/confirm`; bloqueo siniestro → OT → reparto → excepción), en este orden:
+* **Confirmación** (`POST …/{allocation}/confirm`; bloqueo siniestro → OT → reparto → excepción; el borrador y la versión
+  confirmada se bloquean antes de la primera lectura sin bloqueo, SIN-05, historial 2.185), en este orden:
   deducible desconocido (`CLAIM_DEDUCTIBLE_UNKNOWN`); deducible mayor que el aceptado por el dueño
   (`CLAIM_DEDUCTIBLE_NOT_ACCEPTED`); R1 `ALLOCATION_INCOMPLETE`; R2 `ALLOCATION_TOTAL_MISMATCH` (409); R4
   `ALLOCATION_EXTRA_NOT_COVERABLE`; R3 `ALLOCATION_EXCEEDS_AUTHORIZATION` (contra la autorización vigente); R6
