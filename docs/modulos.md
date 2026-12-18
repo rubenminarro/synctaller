@@ -434,7 +434,7 @@ responsable.
 
 | Dato | Referencia |
 |---|---|
-| Diseño y validaciones | [`especificacion-aseguradoras.html`](especificacion-aseguradoras.html), versión 4 |
+| Diseño y validaciones | [`especificacion-aseguradoras.md`](especificacion-aseguradoras.md), versión 4 (cerrada el 2026-12-18, historial 2.190) |
 | Reglas vigentes | `reglas-de-negocio.md` 6.22 a 6.31, 6.33, 6.39 y 6.44 a 6.47 |
 | Decisiones | [historial](historial.md), secciones 2.59 a 2.75, 2.83 a 2.89, 2.136 a 2.139 |
 | Depende de | Clientes, recepción, presupuestos, OT, facturación, pagos y entrega |
@@ -490,7 +490,7 @@ la Fase D del [roadmap](roadmap.md#producción-fases-a-a-d), terminó el 2026-12
 
 | Dato | Referencia |
 |---|---|
-| Diseño | [`especificacion-aseguradoras.html`](especificacion-aseguradoras.html), §3 y §9 |
+| Diseño | [`especificacion-aseguradoras.md`](especificacion-aseguradoras.md), §3 y §9 |
 | Decisiones TD1–TD11 y plan | [historial](historial.md), sección 2.80 |
 | Paso 1 de T2 | [historial](historial.md), sección 2.90 |
 | Paso 2 de T2 | [historial](historial.md), sección 2.93; [reglas de negocio](reglas-de-negocio.md), 6.34 |
@@ -532,8 +532,10 @@ la Fase D del [roadmap](roadmap.md#producción-fases-a-a-d), terminó el 2026-12
 
 ## Fuera de alcance por decisión
 
-No son pendientes del MVP, según §10 de la [especificación](especificacion-aseguradoras.html): emisión de notas de crédito y SIFEN,
-anticipos, convenios y tarifas con aseguradoras, coaseguro y facturas consolidadas de varias OT.
+Quedaron fuera del MVP en el §10 de la [especificación](especificacion-aseguradoras.md). Hoy los registra el
+[plan FCS](plan-facturacion-cobros-siniestros.md): los anticipos son la Fase 2B (COB-07 a COB-09), y la emisión de notas de
+crédito y SIFEN, los convenios y tarifas con aseguradoras, el coaseguro y las facturas consolidadas de varias OT siguen
+fuera de alcance (§6.5 del plan).
 
 ## PENDIENTE DE VERIFICACIÓN
 

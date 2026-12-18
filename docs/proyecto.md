@@ -38,7 +38,7 @@ Seis roles: `administrador`, `mechanic`, `recepcionista`, `jefe-taller`, `cajero
 * IVA del 10 %, 5 % o exento, con factura con timbrado. SIFEN no es obligatorio todavía (según la respuesta a G5, sin confirmar por
   un contador).
 * Las reglas fiscales no se inventan: se validan con un contador. Las validaciones pendientes están en §10 de la
-  [especificación](especificacion-aseguradoras.html).
+  [especificación](especificacion-aseguradoras.md).
 
 ## Regla de oro
 
@@ -155,7 +155,7 @@ la cache están en la central y cada job corre en el taller que lo despachó. De
 un job de recordatorios por taller, a la hora de cada uno, y nada consulta la conexión por defecto sin taller activo
 (fallo cerrado, TD10). El diseño aprobado es una base central con el
 registro de talleres, una base por taller y una única cola central, con la multitenencia aislada en infraestructura. Ver §3 de la
-[especificación](especificacion-aseguradoras.html) y las decisiones TD1–TD11 en el [historial](historial.md), 2.80.
+[especificación](especificacion-aseguradoras.md) y las decisiones TD1–TD11 en el [historial](historial.md), 2.80.
 
 ## Tecnologías
 

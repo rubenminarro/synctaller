@@ -18,8 +18,8 @@ primera entrega, la Fase 0 (integridad y seguridad), quedó completa el 2026-12-
 2.157) e INT-05 el 2026-12-15 (2.158). Con la Fase 0 completa quedan sin bloqueo FAC-01 a FAC-07 y SIN-01 a SIN-05 (D-06b y N-2,
 que esperaba FAC-01, se resolvieron el 2026-12-15, historial 2.159 y 2.160); FAC-08, nueva, quedó sin bloqueo con FAC-01. La Fase 1
 empezó con FAC-04, FAC-01, FAC-05 y FAC-02 el 2026-12-15 (historial 2.161 a 2.164) y se completó con FAC-03, FAC-06, FAC-07 y
-FAC-08 el 2026-12-16 (2.165 a 2.168, FAC-08 con su [diseño](diseno-fac-08.md); el borrado físico de los adjuntos de FAC-03 espera
-N-3). Con la Fase 1 completa (FAC-08 en `main`, `becb8ed`, con la CI en verde) queda sin bloqueo la Fase 4 (SIN-01 a SIN-05). La Fase 2A (COB-01 a COB-06) esperaba además D-07a a D-07d y
+FAC-08 el 2026-12-16 (2.165 a 2.168, FAC-08 con su [diseño](diseno-fac-08.md); el borrado físico de los adjuntos de FAC-03 esperaba
+N-3, respondida el 2026-12-18 con los 5 años de G10, historial 2.190, y espera su diseño). Con la Fase 1 completa (FAC-08 en `main`, `becb8ed`, con la CI en verde) queda sin bloqueo la Fase 4 (SIN-01 a SIN-05). La Fase 2A (COB-01 a COB-06) esperaba además D-07a a D-07d y
 D-16, que el usuario resolvió el 2026-12-16 (historial 2.169); su [diseño de COB-01 a COB-04](diseno-cob-caja.md) se
 aprobó ese día y COB-01 (cajas y usuarios autorizados) se completó el 2026-12-16 (historial 2.170), y COB-02 a COB-04
 (sesiones, operaciones y cierre con arqueo) el mismo día (2.171). El [diseño de COB-05 y COB-06](diseno-cob-cobranza.md)
@@ -57,7 +57,7 @@ la parte 1 del [historial](historial.md).
 
 ### Módulo de aseguradoras
 
-Plan de §9 de la [especificación](especificacion-aseguradoras.html). Detalle por entrega en
+Plan de §9 de la [especificación](especificacion-aseguradoras.md). Detalle por entrega en
 [`modulos.md`](modulos.md#aseguradoras-y-siniestros).
 
 | Línea | Entrega | Estado |
@@ -81,7 +81,7 @@ Plan aprobado el 2026-12-11 (historial 2.147). Tareas, dependencias, criterios d
 | Fase | Contenido | Estado |
 |---|---|---|
 | 0 | Integridad y seguridad: INT-01 a INT-05, SEG-01 a SEG-04 | COMPLETADO el 2026-12-15: INT-01 e INT-03 el 2026-12-11 (historial 2.148 y 2.149), INT-04, INT-02 (mitigación), SEG-01, SEG-02, SEG-03 y SEG-04 el 2026-12-14 (2.150 a 2.154 y 2.157) e INT-05 el 2026-12-15 (2.158); la regla definitiva de INT-02 espera N-1 |
-| 1 | Consolidación de facturación: FAC-01 a FAC-08 | COMPLETADO el 2026-12-16: FAC-04, FAC-01, FAC-05 y FAC-02 el 2026-12-15 (historial 2.161 a 2.164), FAC-03, FAC-06, FAC-07 y FAC-08 el 2026-12-16 (2.165 a 2.168); el borrado físico de los adjuntos de FAC-03 espera N-3 |
+| 1 | Consolidación de facturación: FAC-01 a FAC-08 | COMPLETADO el 2026-12-16: FAC-04, FAC-01, FAC-05 y FAC-02 el 2026-12-15 (historial 2.161 a 2.164), FAC-03, FAC-06, FAC-07 y FAC-08 el 2026-12-16 (2.165 a 2.168); el borrado físico de los adjuntos de FAC-03, a los 5 años (N-3, respondida el 2026-12-18, historial 2.190), espera su diseño |
 | 2A | Caja, estado de cuenta y cobranza: COB-01 a COB-06 | COMPLETADA el 2026-12-17: [diseño de COB-01 a COB-04](diseno-cob-caja.md) aprobado el 2026-12-16; COB-01 COMPLETADO el 2026-12-16 (historial 2.170); COB-02 a COB-04 COMPLETADO el 2026-12-16 (historial 2.171); [diseño de COB-05 y COB-06](diseno-cob-cobranza.md) aprobado el 2026-12-17 (historial 2.172); COB-05 COMPLETADO el 2026-12-17 (historial 2.173); COB-06 COMPLETADO el 2026-12-17 (historial 2.174) |
 | 2B | Saldos del cliente y anticipos: COB-07 a COB-09 | PENDIENTE, sin bloqueo: C-1 y C-2 validadas el 2026-12-18 (historial 2.189); falta el diseño |
 | 3 | Conciliación financiera: CON-01 a CON-05 | EN CURSO: [diseño de CON-01](diseno-con-01.md) aprobado el 2026-12-18 (historial 2.187); CON-01 COMPLETADO el 2026-12-18 (historial 2.188); CON-02 a CON-05 PENDIENTES; C-3 y C-4 validadas el 2026-12-18 (historial 2.189), falta el diseño de CON-02 |
@@ -140,7 +140,7 @@ alta (deuda #28, 2.110).
 |---|---|
 | Notificaciones por WhatsApp | PENDIENTE, sin diseño |
 | Avisos de `npm audit` del frontend | COMPLETADO el 2026-12-11: `cross-spawn` 7.1.1 y `minimatch` 11.0.10 en `overrides`, adelantado como excepción a la regla de las dos semanas (historial 2.146); `npm audit` sin vulnerabilidades |
-| Validaciones externas | C-1 a C-4 del [plan](plan-facturacion-cobros-siniestros.md) (sección 6.3), confirmadas por la contadora el 2026-12-18 (historial 2.189); queda abierto, caso por caso, aplicar un anticipo entre el dueño y la aseguradora (C1-D03). La parte legal de V14 (datos personales durante la suspensión) la respondió un asesor legal el 2026-12-11 (historial 2.142): solo documentación, con dos procedimientos nuevos en el runbook de [producción](produccion.md#runbook-procedimientos-operativos). Las confirmaciones opcionales C1–C4 de la contadora llegaron el 2026-12-11 y mantienen las decisiones (historial 2.143): el [cuestionario](https://claude.ai/artifact/2APciv4PaFoKoPsDfAtJv1) quedó respondido entero. V3, V5 y V13, cerradas el 2026-12-07 (historial 2.139). V10 (dígito verificador del RUC), completada el 2026-12-07 (2.140) y en el servidor desde el 2026-12-07 (2.141). Detalle en el §10 de la [especificación](especificacion-aseguradoras.html) |
+| Validaciones externas | C-1 a C-4 del [plan](plan-facturacion-cobros-siniestros.md) (sección 6.3), confirmadas por la contadora el 2026-12-18 (historial 2.189); queda abierto, caso por caso, aplicar un anticipo entre el dueño y la aseguradora (C1-D03). La parte legal de V14 (datos personales durante la suspensión) la respondió un asesor legal el 2026-12-11 (historial 2.142): solo documentación, con dos procedimientos nuevos en el runbook de [producción](produccion.md#runbook-procedimientos-operativos). Las confirmaciones opcionales C1–C4 de la contadora llegaron el 2026-12-11 y mantienen las decisiones (historial 2.143): el [cuestionario](https://claude.ai/artifact/2APciv4PaFoKoPsDfAtJv1) quedó respondido entero. V3, V5 y V13, cerradas el 2026-12-07 (historial 2.139). V10 (dígito verificador del RUC), completada el 2026-12-07 (2.140) y en el servidor desde el 2026-12-07 (2.141). Detalle en el §10 de la [especificación](especificacion-aseguradoras.md), cerrada el 2026-12-18 (historial 2.190). N-3 del plan (plazo de conservación), respondida ese día con los 5 años de G10 |
 | Deuda técnica | [`deuda-tecnica.md`](deuda-tecnica.md) |
 
 ## Última verificación

@@ -568,7 +568,7 @@ Cada cambio de regla actualiza este documento en la misma rama.
 
 ## 6.22 Aseguradoras
 
-Entrega M2 de `docs/especificacion-aseguradoras.html` (decisión del 2026-10-29; `InsurerService`).
+Entrega M2 de `docs/especificacion-aseguradoras.md` (decisión del 2026-10-29; `InsurerService`).
 
 * **Modelo:** `Insurer` (`ASE-000001`, serie de 3) vinculada a un **cliente empresa**, que es el destinatario de sus
   facturas. Razón social, RUC, email y teléfono se leen del cliente, no se duplican; se editan en el cliente. Propios:
@@ -595,7 +595,7 @@ Entrega M2 de `docs/especificacion-aseguradoras.html` (decisión del 2026-10-29;
 
 ## 6.23 Siniestros
 
-Entrega M3 de `docs/especificacion-aseguradoras.html` (decisiones del 2026-10-29; `ClaimService`).
+Entrega M3 de `docs/especificacion-aseguradoras.md` (decisiones del 2026-10-29; `ClaimService`).
 
 * **Modelo:** `Claim` (`SIN-000001`) de una recepción y una aseguradora:
   * datos del siniestro: número y póliza (nulos), `claim_type` (`ClaimType`: `own|third_party`), fecha y descripción;
@@ -628,7 +628,7 @@ Entrega M3 de `docs/especificacion-aseguradoras.html` (decisiones del 2026-10-29
 
 ## 6.24 Documentos de siniestros
 
-Entrega M4 de `docs/especificacion-aseguradoras.html` (decisión E y decisiones del 2026-10-29; `ClaimDocumentService`).
+Entrega M4 de `docs/especificacion-aseguradoras.md` (decisión E y decisiones del 2026-10-29; `ClaimDocumentService`).
 
 * **Almacenamiento:**
   * disco privado del taller `tenant_private` (`storage/app/tenants/{id}/private`, desde T4; antes `claim_documents`,
@@ -653,7 +653,8 @@ Entrega M4 de `docs/especificacion-aseguradoras.html` (decisión E y decisiones 
   (`scopeBindings`: un documento de otro siniestro → 404). Adjunto con nombre saneado y `X-Content-Type-Options: nosniff`.
   **Cada descarga queda en la auditoría** (`downloaded`).
 * **Baja** (`DELETE …/{document}`, motivo obligatorio, solo administrador): lógica, con `deleted_by` y `deletion_reason`.
-  El dado de baja responde 404 y ya no se lista; el archivo se conserva (retención legal pendiente, G10).
+  El dado de baja responde 404 y ya no se lista; el archivo se conserva. La retención es de 5 años (G10, historial 2.83
+  y 2.190); el borrado físico al cumplirse espera su diseño.
 * **Permisos:** `claim-documents.index|download` (recepcionista, jefe de taller y cajero), `store` (recepcionista y jefe
   de taller) y `destroy` (solo administrador). Mecánico y depósito sin acceso.
 * **Evidencia de una autorización** (M6): el documento vinculado (`insurer_authorization_id` en el Resource) no se da de
@@ -661,7 +662,7 @@ Entrega M4 de `docs/especificacion-aseguradoras.html` (decisión E y decisiones 
 
 ## 6.25 Autorizaciones de la aseguradora
 
-Entrega M6 de `docs/especificacion-aseguradoras.html` (decisiones del 2026-10-29; `InsurerAuthorizationService`).
+Entrega M6 de `docs/especificacion-aseguradoras.md` (decisiones del 2026-10-29; `InsurerAuthorizationService`).
 
 * **Modelo:** `InsurerAuthorization` por presupuesto y versión (`version` 1, 2, …), con el siniestro abierto de la
   recepción, `result` (`InsurerAuthorizationResult`: `full|partial|rejected`, calculado), `status`
@@ -701,7 +702,7 @@ Entrega M6 de `docs/especificacion-aseguradoras.html` (decisiones del 2026-10-29
 
 ## 6.26 Excepciones internas y aceptación del dueño en siniestros
 
-Entrega M7 de `docs/especificacion-aseguradoras.html` (decisiones B y C y decisiones del 2026-10-29; `OwnerShareService`,
+Entrega M7 de `docs/especificacion-aseguradoras.md` (decisiones B y C y decisiones del 2026-10-29; `OwnerShareService`,
 `InternalExceptionService`).
 
 * **Parte del dueño** (sin IVA, `OwnerShareService`): sus líneas más lo no autorizado de las líneas `insurer`
@@ -744,7 +745,7 @@ Entrega M7 de `docs/especificacion-aseguradoras.html` (decisiones B y C y decisi
 
 ## 6.27 Reparto económico
 
-Entrega M8 de `docs/especificacion-aseguradoras.html` (§4.5, §5.7, §6.2–6.3; decisiones del 2026-10-29;
+Entrega M8 de `docs/especificacion-aseguradoras.md` (§4.5, §5.7, §6.2–6.3; decisiones del 2026-10-29;
 `AllocationService`, `WorkOrderSaleBreakdown`).
 
 * **Cuándo:** una OT **requiere reparto** si su presupuesto tiene líneas `insurer` y la recepción un siniestro no
@@ -840,7 +841,8 @@ talonario u otro sistema sobre la factura que corrige.
   imágenes re-codificadas (6.36) y PDF y XML por el antivirus (6.37). Se guardan con `SecureFileStorage` (disco privado
   del taller, nombre UUID, `sha256`) y cada descarga deja un registro `downloaded` en la auditoría; sin archivo,
   `CREDIT_NOTE_DOCUMENT_FILE_MISSING` (404). La baja es lógica: deja de listarse y de descargarse, y el archivo se
-  conserva hasta que se responda N-3. Un adjunto de otra nota o dado de baja responde 404. Solo en una nota vigente y sin
+  conserva. El plazo es de 5 años (N-3, respondida el 2026-12-18, historial 2.190); el borrado físico al cumplirse espera
+  su diseño. Un adjunto de otra nota o dado de baja responde 404. Solo en una nota vigente y sin
   verificar (`CREDIT_NOTE_DOCUMENTS_LOCKED`, 422).
 * **Verificación** (FAC-03): `POST …/{creditNote}/verify` (`invoice-credit-notes.verify`, administrador) registra que la
   nota se comparó con el documento emitido (`verified_by`, `verified_at`). Solo una nota vigente y sin verificar
@@ -860,7 +862,7 @@ talonario u otro sistema sobre la factura que corrige.
 
 ## 6.29 Facturas por responsable
 
-Entrega M9 de `docs/especificacion-aseguradoras.html` (§4.6, §7.1; decisiones A y F y decisiones del 2026-10-29;
+Entrega M9 de `docs/especificacion-aseguradoras.md` (§4.6, §7.1; decisiones A y F y decisiones del 2026-10-29;
 `InvoiceService::generateForAllocation`, `AllocationBillingService`).
 
 * **Datos:** `invoices.allocation_id` (versión del reparto que factura) e `invoice_items.allocation_line_id` (porción),
@@ -897,7 +899,7 @@ Entrega M9 de `docs/especificacion-aseguradoras.html` (§4.6, §7.1; decisiones 
 
 ## 6.30 Reportes del módulo de aseguradoras
 
-Entrega M11 de `docs/especificacion-aseguradoras.html` (decisiones del 2026-10-30; `ReportService::receivables`,
+Entrega M11 de `docs/especificacion-aseguradoras.md` (decisiones del 2026-10-30; `ReportService::receivables`,
 `ClaimSummaryService`). Solo lectura, sin tablas nuevas. Los avisos a la aseguradora quedaron fuera de esta entrega y
 se hicieron el 2026-12-07, al reabrirse V7 (6.39).
 
@@ -934,7 +936,7 @@ se hicieron el 2026-12-07, al reabrirse V7 (6.39).
 
 ## 6.31 Deducible facturado: modalidad neta
 
-Entrega M10 de `docs/especificacion-aseguradoras.html` (§6.6, Ejemplo 7; decisiones del 2026-10-30;
+Entrega M10 de `docs/especificacion-aseguradoras.md` (§6.6, Ejemplo 7; decisiones del 2026-10-30;
 `AllocationBillingService`, `AllocationService`, `InvoiceService`). Migración `000071`.
 
 * **Interruptor** (`config/insurer.php`, `INSURER_DEDUCTIBLE_NET_MODE`, **encendido por defecto** desde el 2026-11-25,
@@ -977,7 +979,7 @@ Entrega M10 de `docs/especificacion-aseguradoras.html` (§6.6, Ejemplo 7; decisi
 
 ## 6.32 Configuración del taller
 
-Entrega T1 de `docs/especificacion-aseguradoras.html` (decisiones del 2026-11-01; `WorkshopSettingService`,
+Entrega T1 de `docs/especificacion-aseguradoras.md` (decisiones del 2026-11-01; `WorkshopSettingService`,
 `AppSupportWorkshopSettings`). Sin migración: usa `system_settings`. Sirve también sin SaaS.
 
 * **Qué se guarda:** datos del taller (`company.*`), tasa de IVA por defecto, remitente (`mail.from.*`) y los horarios de
@@ -1007,7 +1009,7 @@ Entrega T1 de `docs/especificacion-aseguradoras.html` (decisiones del 2026-11-01
 
 ## 6.33 Retenciones de IVA y renta
 
-Entrega M12 de `docs/especificacion-aseguradoras.html` (§9, versión 4; respuestas de la contadora del 2026-11-24, V17;
+Entrega M12 de `docs/especificacion-aseguradoras.md` (§9, versión 4; respuestas de la contadora del 2026-11-24, V17;
 historial 2.83 y 2.84; `InvoiceWithholdingService`). Migración `000072`.
 
 * **Qué es:** la retención de IVA o de renta que un cliente (no solo una aseguradora) practica al pagar una factura a
@@ -1047,7 +1049,7 @@ historial 2.83 y 2.84; `InvoiceWithholdingService`). Migración `000072`.
 
 ## 6.34 Identificación del taller
 
-Entregas T2, pasos 2 y 3, T3, pasos 4 y 5, T4 y T5, de `docs/especificacion-aseguradoras.html` (§3.2, §3.3, §3.5,
+Entregas T2, pasos 2 y 3, T3, pasos 4 y 5, T4 y T5, de `docs/especificacion-aseguradoras.md` (§3.2, §3.3, §3.5,
 §3.7, §3.8 y §3.9; historial 2.80, 2.93, 2.95, 2.96, 2.97, 2.98, 2.101, 2.102, 2.103, 2.104 y 2.105; middleware `IdentifyTenant`, `TenantRuntime` y el middleware de jobs
 `PrepareTenant`).
 Usa la tabla `tenants` de la base central (paso 1, 2.90); la cola y la cache, también en la central, se crean con la
@@ -1259,7 +1261,7 @@ C3 de la Fase C (historial 2.120; `App\Support\Monitoring` y `config/monitoring.
 
 ## 6.39 Avisos de cobro a la aseguradora
 
-Entrega M11 de `docs/especificacion-aseguradoras.html`, al reabrir V7 (decisiones del usuario del 2026-12-07, historial
+Entrega M11 de `docs/especificacion-aseguradoras.md`, al reabrir V7 (decisiones del usuario del 2026-12-07, historial
 2.136; `ClientNotificationService`, `NotificationReminderService`, `Insurer::billingRecipient()`).
 
 * **Avisos** (`ClientNotificationType`, solo email): `insurer_invoice_due_soon` (factura por vencer) e

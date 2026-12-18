@@ -18,7 +18,7 @@ la discrepancia se registra en la [deuda técnica](deuda-tecnica.md).
 | [`proyecto.md`](proyecto.md) | Qué es SyncTaller, la regla de oro del diseño, la arquitectura y las tecnologías |
 | [`desarrollo.md`](desarrollo.md) | Instalación en una computadora nueva y tests |
 | [`produccion.md`](produccion.md) | Arquitectura de producción, publicación, runbook e inventario del servidor |
-| [`especificacion-aseguradoras.html`](especificacion-aseguradoras.html) | Diseño del módulo de aseguradoras y de la línea SaaS, con las validaciones externas (§9 y §10) |
+| [`especificacion-aseguradoras.md`](especificacion-aseguradoras.md) | Diseño del módulo de aseguradoras y de la línea SaaS, con las validaciones externas (§9 y §10). Cerrado el 2026-12-18: es registro y no se actualiza |
 | [`plan-facturacion-cobros-siniestros.md`](plan-facturacion-cobros-siniestros.md) | Plan de la línea FCS: auditoría del 2026-12-11, fases 0 a 6, tareas y decisiones pendientes |
 | [`matriz-permisos.md`](matriz-permisos.md) | Matriz de permisos financieros y de siniestros por rol, actual y de las Fases 1 a 5 (SEG-01, D-13) |
 | [`diseno-seg-04.md`](diseno-seg-04.md) | Diseño de SEG-04: autorización adicional de operaciones sensibles (catálogo, políticas, solicitudes y bandeja) |
