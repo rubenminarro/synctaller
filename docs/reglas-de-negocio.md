@@ -322,7 +322,8 @@ Cada cambio de regla actualiza este documento en la misma rama.
   (`amount_received` ≥ `amount`; se guarda `change_amount`).
 * Recibo `REC-000001` solo para facturas a crédito, con la serie `receipt` de `DocumentSequenceService` (INT-03,
   historial 2.149): admite huecos, no reutiliza números (tampoco los de pagos anulados) y un número repetido responde
-  `409 DOCUMENT_CODE_CONFLICT`, nunca 500. El pago no se edita: se anula con motivo.
+  `409 DOCUMENT_CODE_CONFLICT`, nunca 500. El pago no se edita: se anula con motivo. Desde CON-02a (6.49), un cobro con
+  la acreditación confirmada o esperando la aprobación de su diferencia no se anula → `PAYMENT_SETTLED` (409).
 * Saldo (total − pagos − notas de crédito vigentes, 6.28 − retenciones vigentes, 6.33) y estado de cobro (`unpaid|partial|paid|credited`) se
   calculan; resumen de caja por medio de pago.
 * Contrato: el listado de pagos trae `invoice_number` y `customer_name` de la factura (no en los pagos del detalle de
@@ -493,7 +494,7 @@ Cada cambio de regla actualiza este documento en la misma rama.
   * Modelos auditados: `Part`, `Service`, `Budget`, `BudgetItem`, `BudgetClientAcceptance`, `PartSupplier`, `Invoice`, `InvoiceItem`, `Payment`,
     `SupplierPayment`, `Purchase`, `PurchaseItem`, `User`, `Role`, `Permission`, `Client`, `Vehicle`, `Mechanic`,
     `InvoiceStamp`, `MaintenancePlan`, `DiagnosticItemTemplate`, `BankAccount` (6.48), `Insurer`, `InsurerContact`, `Claim`, `ClaimDocument` (sin su ruta interna),
-    `InsurerAuthorization`, `InsurerAuthorizationItem`, `InternalException`, `WorkOrderAllocation`, `WorkOrderAllocationLine`, `InvoiceCreditNote` e `InvoiceCreditNoteItem`.
+    `InsurerAuthorization`, `InsurerAuthorizationItem`, `InternalException`, `WorkOrderAllocation`, `WorkOrderAllocationLine`, `InvoiceCreditNote`, `InvoiceCreditNoteItem` y `PaymentSettlement` (6.49).
   * **Un modelo nuevo con precios, dinero, seguridad o datos maestros debe usar el trait.**
   * El stock ya se audita en `inventory_movements`.
 * **Exclusiones:** `password`, `remember_token` y `token` se guardan como `********`. Los timestamps no se registran.
@@ -1298,7 +1299,7 @@ Tarea SEG-04 de la línea FCS (D-15 y diseño aprobados por el usuario el 2026-1
 
 * **Catálogo** (`SensitiveOperation`): `invoice_cancel`, `payment_cancel`, `credit_note_cancel` y
   `withholding_cancel` se configuran desde esta entrega, y `cash_session_difference` (cierre de caja con diferencia,
-  6.41) desde COB-04. `client_refund` y `client_credit_cancel` están en el catálogo pero llegan con la Fase 2B:
+  6.41) desde COB-04 y `settlement_difference` (acreditar un cobro con diferencia, 6.49) desde CON-02a. `client_refund` y `client_credit_cancel` están en el catálogo pero llegan con la Fase 2B:
   configurarlas → `OPERATION_NOT_AVAILABLE` (422).
 * **Política por operación y por taller** (`operation_policies`; `GET operation-policies`, `PATCH
   operation-policies/{operation}`, permisos `operation-policies.index|update`, solo administrador): `mode` `none` (por
@@ -1322,7 +1323,7 @@ Tarea SEG-04 de la línea FCS (D-15 y diseño aprobados por el usuario el 2026-1
   `requested_by` y fechas; `GET operation-approvals/{id}`; permisos `operation-approvals.index|show`):
   `POST …/approve` y `POST …/reject` (con `notes` obligatoria, 3 a 1000 caracteres) exigen el permiso de aprobación de
   la operación (`invoices.approve-cancel`, `payments.approve-cancel`, `invoice-credit-notes.approve-cancel`,
-  `invoice-withholdings.approve-cancel`; sin él → `FORBIDDEN`, 403). Nadie decide su propia solicitud →
+  `invoice-withholdings.approve-cancel`, `cash-sessions.approve-difference`, `payment-settlements.approve-difference`; sin él → `FORBIDDEN`, 403). Nadie decide su propia solicitud →
   `OPERATION_APPROVAL_SELF` (403). Aprobar ejecuta la anulación con el motivo del solicitante y vuelve a comprobar las
   reglas del documento: si ya no se puede anular, responde el error del documento y la solicitud sigue pendiente. La
   traza del documento (`cancelled_by`, motivo) queda a nombre del solicitante, con la fecha de la aprobación; la
@@ -1624,9 +1625,10 @@ historial 2.187). Implementado el 2026-12-18 (historial 2.188; `BankAccountServi
   textos de una línea se guardan sin espacios de más.
 * **Banco y número únicos** sin distinguir mayúsculas ni espacios de más → `BANK_ACCOUNT_DUPLICATED` (409), también al
   editar. El índice único de la base sobre las dos columnas es la segunda barrera.
-* **Inactiva:** sigue visible en lo que ya la usa y, desde CON-02, no se elige en operaciones nuevas.
-* **Baja:** en CON-01 nada usa una cuenta, así que siempre se puede eliminar. Desde CON-02, una cuenta usada responderá
-  `BANK_ACCOUNT_IN_USE` (409) y se desactivará en su lugar.
+* **Inactiva:** sigue visible en lo que ya la usa y, desde CON-02a, no se elige en una acreditación nueva →
+  `BANK_ACCOUNT_INACTIVE` (422, 6.49).
+* **Baja:** desde CON-02a, una cuenta usada en una acreditación (también anulada) no se elimina →
+  `BANK_ACCOUNT_IN_USE` (409): se desactiva en su lugar. Sin acreditaciones se puede eliminar.
 * **Auditoría:** `BankAccount` usa `Auditable` (`bank_account`: alta, modificación y baja).
 * **API:** `GET bank-accounts` (paginado; `search` por nombre, banco o número, `is_active`, `per_page` hasta 100; activas
   primero y después por nombre), `GET bank-accounts/{id}`, `POST bank-accounts` (201), `PATCH bank-accounts/{id}` (todos
@@ -1635,3 +1637,47 @@ historial 2.187). Implementado el 2026-12-18 (historial 2.188; `BankAccountServi
   (solo administrador). Migración `000104` para los talleres existentes.
 * **Qué no cambia:** cobros, pagos a proveedores y retenciones. El campo `bank` de los cobros y pagos sigue siendo el banco
   del cheque (texto libre), no una cuenta del taller.
+
+## 6.49 Acreditación de los cobros
+
+Tarea CON-02a de la línea FCS, Fase 3 ([`diseno-con-02.md`](diseno-con-02.md), aprobado por el usuario el 2026-12-18,
+historial 2.191). Implementado el 2026-12-18 (historial 2.192; `PaymentSettlementService`). CON-02b (procesadoras y
+liquidaciones de tarjeta) está pendiente.
+
+* **Qué es:** registrar si el dinero de un cobro por transferencia o cheque llegó a una cuenta del taller (6.48), cuándo
+  y cuánto (`payment_settlements`). **No cambia** el cobro, su fecha, su importe ni el saldo de la factura.
+* **Pendiente** (derivado, sin fila): un cobro `registered` por transferencia, cheque o tarjeta sin acreditación vigente
+  (en aprobación, confirmada o rechazada). El efectivo no se acredita (va a la caja). Un cobro anulado deja de estar
+  pendiente. Una sola acreditación vigente por cobro: la columna única `open_payment_id` (el cobro mientras está
+  vigente, `null` al anularla) lo garantiza en MySQL y en SQLite.
+* **Confirmar** (transferencia y cheque): cuenta del taller activa (`BANK_ACCOUNT_INACTIVE`, 422), fecha de acreditación
+  no futura ni anterior a la del cobro (`SETTLEMENT_DATE_BEFORE_PAYMENT`, 422), importe acreditado (entero, mayor que 0),
+  gastos bancarios (enteros, 0 por defecto) y notas. **Diferencia** = acreditado + gastos − importe del cobro, calculada
+  por el backend; si no es 0, el motivo (`difference_reason`) es obligatorio (`VALIDATION_ERROR`).
+* **Diferencia y SEG-04** (`settlement_difference`, 6.40; monto = la diferencia en valor absoluto, fecha = la de
+  acreditación): si la política lo pide, la acreditación se guarda `awaiting_approval` y responde `202` con la
+  solicitud; aprobada pasa a `confirmed`; rechazada o retirada, a `cancelled` y el cobro vuelve a pendientes. Sin esa
+  política, queda `confirmed` (`201`). Arranca en `none`.
+* **Tarjeta:** en CON-02a no se confirma cobro por cobro (`PAYMENT_NOT_SETTLEABLE`, 422): se acreditará con la
+  liquidación de la procesadora (CON-02b). Sí se puede rechazar.
+* **Rechazar** (el dinero no llegó): motivo obligatorio (3 a 1000 caracteres). El cobro sigue registrado y la factura,
+  cobrada, hasta que el administrador anula el cobro; la pantalla lo marca "Cobro a anular". Avisa por la bandeja interna
+  (`payment_settlement_rejected`) a los administradores y a quienes tengan `payments.cancel`, menos a quien rechazó.
+* **Otros errores:** cobro anulado o en efectivo → `PAYMENT_NOT_SETTLEABLE` (422); cobro con una acreditación vigente →
+  `PAYMENT_ALREADY_SETTLED` (409).
+* **Anular** una acreditación `confirmed` o `rejected` (solo administrador, con motivo y tipo de motivo): pasa a
+  `cancelled` y el cobro vuelve a pendientes. Nada se edita: se anula y se carga de nuevo. En aprobación o ya anulada →
+  `SETTLEMENT_NOT_CANCELLABLE` (409).
+* **Cobro acreditado:** con la acreditación `confirmed` o `awaiting_approval`, el cobro no se anula →
+  `PAYMENT_SETTLED` (409, 6.11); primero se anula la acreditación. Con la acreditación rechazada, sí.
+* **Concurrencia:** se bloquea la factura, después el cobro y después la acreditación.
+* **Auditoría:** `PaymentSettlement` usa `Auditable` (`payment_settlement`).
+* **API:** `GET payment-settlements/pending` (cobros pendientes, los más antiguos primero, con `pending_days`; filtros
+  `search`, `method`, fechas del cobro), `GET payment-settlements` (filtros `search`, `method`, `status`,
+  `bank_account_id`, fechas de acreditación), `GET payment-settlements/{id}`, `POST payments/{payment}/settlement`
+  (201 o 202), `POST payments/{payment}/settlement/reject` (201) y `POST payment-settlements/{id}/cancel`. Los cobros
+  (`PaymentResource`, `ShowPaymentResource`, también en el detalle de la factura) traen `settlement` (la vigente) o
+  `null`.
+* **Permisos:** `payment-settlements.index`, `.show`, `.confirm` y `.reject` (administrador y cajero);
+  `payment-settlements.cancel` y `.approve-difference` (solo administrador). Migración `000106` para los talleres
+  existentes; la tabla, en `000105`.

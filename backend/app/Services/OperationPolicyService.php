@@ -35,7 +35,7 @@ class OperationPolicyService
     ) {}
 
     /**
-     * Las 7 operaciones del catálogo con su política vigente.
+     * Las operaciones del catálogo con su política vigente.
      *
      * @return array<int, array<string, mixed>>
      */

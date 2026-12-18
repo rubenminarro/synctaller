@@ -19,6 +19,7 @@ import { PendingApprovalNotice } from '@/features/operation-approvals/PendingApp
 import { WithholdingsCard } from '@/features/invoices/Withholdings'
 import { EditInvoiceModal, InvoiceItemModal, IssueInvoiceModal } from '@/features/invoices/InvoiceModals'
 import { PAYMENT_STATUS, type Payment } from '@/features/payments/api'
+import { SettlementBadge } from '@/features/payment-settlements/SettlementBadge'
 import { PaymentDetailModal } from '@/features/payments/PaymentDetailModal'
 import { PaymentFormModal } from '@/features/payments/PaymentFormModal'
 import { formatDate, formatDateTime, formatGuarani, formatQuantity } from '@/lib/format'
@@ -420,6 +421,8 @@ function InvoicePaymentsTable({ payments }: { payments: Payment[] }) {
       ),
     },
     { key: 'status', header: 'Estado', render: (payment) => <StatusBadge value={payment.status.value} map={PAYMENT_STATUS} /> },
+    // CON-02a: si el dinero de una transferencia o un cheque llegó a una cuenta del taller.
+    { key: 'settlement', header: 'Acreditación', render: (payment) => <SettlementBadge payment={payment} /> },
   ]
 
   return (

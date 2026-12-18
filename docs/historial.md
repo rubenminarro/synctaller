@@ -2500,6 +2500,34 @@ nueva `settlement_difference` (SEG-04, con umbral por taller, C4-D04). Mientras 
 un endpoint que ya existe). Permisos nuevos fuera de la matriz: `card-processors.*`, `payment-settlements.cancel` y
 `payment-settlements.approve-difference`.
 
+### 2.192 Acreditación de transferencias y cheques (CON-02a, 2026-12-18)
+
+Primera entrega del [diseño de CON-02](diseno-con-02.md) (2.191), autorizada por el usuario el 2026-12-18. Reglas vigentes
+en [reglas de negocio 6.49](reglas-de-negocio.md#649-acreditación-de-los-cobros).
+
+* **Datos:** tabla `payment_settlements` (migración `000105`) y los seis permisos `payment-settlements.*` (`000106`):
+  consultar, confirmar y rechazar para administrador y cajero; anular y aprobar la diferencia, solo administrador.
+* **SEG-04:** operación nueva `settlement_difference` ("Acreditar un cobro con diferencia"), sin política al migrar.
+  `OperationApprovalService` ejecuta su aprobación y, al rechazarla o retirarla, anula la acreditación: el cobro vuelve
+  a pendientes.
+* **Bloqueos nuevos en endpoints existentes:** anular un cobro acreditado → `PAYMENT_SETTLED` (409); eliminar una cuenta
+  usada → `BANK_ACCOUNT_IN_USE` (409). Los cobros traen la clave nueva `settlement`.
+* **Interfaz:** pantalla `/payment-settlements` (Caja › Acreditaciones) con las pestañas Pendientes y Acreditaciones;
+  columna "Acreditación" en los pagos de la factura y fila en el detalle del cobro; aviso interno
+  `payment_settlement_rejected`. La bandeja de aprobaciones distingue la acreditación con diferencia de una anulación
+  ("Aprobar y acreditar"): la revisión en el navegador encontró que la presentaba como "Aprobar y anular".
+
+| Diferencia con el diseño | Resolución | Motivo |
+|---|---|---|
+| Índice único parcial para la acreditación vigente | Columna única `open_payment_id`: el cobro mientras la acreditación está vigente, `null` al anularla | MySQL no tiene índices parciales; la columna única protege igual en MySQL y en SQLite |
+| `PAYMENT_SETTLED` solo con la acreditación confirmada (regla 3) | También con la acreditación esperando la aprobación de su diferencia | Si no, anular el cobro dejaría una solicitud sobre un dinero que ya no figura cobrado |
+| Tarjeta en la bandeja | En CON-02a solo se rechaza; confirmarla responde `PAYMENT_NOT_SETTLEABLE` | Se acredita con la liquidación de la procesadora, que llega con CON-02b |
+
+Verificado: `PaymentSettlementTest` (9, 374 aserciones), `Invoices` y `Tenancy` (216), y las carpetas de cobros,
+cuentas, auditoría, permisos, avisos, caja y aprobaciones; Vitest (38), ESLint y build. Revisión en el navegador (SQLite)
+con administrador, un segundo administrador que aprobó la diferencia, cajero y recepcionista. Las migraciones no se
+probaron en MySQL, ni la doble acreditación concurrente que pide el diseño (sección 11): PENDIENTE DE VERIFICACIÓN.
+
 ---
 
 ## 3. Frontend

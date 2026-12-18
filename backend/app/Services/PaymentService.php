@@ -7,12 +7,14 @@ use App\Enums\DocumentSeries;
 use App\Enums\InvoiceCondition;
 use App\Enums\InvoiceStatus;
 use App\Enums\PaymentMethod;
+use App\Enums\PaymentSettlementStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\SensitiveOperation;
 use App\Exceptions\PaymentException;
 use App\Models\Invoice;
 use App\Models\OperationApproval;
 use App\Models\Payment;
+use App\Models\PaymentSettlement;
 use App\Models\User;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -133,6 +135,18 @@ class PaymentService
 
             if ($payment->status !== PaymentStatus::REGISTERED) {
                 throw $this->notCancellable();
+            }
+
+            // CON-02a, regla 3: el dinero ya figura acreditado (o espera la aprobación de su diferencia). Primero se anula
+            // la acreditación; con la acreditación rechazada, anular el cobro es lo esperado.
+            if (PaymentSettlement::where('payment_id', $payment->id)
+                ->whereIn('status', [PaymentSettlementStatus::CONFIRMED, PaymentSettlementStatus::AWAITING_APPROVAL])
+                ->exists()) {
+                throw new PaymentException(
+                    'El cobro figura acreditado en una cuenta del taller: primero el administrador anula la acreditación.',
+                    409,
+                    'PAYMENT_SETTLED'
+                );
             }
 
             // COB-03, regla 14: la sesión de la anulación, ya bloqueada; la del registro no cambia nunca.

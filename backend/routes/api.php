@@ -49,6 +49,7 @@ use App\Http\Controllers\Api\PartCategoryController;
 use App\Http\Controllers\Api\PartController;
 use App\Http\Controllers\Api\PartSupplierController;
 use App\Http\Controllers\Api\PaymentController;
+use App\Http\Controllers\Api\PaymentSettlementController;
 use App\Http\Controllers\Api\PermissionController;
 use App\Http\Controllers\Api\PurchaseController;
 use App\Http\Controllers\Api\ReceptionCheckListController;
@@ -374,6 +375,20 @@ Route::middleware('auth:sanctum')->scopeBindings()->group(function () {
     Route::get('payments/{payment}/receipt', [PaymentController::class, 'receipt'])->name('payments.receipt');
 
     Route::post('payments/{payment}/cancel', [PaymentController::class, 'cancel'])->name('payments.cancel');
+
+    // CON-02a: acreditación de los cobros por transferencia y cheque.
+    Route::post('payments/{payment}/settlement', [PaymentSettlementController::class, 'confirm'])->name('payment-settlements.confirm');
+
+    Route::post('payments/{payment}/settlement/reject', [PaymentSettlementController::class, 'reject'])->name('payment-settlements.reject');
+
+    // Antes de payment-settlements/{paymentSettlement}: si no, la ruta con parámetro captura "pending".
+    Route::get('payment-settlements/pending', [PaymentSettlementController::class, 'pending'])->name('payment-settlements.pending');
+
+    Route::get('payment-settlements', [PaymentSettlementController::class, 'index'])->name('payment-settlements.index');
+
+    Route::get('payment-settlements/{paymentSettlement}', [PaymentSettlementController::class, 'show'])->name('payment-settlements.show');
+
+    Route::post('payment-settlements/{paymentSettlement}/cancel', [PaymentSettlementController::class, 'cancel'])->name('payment-settlements.cancel');
 
     // SEG-04: autorización adicional de operaciones sensibles.
     Route::get('operation-policies', [OperationPolicyController::class, 'index'])->name('operation-policies.index');

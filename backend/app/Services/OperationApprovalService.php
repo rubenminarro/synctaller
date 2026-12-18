@@ -22,7 +22,8 @@ class OperationApprovalService
         protected CreditNoteService $creditNotes,
         protected InvoiceWithholdingService $withholdings,
         protected InternalNotificationService $notifications,
-        protected CashSessionService $cashSessions
+        protected CashSessionService $cashSessions,
+        protected PaymentSettlementService $settlements
     ) {}
 
     public function load(OperationApproval $approval): OperationApproval
@@ -65,7 +66,7 @@ class OperationApprovalService
                 'decision_notes' => $notes,
             ]);
 
-            $this->reopenCashSession($approval);
+            $this->undoPendingDocument($approval);
 
             $this->notifications->operationApprovalDecided($approval);
 
@@ -95,7 +96,7 @@ class OperationApprovalService
                 'decided_at' => now(),
             ]);
 
-            $this->reopenCashSession($approval);
+            $this->undoPendingDocument($approval);
 
             return $this->load($approval);
         });
@@ -151,6 +152,7 @@ class OperationApprovalService
             SensitiveOperation::CREDIT_NOTE_CANCEL => $this->creditNotes->cancel($document, $approval->reason, $requester, $approval->reason_code, $approval),
             SensitiveOperation::WITHHOLDING_CANCEL => $this->withholdings->cancel($document, $approval->reason, $requester, $approval->reason_code, $approval),
             SensitiveOperation::CASH_SESSION_DIFFERENCE => $this->cashSessions->completeApprovedClose($document),
+            SensitiveOperation::SETTLEMENT_DIFFERENCE => $this->settlements->completeApproved($document),
             default => throw new OperationApprovalException(
                 'Esta operación todavía no existe en el sistema.',
                 422,
@@ -161,13 +163,16 @@ class OperationApprovalService
 
     /**
      * Rechazado o retirado el cierre con diferencia, la sesión de caja vuelve a abrirse para contar de nuevo (COB-04,
-     * P-2). Las demás operaciones no tocan el documento.
+     * P-2); la acreditación con diferencia se anula y el cobro vuelve a pendientes (CON-02a). Las demás operaciones no
+     * tocan el documento.
      */
-    private function reopenCashSession(OperationApproval $approval): void
+    private function undoPendingDocument(OperationApproval $approval): void
     {
-        if ($approval->operation === SensitiveOperation::CASH_SESSION_DIFFERENCE) {
-            $this->cashSessions->reopenAfterDecision($approval->approvable()->firstOrFail());
-        }
+        match ($approval->operation) {
+            SensitiveOperation::CASH_SESSION_DIFFERENCE => $this->cashSessions->reopenAfterDecision($approval->approvable()->firstOrFail()),
+            SensitiveOperation::SETTLEMENT_DIFFERENCE => $this->settlements->dropAfterDecision($approval->approvable()->firstOrFail(), $approval),
+            default => null,
+        };
     }
 
     private function statusText(OperationApprovalStatus $status): string

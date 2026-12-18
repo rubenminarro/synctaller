@@ -7,12 +7,14 @@ use App\Models\Invoice;
 use App\Models\InvoiceCreditNote;
 use App\Models\InvoiceWithholding;
 use App\Models\Payment;
+use App\Models\PaymentSettlement;
 use Illuminate\Database\Eloquent\Model;
 
 /**
  * Operaciones sensibles que pueden pedir la aprobación de otro usuario (SEG-04, historial 2.156). El catálogo tiene las
  * 7 del plan; las 2 de la Fase 2B (saldo a favor) todavía no existen y no se pueden configurar (`available()`). El
- * cierre de caja con diferencia existe desde COB-04 (historial 2.171).
+ * cierre de caja con diferencia existe desde COB-04 (historial 2.171) y la acreditación de un cobro con diferencia,
+ * desde CON-02a (historial 2.192, C4-D04).
  */
 enum SensitiveOperation: string
 {
@@ -21,6 +23,7 @@ enum SensitiveOperation: string
     case CREDIT_NOTE_CANCEL = 'credit_note_cancel';
     case WITHHOLDING_CANCEL = 'withholding_cancel';
     case CASH_SESSION_DIFFERENCE = 'cash_session_difference';
+    case SETTLEMENT_DIFFERENCE = 'settlement_difference';
     case CLIENT_REFUND = 'client_refund';
     case CLIENT_CREDIT_CANCEL = 'client_credit_cancel';
 
@@ -32,6 +35,7 @@ enum SensitiveOperation: string
             self::CREDIT_NOTE_CANCEL => 'Anular una nota de crédito',
             self::WITHHOLDING_CANCEL => 'Anular una retención',
             self::CASH_SESSION_DIFFERENCE => 'Cerrar la caja con diferencia',
+            self::SETTLEMENT_DIFFERENCE => 'Acreditar un cobro con diferencia',
             self::CLIENT_REFUND => 'Devolver dinero',
             self::CLIENT_CREDIT_CANCEL => 'Anular un saldo a favor',
         };
@@ -56,6 +60,7 @@ enum SensitiveOperation: string
             self::CREDIT_NOTE_CANCEL => 'invoice-credit-notes.approve-cancel',
             self::WITHHOLDING_CANCEL => 'invoice-withholdings.approve-cancel',
             self::CASH_SESSION_DIFFERENCE => 'cash-sessions.approve-difference',
+            self::SETTLEMENT_DIFFERENCE => 'payment-settlements.approve-difference',
             self::CLIENT_REFUND => 'client-refunds.approve',
             self::CLIENT_CREDIT_CANCEL => 'client-credits.approve-cancel',
         };
@@ -74,6 +79,7 @@ enum SensitiveOperation: string
             self::CREDIT_NOTE_CANCEL => InvoiceCreditNote::class,
             self::WITHHOLDING_CANCEL => InvoiceWithholding::class,
             self::CASH_SESSION_DIFFERENCE => CashSession::class,
+            self::SETTLEMENT_DIFFERENCE => PaymentSettlement::class,
             default => null,
         };
     }
@@ -87,6 +93,8 @@ enum SensitiveOperation: string
             self::INVOICE_CANCEL, self::CREDIT_NOTE_CANCEL => $document->total,
             // La diferencia del arqueo, en valor absoluto: sobrante o faltante.
             self::CASH_SESSION_DIFFERENCE => ltrim((string) $document->difference, '-'),
+            // CON-02a: la diferencia de la acreditación, en valor absoluto: de más o de menos.
+            self::SETTLEMENT_DIFFERENCE => ltrim((string) $document->difference_amount, '-'),
             default => $document->amount,
         };
     }
@@ -101,6 +109,7 @@ enum SensitiveOperation: string
             self::PAYMENT_CANCEL => $document->payment_date,
             self::WITHHOLDING_CANCEL => $document->withholding_date,
             self::CASH_SESSION_DIFFERENCE => $document->opened_at,
+            self::SETTLEMENT_DIFFERENCE => $document->credited_on,
             default => null,
         };
 

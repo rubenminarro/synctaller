@@ -5,6 +5,7 @@ import { downloadFile, getData, getPage, postData } from '@/services/api'
 import type { ListParams } from '@/types/api'
 import type { CashCancellationInput, CashSessionRef } from '@/features/cash-sessions/api'
 import type { CancellationReasonCodeValue } from '@/lib/cancellation'
+import type { PaymentSettlementRef } from '@/features/payment-settlements/api'
 
 export type PaymentMethod = 'cash' | 'card' | 'transfer' | 'check'
 export type PaymentStatus = 'registered' | 'cancelled'
@@ -47,6 +48,8 @@ export interface Payment {
   /** COB-03: la caja del registro y la de la anulación, o `null` (fuera de caja). */
   cash_session?: CashSessionRef | null
   cancel_cash_session?: CashSessionRef | null
+  /** CON-02a: la acreditación vigente, o `null` (pendiente de acreditar, o efectivo). */
+  settlement?: PaymentSettlementRef | null
   created_at: string
   updated_at?: string
 }
