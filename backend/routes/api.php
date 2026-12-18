@@ -3,6 +3,7 @@
 use App\Enums\SensitiveOperation;
 use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BankAccountController;
 use App\Http\Controllers\Api\BrandController;
 use App\Http\Controllers\Api\BudgetClientAcceptanceController;
 use App\Http\Controllers\Api\BudgetController;
@@ -333,6 +334,17 @@ Route::middleware('auth:sanctum')->scopeBindings()->group(function () {
     Route::patch('cash-registers/{cashRegister}', [CashRegisterController::class, 'update'])->name('cash-registers.update');
 
     Route::delete('cash-registers/{cashRegister}', [CashRegisterController::class, 'destroy'])->name('cash-registers.destroy');
+
+    // CON-01: cuentas bancarias del taller.
+    Route::get('bank-accounts', [BankAccountController::class, 'index'])->name('bank-accounts.index');
+
+    Route::post('bank-accounts', [BankAccountController::class, 'store'])->name('bank-accounts.store');
+
+    Route::get('bank-accounts/{bankAccount}', [BankAccountController::class, 'show'])->name('bank-accounts.show');
+
+    Route::patch('bank-accounts/{bankAccount}', [BankAccountController::class, 'update'])->name('bank-accounts.update');
+
+    Route::delete('bank-accounts/{bankAccount}', [BankAccountController::class, 'destroy'])->name('bank-accounts.destroy');
 
     // COB-02 a COB-04: sesiones de caja, movimientos manuales y cierre con arqueo.
     Route::get('cash-sessions', [CashSessionController::class, 'index'])->name('cash-sessions.index');

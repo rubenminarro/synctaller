@@ -37,6 +37,7 @@ import { PartCategoriesPage } from '@/features/parts/PartCategoriesPage'
 import { PartDetailPage } from '@/features/parts/PartDetailPage'
 import { PartsPage } from '@/features/parts/PartsPage'
 import { CashRegistersPage } from '@/features/cash-registers/CashRegistersPage'
+import { BankAccountsPage } from '@/features/bank-accounts/BankAccountsPage'
 import { CashSessionsPage } from '@/features/cash-sessions/CashSessionsPage'
 import { CollectionsPage } from '@/features/collections/CollectionsPage'
 import { CashSummaryPage } from '@/features/payments/CashSummaryPage'
@@ -85,6 +86,7 @@ const moduleRoutes: RouteObject[] = [
   guarded('cash-summary', 'payments.summary', <CashSummaryPage />),
   // COB-01: cajas o puestos de cobro.
   guarded('cash-registers', 'cash-registers.index', <CashRegistersPage />),
+  guarded('bank-accounts', 'bank-accounts.index', <BankAccountsPage />),
   // COB-02 a COB-04: sesiones de caja, movimientos y cierre con arqueo.
   guarded('cash-sessions', 'cash-sessions.index', <CashSessionsPage />),
   guarded('collections', 'collection-actions.index', <CollectionsPage />),

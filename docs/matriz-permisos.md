@@ -186,6 +186,9 @@ de SEG-04 (migración `000094`). COB-05 (historial 2.173) crea `clients.statemen
 
 Rechazar una acreditación no anula el pago: el pago lo anula después el administrador, con motivo (CON-02).
 
+CON-01 (historial 2.188) crea los cinco `bank-accounts.*` (migración `000104`). Los demás permisos de esta fase todavía
+no existen.
+
 ### Fase 4: siniestros
 
 | Permiso | Para qué | Adm | Rec | Jefe | Caj | Dep | Mec |

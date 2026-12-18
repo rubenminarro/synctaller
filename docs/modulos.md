@@ -39,6 +39,7 @@ la pantalla del módulo y que su suite pasa, no cada flujo.
 | Facturación | FASE 15 | COMPLETADO | 6.10 | [Facturación y cobros](#facturación-y-cobros) |
 | Pagos | FASE 16 | COMPLETADO | 6.11 | [Facturación y cobros](#facturación-y-cobros) |
 | Caja | FCS Fase 2A (COB-01 a COB-04) | COMPLETADO | 6.41 | [Facturación y cobros](#facturación-y-cobros) |
+| Conciliación financiera | FCS Fase 3 (CON-01 a CON-05) | EN CURSO: CON-01 completado | 6.48 | [Facturación y cobros](#facturación-y-cobros) |
 | Entrega del vehículo | FASE 17 | COMPLETADO | 6.12 | [Postventa y reportes](#postventa-reportes-y-avisos) |
 | Historial del vehículo | FASE 18 | COMPLETADO | 6.13 | [Postventa y reportes](#postventa-reportes-y-avisos) |
 | Mantenimiento preventivo | FASE 19 | COMPLETADO | 6.13 | [Postventa y reportes](#postventa-reportes-y-avisos) |
@@ -265,6 +266,17 @@ Todos **COMPLETADOS** según el [criterio](#criterio), salvo la caja (**EN DESAR
 | Reglas | `reglas-de-negocio.md` 6.41 a 6.43 |
 | Depende de | Pagos, pagos a proveedores, autorización adicional (SEG-04); el estado de cuenta, de `FinancialLedgerQuery` (FAC-07) y del reporte de cuentas por cobrar |
 | Tests | `CashRegister` 6, `CashSession` 8, `CashOperations` 4, `ClientStatement` 6, `CollectionAction` 9; escenarios `apertura` y `cierre` de `billing_concurrency.php` |
+
+### Conciliación financiera (FCS Fase 3, CON-01 a CON-05)
+
+| Campo | Detalle |
+|---|---|
+| Objetivo | Confirmar acreditaciones y registrar comisiones, diferencias y pagos en lote ([plan](plan-facturacion-cobros-siniestros.md), Fase 3) |
+| Implementado | CON-01 (2026-12-18, historial 2.188, [diseño](diseno-con-01.md)): cuentas bancarias del taller con nombre, banco, tipo, número, titular, estado y notas; banco y número únicos; pantalla `/bank-accounts` |
+| Pendiente | CON-02 (acreditación) espera la validación contable C-3 y C-4; después CON-03 a CON-05 |
+| Reglas | `reglas-de-negocio.md` 6.48 |
+| Depende de | Caja (Fase 2A) y autorización adicional (SEG-04) |
+| Tests | `BankAccount` 7 |
 
 ## Postventa, reportes y avisos
 

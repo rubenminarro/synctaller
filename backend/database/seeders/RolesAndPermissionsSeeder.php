@@ -319,6 +319,13 @@ class RolesAndPermissionsSeeder extends Seeder
             'cash-registers.update',
             'cash-registers.destroy',
 
+            /* CON-01: cuentas bancarias del taller (matriz de permisos, "Fase 3"). En los talleres existentes, migración 000104 */
+            'bank-accounts.index',
+            'bank-accounts.show',
+            'bank-accounts.store',
+            'bank-accounts.update',
+            'bank-accounts.destroy',
+
             /* COB-02 a COB-04: sesiones y movimientos de caja. En los talleres existentes, migración 000094 */
             'cash-sessions.index',
             'cash-sessions.show',
@@ -618,6 +625,7 @@ class RolesAndPermissionsSeeder extends Seeder
                     'invoices.history',
                     'payments.index', 'payments.show', 'payments.store', 'payments.summary',
                     'cash-registers.index', 'cash-registers.show',
+                    'bank-accounts.index', 'bank-accounts.show',
                     'cash-sessions.index', 'cash-sessions.show', 'cash-sessions.open', 'cash-sessions.close',
                     'cash-movements.store',
                     'purchases.index', 'purchases.show',
