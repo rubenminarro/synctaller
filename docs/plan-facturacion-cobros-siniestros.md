@@ -284,8 +284,9 @@ Validaciones proporcionales: en cada tarea, los tests del módulo tocado; la sui
 
 ### Fase 2: Evolución de cobros
 
-**2A** (caja, estado de cuenta y cobranza) se implementa después de la Fase 1. **2B** (saldos del cliente) tiene el
-diseño técnico listo, pero su implementación espera C-1 y C-2.
+**2A** (caja, estado de cuenta y cobranza) se implementa después de la Fase 1. **2B** (saldos del cliente) esperaba C-1
+y C-2, validadas el 2026-12-18 (historial 2.189). Su diseño se revisa con esas respuestas: el anticipo se factura
+(C1-D01 y D02).
 
 1. **Objetivo:** caja por puesto, estado de cuenta, cobranza y, en 2B, saldos del cliente.
 2. **Situación actual:** pagos sólidos; resumen de caja por fecha.
@@ -313,13 +314,14 @@ diseño técnico listo, pero su implementación espera C-1 y C-2.
    * **COB-06: gestiones de cobranza** (`collection_actions`): canal, resultado, promesa de importe y fecha, próximo
      contacto, responsable; recordatorio en la bandeja interna.
 
-   **2B (sujeta a C-1 y C-2)**
+   **2B (C-1 y C-2 validadas el 2026-12-18, historial 2.189)**
    * **COB-07: tres operaciones distintas, sin automatismos:**
      * saldo a favor: nace de una nota de crédito sobre lo cobrado o de un anticipo; sin movimiento de caja;
      * aplicación a una factura: siempre manual e indicando la factura; reduce `balance()`; sin caja;
      * devolución de dinero: egreso real con su medio; en efectivo sale de la caja; pasa por SEG-04.
-   * **COB-08: anticipos** (recibo `ANT-` sujeto a C-1), aplicación a una o varias facturas y devolución, con las
-     operaciones de COB-07.
+   * **COB-08: anticipos**, aplicación y devolución, con las operaciones de COB-07. Según C-1 (historial 2.189), el
+     anticipo se documenta con una factura, no con el recibo `ANT-` previsto; la factura final va por la diferencia,
+     asociada a la del anticipo, y se aplica solo a la misma operación y el mismo receptor. El diseño lo detalla.
    * **COB-09: nota de crédito sobre lo cobrado:** flexibilizar `CREDIT_NOTE_EXCEEDS_BALANCE` después de C-2.
 5. **Funciones existentes que cambian:** 2A: `PaymentService`, `SupplierPaymentService`, `PaymentService::summary`.
    2B: `Invoice::balance()`, `paymentStatus()`, precargas `withSum`, `VehicleDeliveryService`,
@@ -333,7 +335,8 @@ diseño técnico listo, pero su implementación espera C-1 y C-2.
    `movements`; `clients/{id}/statement`; `collection-actions`; en 2B, `client-credits` con `apply` y `refund`.
 9. **Frontend:** administración de cajas, apertura, operación y arqueo; estado de cuenta en el cliente; cobranza en
    cuentas por cobrar; en 2B, saldos.
-10. **Dependencias:** 2A → Fase 1 (FAC-07) y SEG-01. 2B → C-1, C-2, D-08, D-09 y SEG-04.
+10. **Dependencias:** 2A → Fase 1 (FAC-07) y SEG-01. 2B → C-1 y C-2 (validadas el 2026-12-18, historial 2.189),
+    D-08, D-09 y SEG-04.
 11. **Riesgos:** exigir caja puede trabar el cobro del piloto (D-07a); usuario en varias cajas abiertas (D-07c);
     concurrencia cierre-pago (orden caja → sesión → factura); en 2B, el cambio de `balance()` toca muchas precargas.
 12. **Pruebas:** esperado con vuelto, proveedores, retiros y movimientos; una sesión abierta por caja (también en
@@ -351,7 +354,9 @@ diseño técnico listo, pero su implementación espera C-1 y C-2.
 4. **Tareas:**
    * **CON-01:** cuentas bancarias del taller.
    * **CON-02: acreditación** (`payment_settlements`): `pending/confirmed/rejected`, fecha, importe acreditado,
-     comisión, diferencia, cuenta. Un rechazo se resuelve anulando el pago con motivo tipificado (SEG-04).
+     comisión, diferencia, cuenta. Un rechazo se resuelve anulando el pago con motivo tipificado (SEG-04). Según C-3
+     y C-4 (historial 2.189), las tarjetas se concilian por liquidación de la procesadora, con su factura-liquidación,
+     comisión y retenciones de IVA e IRE aparte; el diseño lo detalla.
    * **CON-03: lote de pago:** varios pagos y retenciones de una misma transferencia, en una transacción.
    * **CON-04:** conciliación manual contra el extracto, con historial.
    * **CON-05:** reportes de pendientes, comisiones y diferencias.
@@ -361,7 +366,8 @@ diseño técnico listo, pero su implementación espera C-1 y C-2.
    e `invoice_withholdings`.
 8. **API:** `bank-accounts`, `payment-settlements` (`confirm`, `reject`), `payment-batches`, `reports/settlements`.
 9. **Frontend:** bandeja de acreditaciones pendientes; lote multi-factura.
-10. **Dependencias:** Fase 2A, SEG-04, C-3 y C-4.
+10. **Dependencias:** Fase 2A, SEG-04, C-3 y C-4 (validadas el 2026-12-18, historial 2.189). El excedente de una
+    transferencia es saldo a favor (C4-D05): esa parte de CON-03 necesita los saldos de la Fase 2B.
 11. **Riesgos:** lote parcial: una transacción y facturas bloqueadas en orden de id.
 12. **Pruebas:** la comisión no cambia el saldo; un lote con error se revierte entero; concurrencia lote-pago en MySQL.
 13. **Aceptación:** acreditado − comisión = depositado; todo pago sin acreditar figura pendiente; ningún pago original
@@ -481,13 +487,13 @@ diseño técnico listo, pero su implementación espera C-1 y C-2.
 
 | # | Cuestión | Decisión | Bloquea |
 |---|---|---|---|
-| C-1 | Tratamiento fiscal del anticipo: ¿genera IVA al cobrarse?, ¿factura o recibo? No se asume que sea un documento interno sin consecuencias fiscales | D-09 | COB-08 |
-| C-2 | Nota de crédito sobre lo cobrado: saldo a favor y devolución como operaciones distintas | D-08 | COB-07, COB-09 |
-| C-3 | Comisiones de tarjeta: ¿gasto aparte, sin afectar lo cobrado? | — | CON-02 |
-| C-4 | Diferencias entre lo cobrado y lo acreditado | — | CON-02 |
+| C-1 | Tratamiento fiscal del anticipo: ¿genera IVA al cobrarse?, ¿factura o recibo? No se asume que sea un documento interno sin consecuencias fiscales | Validada el 2026-12-18 (historial 2.189, C1-D01 a D05): el anticipo genera IVA y se factura; la factura final va por la diferencia, asociada a la del anticipo; se aplica solo a su operación y su receptor | Nada (cambia el diseño de COB-08) |
+| C-2 | Nota de crédito sobre lo cobrado: saldo a favor y devolución como operaciones distintas | Validada el 2026-12-18 (historial 2.189, C2-D01 a D05): nota de crédito sin anular el pago; saldo a favor, aplicación y devolución separados; titular identificado y aplicación solo al mismo receptor; sin vencimiento automático | Nada |
+| C-3 | Comisiones de tarjeta: ¿gasto aparte, sin afectar lo cobrado? | Validada el 2026-12-18 (historial 2.189, C3-D01 a D04): comisión como gasto; retenciones de IVA e IRE de la procesadora aparte; liquidaciones que agrupan cobros; dos fechas | Nada (cambia el diseño de CON-02) |
+| C-4 | Diferencias entre lo cobrado y lo acreditado | Validada el 2026-12-18 (historial 2.189, C4-D01 a D05): gastos bancarios como gasto; lo no pagado queda pendiente; sin umbral automático, límites de autorización por taller; el excedente es saldo a favor | Nada |
 
-El cuestionario de C-1 a C-4 para la contadora, con preguntas numeradas por tema, se armó el 2026-12-18 (historial
-2.187). Sin respuesta todavía.
+La contadora confirmó las respuestas el 2026-12-18. Queda abierto un caso de C1-D03: aplicar un anticipo del dueño a
+una factura de la aseguradora, o al revés, se valida con la contadora caso por caso.
 
 ### 6.4 Requieren validación normativa
 
@@ -531,8 +537,8 @@ El cuestionario de C-1 a C-4 para la contadora, con preguntas numeradas por tema
 | 1 | FAC-07 | COMPLETADO el 2026-12-16 (historial 2.167) | — |
 | 1 | FAC-08 | COMPLETADO el 2026-12-16 (historial 2.168, [diseño](diseno-fac-08.md)) | — |
 | 2A | COB-01 a COB-06 | COMPLETADA el 2026-12-17: [diseño de COB-01 a COB-04](diseno-cob-caja.md) aprobado el 2026-12-16; COB-01 COMPLETADO el 2026-12-16 (historial 2.170); COB-02 a COB-04 COMPLETADO el 2026-12-16 (historial 2.171); [diseño de COB-05 y COB-06](diseno-cob-cobranza.md) aprobado el 2026-12-17 (historial 2.172); COB-05 COMPLETADO el 2026-12-17 (historial 2.173); COB-06 COMPLETADO el 2026-12-17 (historial 2.174) | — (Fase 1, D-07a a D-07d y D-16 resueltas el 2026-12-16) |
-| 2B | COB-07 a COB-09 | PENDIENTE | C-1, C-2 |
-| 3 | CON-01 a CON-05 | EN CURSO: [diseño de CON-01](diseno-con-01.md) aprobado el 2026-12-18 (historial 2.187); CON-01 COMPLETADO el 2026-12-18 (historial 2.188); CON-02 a CON-05 PENDIENTES | CON-02: C-3 y C-4, en el cuestionario para la contadora del 2026-12-18 (historial 2.187); CON-01 sin bloqueo (Fase 2A completa) |
+| 2B | COB-07 a COB-09 | PENDIENTE | Sin bloqueo: C-1 y C-2 validadas el 2026-12-18 (historial 2.189); falta su diseño |
+| 3 | CON-01 a CON-05 | EN CURSO: [diseño de CON-01](diseno-con-01.md) aprobado el 2026-12-18 (historial 2.187); CON-01 COMPLETADO el 2026-12-18 (historial 2.188); CON-02 a CON-05 PENDIENTES | Sin bloqueo: C-3 y C-4 validadas el 2026-12-18 (historial 2.189); falta el diseño de CON-02 |
 | 4 | SIN-01 a SIN-05 | COMPLETA el 2026-12-18: [diseño de SIN-01](diseno-sin-01.md) aprobado el 2026-12-17 (historial 2.176); SIN-01 COMPLETADO el 2026-12-17 (historial 2.177); [diseño de SIN-02](diseno-sin-02.md) aprobado el 2026-12-17 (historial 2.178); SIN-02 COMPLETADO el 2026-12-17 (historial 2.179); [diseño de SIN-03](diseno-sin-03.md) aprobado el 2026-12-17 (historial 2.180); SIN-03 COMPLETADO el 2026-12-17 (historial 2.181); [diseño de SIN-04](diseno-sin-04.md) aprobado el 2026-12-18 (historial 2.182); SIN-04 COMPLETADO el 2026-12-18 (historial 2.183); [diseño de SIN-05](diseno-sin-05.md) aprobado el 2026-12-18 (historial 2.184); SIN-05 COMPLETADO el 2026-12-18 (historial 2.185 y 2.186) | — (Fase 0 completa el 2026-12-15) |
 | 5 | ASE-01 a ASE-03 | PENDIENTE | Fase 3 (la Fase 2A y SIN-01 ya están completas) |
 | 6 | VAL-01 a VAL-07 | PENDIENTE | Fases 0 a 5 |

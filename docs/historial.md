@@ -2420,6 +2420,44 @@ Entrega de CON-01 según su [diseño](diseno-con-01.md) (2.187). Reglas en 6.48.
 | Tests | `BankAccountTest` (7, 102 aserciones): alta, listado con búsqueda y filtro, edición, desactivación y auditoría, unicidad normalizada, validación, baja, permisos por rol y migración sobre un taller existente. `tests/Feature/Seeders`, `Roles`, `Access` y `Audit` (43, 491 aserciones) en verde. Vitest: `BankAccountsPage.test.tsx` (6) |
 | Navegador | Revisión en Chrome headless sobre SQLite: administrador (alta, duplicado con el aviso del 409, alta con titular, desactivación, baja y auditoría), cajero (solo lista, sin botones) y recepcionista (sin el menú; 403 en `/bank-accounts`) |
 
+### 2.189 Validación contable de C-1 a C-4 (2026-12-18)
+
+El usuario informó el 2026-12-18 que la contadora confirmó, sin cambios, las respuestas al cuestionario de C-1 a C-4
+(2.187). El texto de las respuestas tenía señales de haber salido de una herramienta de IA (enlaces con
+`utm_source=chatgpt.com`), así que no se registró hasta tener la confirmación: la validación es la de la contadora.
+Cita la Ley 6380/2019 (art. 83), los
+Decretos 872/2023, 3107/2019, 3182/2019 y 6539/2005 y la Resolución 29/01. El archivo queda fuera del repositorio: las
+decisiones están en esta tabla y en el [plan](plan-facturacion-cobros-siniestros.md), sección 6.3.
+
+| N.º | Decisión | Qué implica para el diseño |
+|---|---|---|
+| C1-D01 | Cobrar un anticipo hace nacer el IVA (Ley 6380, art. 83). Se emite una **factura por el anticipo**; un recibo interno no la reemplaza | Cambia COB-08: el recibo `ANT-` del plan no alcanza |
+| C1-D02 | La factura final se emite **por la diferencia**, asociada a la factura del anticipo; el anticipo no se vuelve a facturar ni a registrar como cobro | Vínculo entre facturas; la OT ya no se factura siempre por su total |
+| C1-D03 | Un anticipo se aplica solo a la operación y al receptor fiscal para los que se recibió; no se vuelve un saldo general | Entre el dueño y la aseguradora no se aplica sin validarlo antes con la contadora, caso por caso |
+| C1-D04 | Devolver un anticipo facturado son dos operaciones: la nota de crédito (si corresponde legalmente) y la salida de dinero | Igual que C2-D04 |
+| C1-D05 | Un anticipo no aplicado no pasa a ingreso por el paso del tiempo | Antigüedad y alerta administrativa, sin contabilización automática |
+| C2-D01 | Se emite la nota de crédito sobre una factura pagada **sin anular el pago** | COB-09: flexibilizar `CREDIT_NOTE_EXCEEDS_BALANCE` |
+| C2-D02 a D04 | Nota de crédito, saldo a favor, aplicación y devolución son operaciones separadas. La aplicación deja una constancia (no es factura ni nota de crédito, ni un movimiento ficticio de dinero). La devolución deja un comprobante con medio, motivo, quién autorizó y quién ejecutó; en efectivo, conviene la firma del cliente | Confirma COB-07 |
+| C2-D05 | El saldo a favor tiene un titular identificado por RUC o documento, y solo se aplica a facturas del mismo receptor | El crédito de una factura a la aseguradora no paga una del dueño |
+| C2 (6) | El saldo a favor no vence solo: se muestra su antigüedad, con alertas y una resolución administrativa documentada | Sin vencimiento automático |
+| C3-D01 | La comisión de la procesadora es un gasto del taller: la factura queda pagada por lo cobrado al cliente | Confirma CON-02 |
+| C3-D02 | Las **retenciones de la procesadora** (IVA 0,90909 % del total; IRE 1 % sin IVA, cuando corresponda) no son comisiones ni retenciones del cliente: son créditos o anticipos tributarios, con su categoría y su comprobante | Entidad nueva en CON-02; las tasas se verifican según el régimen de cada taller |
+| C3-D02 | La comisión se documenta con la factura-liquidación de la procesadora (Resolución 29/01): procesadora, número, fecha, comisión, IVA, total y adjunto | Sin un módulo de compras completo |
+| C3-D03 | Liquidaciones que agrupan varios cobros con tarjeta, con el detalle de comisión y retención por cobro | CON-02 por liquidación, no por cobro |
+| C3-D04 | Dos fechas: la del pago del cliente salda la factura y la de acreditación sirve a la conciliación | — |
+| C4-D01 | Los gastos bancarios son un gasto del taller, sin tocar el saldo de la factura | Confirma CON-02 |
+| C4-D02 | Si la aseguradora paga menos, la diferencia queda como saldo pendiente hasta una resolución documentada; nada se da por perdido ni se acredita de forma automática | Una pérdida por incobrable exige nota de crédito y análisis aparte |
+| C4-D03 | Un cobro mal cargado se anula con motivo y se registra de nuevo | Ya es así (SEG-03) |
+| C4-D04 | Sin umbral automático para aceptar diferencias: límites de autorización configurables por taller, con quién aprobó y el motivo | Encaja en SEG-04 |
+| C4-D05 | El dinero de más es saldo a favor del pagador identificado; una transferencia de varias facturas se concilia completa antes, y si no se sabe cómo repartirla queda pendiente de imputación | CON-03 depende de los saldos a favor (2B) |
+
+Otras recomendaciones confirmadas: distinguir un depósito en garantía de un anticipo del precio, y conservar
+`Invoice::balance()` como fuente única del saldo de cada factura.
+
+Consecuencias en el plan: C-1 a C-4 quedan resueltas y la Fase 2B y CON-02 dejan de estar bloqueadas, pero sus diseños
+cambian. El recibo `ANT-` de COB-08 pasa a ser una factura de anticipo con la factura final por la diferencia, y CON-02
+suma las procesadoras, sus liquidaciones y sus retenciones. Los nuevos diseños se presentan antes de implementar.
+
 ---
 
 ## 3. Frontend
