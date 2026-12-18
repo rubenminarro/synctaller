@@ -132,6 +132,9 @@ Route::middleware('auth:sanctum')->scopeBindings()->group(function () {
 
     Route::get('claims/{claim}/summary', [ClaimController::class, 'summary'])->name('claims.summary');
 
+    // Línea de tiempo (SIN-04): cada categoría con su permiso.
+    Route::get('claims/{claim}/timeline', [ClaimController::class, 'timeline'])->name('claims.timeline');
+
     // Etapas del siniestro y tablero (SIN-02).
     Route::get('claim-stages/board', [ClaimStageController::class, 'board'])->name('claim-stages.board');
 

@@ -199,7 +199,8 @@ SIN-01 y SIN-03 agregan campos a presupuestos y autorizaciones con sus permisos 
 usa `claims.show` y muestra cada sección solo con su permiso, como el resumen del siniestro. El mecánico no ve nada del
 siniestro (prueba de la Fase 4). Los permisos `claim-stages.*` existen desde SIN-02 (2026-12-17, historial 2.179): en los
 talleres existentes los crea la migración `000100`. Los `insurer-requirements.*` existen desde SIN-03 (2026-12-17, historial
-2.181), con la migración `000102`; marcar un requisito en el siniestro usa `claims.update`.
+2.181), con la migración `000102`; marcar un requisito en el siniestro usa `claims.update`. La línea de tiempo está
+implementada desde el 2026-12-18 (historial 2.183, reglas 6.47), sin permisos nuevos.
 
 ### Fase 5: aseguradoras
 

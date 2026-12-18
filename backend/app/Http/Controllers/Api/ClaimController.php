@@ -12,6 +12,7 @@ use App\Models\Claim;
 use App\Models\Reception;
 use App\Services\ClaimService;
 use App\Services\ClaimSummaryService;
+use App\Services\ClaimTimelineService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -30,7 +31,7 @@ class ClaimController extends Controller implements HasMiddleware
         return [
             new Middleware('permission:claims.index', only: ['index']),
             new Middleware('permission:claims.store', only: ['store']),
-            new Middleware('permission:claims.show', only: ['show', 'forReception', 'summary']),
+            new Middleware('permission:claims.show', only: ['show', 'forReception', 'summary', 'timeline']),
             new Middleware('permission:claims.update', only: ['update']),
             new Middleware('permission:claims.cancel', only: ['cancel']),
         ];
@@ -125,6 +126,18 @@ class ClaimController extends Controller implements HasMiddleware
         return $this->successResponse(
             'Resumen del siniestro obtenido correctamente.',
             $claimSummaryService->summary($claim, $blocks),
+            200
+        );
+    }
+
+    /**
+     * Línea de tiempo (SIN-04): con claims.show; cada categoría, solo con su permiso (ClaimTimelineCategory).
+     */
+    public function timeline(Request $request, Claim $claim, ClaimTimelineService $claimTimelineService)
+    {
+        return $this->successResponse(
+            'Línea de tiempo del siniestro obtenida correctamente.',
+            $claimTimelineService->timeline($claim, $request->user()),
             200
         );
     }

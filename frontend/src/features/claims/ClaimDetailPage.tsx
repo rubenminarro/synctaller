@@ -12,6 +12,7 @@ import { ClaimDocumentsCard } from '@/features/claims/ClaimDocumentsCard'
 import { ClaimRequirementsCard } from '@/features/claims/ClaimRequirementsCard'
 import { ClaimStageCard } from '@/features/claims/ClaimStageCard'
 import { ClaimSummaryCard } from '@/features/claims/ClaimSummaryCard'
+import { ClaimTimelineCard } from '@/features/claims/ClaimTimelineCard'
 import { ClaimFormModal } from '@/features/claims/ClaimFormModal'
 import { isReceptionOpen } from '@/features/receptions/api'
 import { formatDate, formatDateTime, formatMoney } from '@/lib/format'
@@ -219,6 +220,9 @@ function ClaimDetail({ claim }: { claim: Claim }) {
               </div>
               <div className="col-12">
                 <ClaimDocumentsCard claim={claim} />
+              </div>
+              <div className="col-12">
+                <ClaimTimelineCard claim={claim} />
               </div>
             </div>
           </div>
