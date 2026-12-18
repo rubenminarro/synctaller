@@ -530,7 +530,7 @@ diseño técnico listo, pero su implementación espera C-1 y C-2.
 | 2A | COB-01 a COB-06 | COMPLETADA el 2026-12-17: [diseño de COB-01 a COB-04](diseno-cob-caja.md) aprobado el 2026-12-16; COB-01 COMPLETADO el 2026-12-16 (historial 2.170); COB-02 a COB-04 COMPLETADO el 2026-12-16 (historial 2.171); [diseño de COB-05 y COB-06](diseno-cob-cobranza.md) aprobado el 2026-12-17 (historial 2.172); COB-05 COMPLETADO el 2026-12-17 (historial 2.173); COB-06 COMPLETADO el 2026-12-17 (historial 2.174) | — (Fase 1, D-07a a D-07d y D-16 resueltas el 2026-12-16) |
 | 2B | COB-07 a COB-09 | PENDIENTE | C-1, C-2 |
 | 3 | CON-01 a CON-05 | PENDIENTE | Fase 2A, C-3, C-4 |
-| 4 | SIN-01 a SIN-05 | EN CURSO: [diseño de SIN-01](diseno-sin-01.md) aprobado el 2026-12-17 (historial 2.176); SIN-01 COMPLETADO el 2026-12-17 (historial 2.177); [diseño de SIN-02](diseno-sin-02.md) aprobado el 2026-12-17 (historial 2.178); SIN-02 COMPLETADO el 2026-12-17 (historial 2.179); [diseño de SIN-03](diseno-sin-03.md) aprobado el 2026-12-17 (historial 2.180); SIN-03 COMPLETADO el 2026-12-17 (historial 2.181); [diseño de SIN-04](diseno-sin-04.md) aprobado el 2026-12-18 (historial 2.182); SIN-04 COMPLETADO el 2026-12-18 (historial 2.183) | — (Fase 0 completa el 2026-12-15) |
+| 4 | SIN-01 a SIN-05 | COMPLETA el 2026-12-18: [diseño de SIN-01](diseno-sin-01.md) aprobado el 2026-12-17 (historial 2.176); SIN-01 COMPLETADO el 2026-12-17 (historial 2.177); [diseño de SIN-02](diseno-sin-02.md) aprobado el 2026-12-17 (historial 2.178); SIN-02 COMPLETADO el 2026-12-17 (historial 2.179); [diseño de SIN-03](diseno-sin-03.md) aprobado el 2026-12-17 (historial 2.180); SIN-03 COMPLETADO el 2026-12-17 (historial 2.181); [diseño de SIN-04](diseno-sin-04.md) aprobado el 2026-12-18 (historial 2.182); SIN-04 COMPLETADO el 2026-12-18 (historial 2.183); [diseño de SIN-05](diseno-sin-05.md) aprobado el 2026-12-18 (historial 2.184); SIN-05 COMPLETADO el 2026-12-18 (historial 2.185 y 2.186) | — (Fase 0 completa el 2026-12-15) |
 | 5 | ASE-01 a ASE-03 | PENDIENTE | Fase 3 (la Fase 2A y SIN-01 ya están completas) |
 | 6 | VAL-01 a VAL-07 | PENDIENTE | Fases 0 a 5 |
 
@@ -542,7 +542,9 @@ diseño técnico listo, pero su implementación espera C-1 y C-2.
 
 **Versión 2 (2026-12-11, aprobada):**
 
-* R-1 se resuelve solo en la Fase 0 (INT-01); la Fase 4 solo comprueba que no se reintroduzca (SIN-05).
+* R-1 se resuelve solo en la Fase 0 (INT-01); la Fase 4 solo comprueba que no se reintroduzca (SIN-05). Nota del
+  2026-12-18: el escenario de concurrencia de SIN-05 encontró una carrera de R-1 que INT-01 no cubría, y se corrigió en
+  SIN-05 por decisión del usuario (historial 2.185).
 * Hallazgos separados en defectos, brechas de seguridad, riesgos, mejoras y validaciones externas. R-6 aclarado: los
   permisos ya son distintos; el problema es su asignación y la falta de controles adicionales.
 * Tareas nuevas SEG-01 a SEG-04; la Fase 0 pasa a ser "Integridad y seguridad".

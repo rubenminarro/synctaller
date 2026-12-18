@@ -6,10 +6,11 @@
  *
  *   php tests/Manual/billing_concurrency.php <base del taller> [escenario|todos] [procesos] [rondas]
  *
- * Escenarios: emision, pagos, recibos, responsable, reparto, apertura y cierre (estos dos de caja, COB-02 a COB-04).
- * Cada ronda arma sus datos, lanza N procesos que arrancan
+ * Escenarios: emision, pagos, recibos, responsable, reparto, apertura y cierre (estos dos de caja, COB-02 a COB-04),
+ * nota y deducible (SIN-05). Cada ronda arma sus datos, lanza N procesos que arrancan
  * en el mismo instante y verifica el resultado en la base. Una excepción sin `error_code` de negocio (un 500 para el
- * usuario, incluido un deadlock) o un código no previsto es una falla. Sale con 0 si todo pasa.
+ * usuario, incluido un deadlock) o un código no previsto es una falla. Después de cada ronda corre las invariantes del
+ * reparto (`AllocationIntegrityService`, SIN-05): un hallazgo también es una falla. Sale con 0 si todo pasa.
  *
  * Escribe en la base: solo corre sobre un taller de demostración (`is_demo`) con base propia, nunca sobre `synctaller`.
  * Preparación, en un MySQL descartable (los comandos de la CI, job `backend-mysql`):
@@ -26,28 +27,44 @@
  */
 
 use App\Enums\AllocationStatus;
+use App\Enums\BudgetItemResponsibility;
+use App\Enums\BudgetItemType;
+use App\Enums\BudgetStatus;
+use App\Enums\InsurerAuthorizationDecision;
 use App\Enums\InvoiceCondition;
 use App\Enums\InvoiceStatus;
 use App\Enums\PaymentMethod;
 use App\Exceptions\AppException;
+use App\Models\Budget;
 use App\Models\CashRegister;
 use App\Models\CashSession;
+use App\Models\Claim;
 use App\Models\Invoice;
+use App\Models\InvoiceCreditNote;
 use App\Models\InvoiceItem;
 use App\Models\InvoiceStamp;
+use App\Models\Mechanic;
 use App\Models\OperationApproval;
 use App\Models\Payment;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Models\WorkOrder;
 use App\Models\WorkOrderAllocation;
+use App\Models\WorkOrderPart;
 use App\Multitenancy\TenantRuntime;
 use App\Services\AllocationBillingService;
+use App\Services\AllocationIntegrityService;
 use App\Services\AllocationService;
+use App\Services\BudgetService;
 use App\Services\CashSessionService;
+use App\Services\ClaimService;
 use App\Services\CreditNoteService;
+use App\Services\InsurerAuthorizationService;
 use App\Services\InvoiceService;
 use App\Services\InvoiceWithholdingService;
 use App\Services\PaymentService;
+use App\Services\WorkOrderPartService;
+use App\Services\WorkOrderService;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -61,7 +78,7 @@ $app->make(Kernel::class)->bootstrap();
 
 const CASHIER = 'caja1@mail.com.py';
 const ADMIN = 'admin@mail.com.py';
-const SCENARIOS = ['emision', 'pagos', 'recibos', 'responsable', 'reparto', 'apertura', 'cierre'];
+const SCENARIOS = ['emision', 'pagos', 'recibos', 'responsable', 'reparto', 'apertura', 'cierre', 'nota', 'deducible'];
 
 /**
  * Activa el taller de la base indicada. Solo uno de demostración: el script escribe y anula documentos.
@@ -110,6 +127,13 @@ function closeSession(CashSession $session, User $user): int
     return $result instanceof CashSession ? $result->id : fail('El cierre quedó pendiente de aprobación (SEG-04): la prueba necesita la política «none».');
 }
 
+function cancelCreditNote(InvoiceCreditNote $creditNote, User $user): int
+{
+    $result = app(CreditNoteService::class)->cancel($creditNote, 'Prueba de concurrencia (SIN-05)', $user);
+
+    return $result instanceof InvoiceCreditNote ? $result->id : fail('La anulación quedó pendiente de aprobación (SEG-04): la prueba necesita la política «none».');
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Proceso hijo: espera el instante de arranque y ejecuta sus operaciones en orden; una línea JSON por operación.
 // ---------------------------------------------------------------------------------------------------------------------
@@ -119,6 +143,7 @@ if (($argv[1] ?? null) === '--child') {
     $startAt = (float) $argv[3];
     $ops = json_decode(base64_decode($argv[4]), true, flags: JSON_THROW_ON_ERROR);
     $cashier = user(CASHIER);
+    $admin = user(ADMIN);
     // Un proceso que llega después del arranque no compite con los demás: la ronda no prueba nada.
     $late = microtime(true) > $startAt;
 
@@ -148,6 +173,7 @@ if (($argv[1] ?? null) === '--child') {
                     'cash_session_id' => $op['session'],
                 ], $cashier)->id,
                 'close' => closeSession(CashSession::findOrFail($op['session']), $cashier),
+                'cancelnote' => cancelCreditNote(InvoiceCreditNote::findOrFail($op['note']), $admin),
             };
         } catch (AppException $e) {
             $result['code'] = $e->getErrorCode() ?? 'SIN_CODIGO';
@@ -552,10 +578,7 @@ $scenarios['reparto'] = function (int $round) use ($database, $processes, $admin
     $confirmedCount === 1 || $failures[] = "Versiones confirmadas: {$confirmedCount}.";
     $versions->where('status', AllocationStatus::DRAFT)->count() <= 1 || $failures[] = 'Más de un borrador del reparto.';
     $confirmations <= 1 || $failures[] = "El borrador se confirmó {$confirmations} veces.";
-
-    foreach ($versions->where('status', AllocationStatus::SUPERSEDED) as $superseded) {
-        currentInvoices($superseded->id) === 0 || $failures[] = "La versión sustituida {$superseded->version} tiene ".currentInvoices($superseded->id).' facturas vigentes (R-1).';
-    }
+    // Que ninguna versión sustituida quede con facturado neto (R-1) lo comprueba I-2 al final de la ronda.
 
     $report = sprintf(
         'versión %d contra %d: %s; facturas de la %d: %d; %s',
@@ -646,6 +669,179 @@ $scenarios['cierre'] = function (int $round) use ($database, $processes, $cashie
     return $failures;
 };
 
+/**
+ * Anular la nota de crédito contra confirmar la versión nueva (SIN-05, la carrera de R-1): la versión confirmada tiene su
+ * factura emitida y acreditada entera, y hay un borrador listo. La mitad anula la nota y la otra mitad confirma el
+ * borrador. Gana un solo lado: la nota anulada con la versión sin cambios, o la versión nueva con la nota registrada.
+ */
+$scenarios['nota'] = function (int $round) use ($database, $processes, $admin, $cashier, &$report): array {
+    $workOrderId = allocatedWorkOrderId();
+    $confirmed = WorkOrderAllocation::where('work_order_id', $workOrderId)->where('status', AllocationStatus::CONFIRMED)->firstOrFail();
+    clearAllocation($confirmed, $admin);
+    $draft = WorkOrderAllocation::where('work_order_id', $workOrderId)->where('status', AllocationStatus::DRAFT)->first()
+        ?? app(AllocationService::class)->generate($confirmed->workOrder, $cashier);
+
+    $invoice = app(InvoiceService::class)->issue(
+        app(InvoiceService::class)->generateForAllocation($confirmed, responsibleClients($confirmed)[0], $cashier), stampId(), $cashier
+    );
+    $note = app(CreditNoteService::class)->register($invoice, [
+        'number' => sprintf('001-009-%07d', random_int(1, 9999999)),
+        'stamp_number' => '12345678',
+        'issue_date' => now()->toDateString(),
+        'reason' => 'Prueba de concurrencia (SIN-05)',
+        'reason_code' => 'insurer_adjustment',
+        'items' => $invoice->items()->get()->map(fn (InvoiceItem $item) => ['invoice_item_id' => $item->id, 'amount' => (int) $item->total])->all(),
+    ], $admin);
+
+    // Como en `reparto`, la ventaja de 50 ms se alterna para que gane cada lado en alguna ronda.
+    $cancelDelay = $round % 2 ? 50 : 0;
+    $confirmDelay = $round % 2 ? 0 : 50;
+
+    $ops = collect(range(0, $processes - 1))->map(fn (int $i) => [$i % 2
+        ? ['op' => 'cancelnote', 'target' => 'nota', 'note' => $note->id, 'delay_ms' => $cancelDelay]
+        : ['op' => 'confirm', 'target' => "versión {$draft->version}", 'allocation' => $draft->id, 'delay_ms' => $confirmDelay],
+    ])->all();
+
+    $summary = classify(launch($database, $ops), [
+        'cancelnote' => ['CREDIT_NOTE_ALLOCATION_SUPERSEDED', 'CREDIT_NOTE_NOT_CANCELLABLE'],
+        'confirm' => ['ALLOCATION_HAS_INVOICES', 'ALLOCATION_NOT_EDITABLE'],
+    ]);
+    $failures = $summary['failures'];
+
+    $cancellations = $summary['ok']['cancelnote nota'] ?? 0;
+    $confirmations = $summary['ok']["confirm versión {$draft->version}"] ?? 0;
+    $noteStatus = $note->refresh()->status->value;
+    $draftStatus = $draft->refresh()->status;
+
+    $cancellations + $confirmations === 1 || $failures[] = "Ganaron {$cancellations} anulaciones y {$confirmations} confirmaciones (esperado un solo lado).";
+    $confirmations === 1 && $noteStatus !== 'registered' && $failures[] = "Se confirmó la versión nueva y la nota quedó {$noteStatus} (R-1).";
+    $cancellations === 1 && $draftStatus !== AllocationStatus::DRAFT && $failures[] = "Se anuló la nota y el borrador quedó {$draftStatus->value}.";
+
+    $report = sprintf('%s; %s', $confirmations ? 'ganó la confirmación' : 'ganó la anulación', json_encode($summary['codes'], JSON_UNESCAPED_UNICODE));
+
+    return $failures;
+};
+
+/**
+ * Presupuesto aprobado y autorizado entero por la aseguradora, con una línea de mano de obra a su cargo, y su OT completada.
+ */
+function completedInsurerWorkOrder(Budget $budget, string $description, User $admin): WorkOrder
+{
+    $budgets = app(BudgetService::class);
+
+    if ($budget->status !== BudgetStatus::DRAFT) {
+        fail("El presupuesto {$budget->code} no está en borrador.");
+    }
+
+    $data = $budgets->prepareCatalogItem([
+        'type' => BudgetItemType::LABOR->value, 'description' => $description, 'quantity' => 1, 'unit_price' => 1000000,
+        'responsibility' => BudgetItemResponsibility::INSURER->value,
+    ]);
+    $budgets->ensureResponsibilityAllowed($budget, $data);
+    $budget->items()->create([...$data, 'total' => $budgets->itemTotal(1, 1000000)]);
+    $budgets->recalculateBudget($budget);
+    $budgets->send($budget->refresh());
+
+    app(InsurerAuthorizationService::class)->register($budget, [
+        'amounts_include_tax' => false, 'decided_at' => now()->toDateString(), 'channel' => 'email',
+        'items' => $budget->items()->get()->where('responsibility', BudgetItemResponsibility::INSURER)
+            ->map(fn ($item) => ['budget_item_id' => $item->id, 'decision' => InsurerAuthorizationDecision::AUTHORIZED->value])->values()->all(),
+    ], $admin);
+    $budgets->approve($budget->refresh(), $admin);
+
+    $workOrders = app(WorkOrderService::class);
+    $workOrder = $workOrders->createFromBudget($budget->refresh(), Mechanic::orderBy('id')->firstOrFail(), $admin->id);
+    $workOrders->start($workOrder);
+
+    foreach ($workOrder->items()->orderBy('id')->get() as $item) {
+        $workOrders->startItem($workOrder, $item);
+        $workOrders->completeItem($workOrder, $item->refresh());
+    }
+
+    $workOrder->parts()->get()->each(fn (WorkOrderPart $line) => app(WorkOrderPartService::class)->consume($workOrder, $line, [
+        'quantity_used' => $line->quantity, 'notes' => null,
+    ], $workOrder->mechanic->user ?? $admin));
+
+    return $workOrders->complete($workOrder, $admin->id);
+}
+
+/**
+ * El siniestro C07 de la demo (abierto y sin OT) con deducible y dos OT completadas: la del presupuesto inicial y la de
+ * un complementario (SIN-01). Se arma una vez y las rondas lo reutilizan.
+ *
+ * @return array{0: Claim, 1: list<WorkOrder>}
+ */
+function deductibleClaim(User $admin): array
+{
+    $claim = Claim::where('claim_number', 'SDS-2026-0457')->first() ?? fail('La demo no tiene el siniestro de C07 (SDS-2026-0457).');
+    $done = fn () => WorkOrder::where('reception_id', $claim->reception_id)->whereHas('closing')->orderBy('id')->get();
+
+    if ($done()->count() < 2) {
+        $claim = app(ClaimService::class)->update($claim, ['deductible_amount' => 100000]);
+        $initial = Budget::where('reception_id', $claim->reception_id)->whereNull('parent_budget_id')->orderBy('id')->firstOrFail();
+        completedInsurerWorkOrder($initial, 'Chapería del paragolpes (SIN-05)', $admin);
+        $supplement = app(BudgetService::class)->create(['reception_id' => $claim->reception_id, 'parent_budget_id' => $initial->id], $admin->id);
+        completedInsurerWorkOrder($supplement, 'Pintura del paragolpes (SIN-05)', $admin);
+    }
+
+    return [$claim->refresh(), $done()->take(2)->values()->all()];
+}
+
+/**
+ * Deducible entre dos OT del mismo siniestro (SIN-05): cada una tiene un borrador con el deducible entero y todos los
+ * confirman a la vez. Se confirma uno solo; el otro, ALLOCATION_DEDUCTIBLE_EXCEEDS_CLAIM.
+ */
+$scenarios['deducible'] = function (int $round) use ($database, $processes, $admin, &$report): array {
+    [$claim, $workOrders] = deductibleClaim($admin);
+    $allocations = app(AllocationService::class);
+
+    // Libera el deducible: borra los borradores y deja cada OT con una versión confirmada sin deducible.
+    foreach ($workOrders as $workOrder) {
+        WorkOrderAllocation::where('work_order_id', $workOrder->id)->where('status', AllocationStatus::DRAFT)->get()
+            ->each(fn (WorkOrderAllocation $draft) => $allocations->delete($draft));
+        $current = WorkOrderAllocation::where('work_order_id', $workOrder->id)->where('status', AllocationStatus::CONFIRMED)->first();
+
+        if (! $current || bccomp((string) $current->deductible_amount, '0', 2) !== 0) {
+            $draft = $allocations->generate($workOrder, $admin);
+            $allocations->update($draft, ['deductible_amount' => 0]);
+            $allocations->confirm($draft, $admin);
+        }
+    }
+
+    $drafts = collect($workOrders)->map(function (WorkOrder $workOrder) use ($allocations, $admin, $claim) {
+        $draft = $allocations->generate($workOrder, $admin);
+
+        return $allocations->update($draft, ['deductible_amount' => $claim->deductible_amount]);
+    });
+
+    $ops = collect(range(0, $processes - 1))->map(fn (int $i) => [[
+        'op' => 'confirm', 'target' => "OT {$workOrders[$i % 2]->code}", 'allocation' => $drafts[$i % 2]->id, 'delay_ms' => 0,
+    ]])->all();
+
+    $summary = classify(launch($database, $ops), ['confirm' => ['ALLOCATION_DEDUCTIBLE_EXCEEDS_CLAIM', 'ALLOCATION_NOT_EDITABLE']]);
+    $failures = $summary['failures'];
+    $confirmations = array_sum($summary['ok']);
+
+    $confirmations === 1 || $failures[] = "Se confirmaron {$confirmations} borradores con el deducible entero (esperado 1).";
+
+    $report = sprintf('deducible %s, %d confirmación; %s', $claim->deductible_amount, $confirmations, json_encode($summary['codes'], JSON_UNESCAPED_UNICODE));
+
+    return $failures;
+};
+
+/**
+ * Las invariantes del reparto (SIN-05) sobre todo el taller, después de cada ronda.
+ *
+ * @return list<string>
+ */
+function integrityFailures(): array
+{
+    return array_map(
+        fn (array $f) => "{$f['invariant']} ({$f['claim']}, {$f['work_order']}): {$f['detail']}",
+        app(AllocationIntegrityService::class)->findings()
+    );
+}
+
 $allFailures = 0;
 
 foreach ($selected as $name) {
@@ -653,7 +849,7 @@ foreach ($selected as $name) {
         $report = '';
         $started = microtime(true);
         $waits = lockWaits();
-        $failures = $scenarios[$name]($round);
+        $failures = [...$scenarios[$name]($round), ...integrityFailures()];
         $allFailures += count($failures);
 
         printf('%-12s ronda %d: %s (%.1f s, %d esperas de bloqueo) — %s%s', $name, $round, $failures ? 'FALLA' : 'ok', microtime(true) - $started, lockWaits() - $waits, $report, PHP_EOL);
