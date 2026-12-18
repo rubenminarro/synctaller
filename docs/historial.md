@@ -2474,6 +2474,32 @@ usuario:
 
 No cambia el código ni ninguna regla: en las reglas 6.24 y 6.28 solo cambia el texto del plazo de conservación.
 
+### 2.191 Diseño de la acreditación de los cobros (CON-02, 2026-12-18)
+
+Con C-3 y C-4 validadas (2.189), se escribió el [diseño de CON-02](diseno-con-02.md). Las transferencias y los cheques se
+acreditan cobro por cobro y las tarjetas, por liquidación de la procesadora, con su comisión y sus retenciones de IVA e
+IRE. La acreditación nunca cambia el cobro ni el saldo de la factura. El usuario lo aprobó el 2026-12-18 con las diez
+preguntas de su sección 9 respondidas según la propuesta. Solo documentación: el código llega con cada entrega.
+
+| Decisión | Resolución | Motivo |
+|---|---|---|
+| P-1 Entregas | Dos: CON-02a (transferencias y cheques, rechazo, anulación y diferencias) y CON-02b (procesadoras y liquidaciones de tarjeta) | CON-02a cubre los cobros de las aseguradoras y no depende de las procesadoras |
+| P-2 Estado pendiente | Derivado: un cobro por transferencia, cheque o tarjeta sin acreditación vigente | `PaymentService::register` no cambia y no hay que crear filas para los cobros anteriores. Se aparta del plan, que proponía guardar `pending` |
+| P-3 Procesadoras | Permisos propios `card-processors.*`: ver administrador y cajero; configurar solo administrador | Como las cuentas bancarias; la matriz no las preveía |
+| P-4 Anulación | Solo el administrador (`payment-settlements.cancel`, nuevo) | Como las demás anulaciones (SEG-02) |
+| P-5 Adjunto | Opcional al registrar la liquidación | La factura-liquidación puede llegar después del extracto |
+| P-6 Aviso de rechazo | Por la bandeja interna, a los usuarios con `payments.cancel` | El cobro rechazado sigue registrado hasta que el administrador lo anula |
+| P-7 Vista previa | Totales y neto esperado de la liquidación calculados por el backend, sin guardar | El cliente no repite cálculos de dinero |
+| P-8 Cobros anteriores | Todos los cobros registrados por transferencia, cheque o tarjeta desde el inicio del piloto (2026-12-04) | Sin fecha de corte |
+| P-9 Retenciones | Se cargan como vienen en la liquidación, sin calcularlas | Las tasas dependen del régimen de cada taller (C3-D02) |
+| P-10 Comprobante | La factura-liquidación con su adjunto, sin número de comprobante por retención | — |
+
+Otras decisiones del diseño: una diferencia entre lo acreditado y lo esperado pide motivo y pasa por la operación sensible
+nueva `settlement_difference` (SEG-04, con umbral por taller, C4-D04). Mientras espera, la acreditación queda en
+`awaiting_approval`. Un cobro con la acreditación confirmada no se anula (`409 PAYMENT_SETTLED`, un `error_code` nuevo en
+un endpoint que ya existe). Permisos nuevos fuera de la matriz: `card-processors.*`, `payment-settlements.cancel` y
+`payment-settlements.approve-difference`.
+
 ---
 
 ## 3. Frontend
