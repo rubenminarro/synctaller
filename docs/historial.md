@@ -27,7 +27,7 @@ Las siglas se conservan tal como se usaron en el proyecto. Ojo: `D` (decisión d
 
 | Serie | Tema | Dónde está |
 |---|---|---|
-| A a G | Revisión de la especificación: deducible, aceptación del dueño, excepciones, avisos, documentos, facturas de la OT, umbrales | [Especificación](especificacion-aseguradoras.html), §10.2 |
+| A a G | Revisión de la especificación: deducible, aceptación del dueño, excepciones, avisos, documentos, facturas de la OT, umbrales | [Especificación](especificacion-aseguradoras.md), §10.2 |
 | P1 a P9 | Propuestas de la especificación: tenancy, empresas, correlativos, extras, repartos, topes, archivos, suspensión | Especificación, §10.2 |
 | P10 | Notas de crédito emitidas fuera del sistema | Especificación, §10.2; historial 2.66 |
 | G1 a G10 | Preguntas externas | Especificación, §10.1 |
@@ -159,11 +159,11 @@ El roadmap original (FASES 10 a 25) se completó el 2026-10-20. Sus pendientes v
 ## 2. Decisiones por entrega (secciones 2.54 en adelante)
 
 Texto completo. Las entregas `E`, `M`, `P` y `T` y las validaciones `G` y `V` son las de la
-[especificación de aseguradoras](especificacion-aseguradoras.html).
+[especificación de aseguradoras](especificacion-aseguradoras.md).
 
 ### 2.54 Recordatorios de factura al destinatario correcto (2026-10-28)
 
-Entrega E2 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.html), §9). Los recordatorios de
+Entrega E2 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.md), §9). Los recordatorios de
 vencimiento iban siempre a `invoice.client`, el dueño de la recepción, aunque en el borrador se hubiera cambiado el RUC o
 CI para facturar a otro (por ejemplo, a una aseguradora): el dueño recibía el aviso de una deuda que no era suya.
 
@@ -177,7 +177,7 @@ CI para facturar a otro (por ejemplo, a una aseguradora): el dueño recibía el 
 
 ### 2.55 Códigos internos con bloqueo (2026-10-28)
 
-Entrega E3 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.html), §9; política P4, §6.4).
+Entrega E3 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.md), §9; política P4, §6.4).
 Seis altas calculaban el código como `withTrashed()->max('id') + 1` sin bloqueo (`BUD-`, `OT-`, `COM-`, `REP-`, `SRV-`,
 `DIA-`): dos altas simultáneas de la misma serie obtenían el mismo código y la segunda fallaba con 500 por el índice
 único de `code`.
@@ -195,7 +195,7 @@ Seis altas calculaban el código como `withTrashed()->max('id') + 1` sin bloqueo
 
 ### 2.56 Importes del presupuesto en decimal(14,2) (2026-10-28)
 
-Entrega E4 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.html), §9). `budgets.subtotal|tax|total`
+Entrega E4 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.md), §9). `budgets.subtotal|tax|total`
 y `budget_items.unit_price|total` eran `decimal(10,2)`: tope de 99.999.999,99 Gs. Como los Requests no limitaban precio
 ni cantidad y MySQL corre en modo estricto, un presupuesto mayor (por ejemplo, una chapería de 120 millones) fallaba
 con 500.
@@ -210,7 +210,7 @@ con 500.
 
 ### 2.57 Registro de la respuesta del cliente al presupuesto (2026-10-28)
 
-Entrega E5 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.html), §4.4 y §9). `approve` y
+Entrega E5 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.md), §4.4 y §9). `approve` y
 `reject` solo cambiaban el estado: no quedaba quién lo registró, por qué medio respondió el cliente ni por qué importe.
 `reopen` borraba `approved_at`, así que se perdía el historial, y `Budget` no estaba auditado. Es la base del control
 de aceptación del dueño en siniestros (decisión B, M7).
@@ -243,7 +243,7 @@ en T2, está en `spike-t0/informe.md`.
 
 ### 2.59 Cliente persona o empresa (2026-10-29)
 
-Entrega M1 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.html), §4.1 y §9; decisión P3). El
+Entrega M1 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.md), §4.1 y §9; decisión P3). El
 cliente era siempre una persona: nombre y apellido obligatorios y solo letras, así que una aseguradora o una flota no
 se podían cargar. El nombre se armaba a mano en 15 lugares: los 7 que preveía la especificación y 8 Resources más.
 
@@ -263,7 +263,7 @@ se podían cargar. El nombre se armaba a mano en 15 lugares: los 7 que preveía 
 
 ### 2.60 Aseguradoras (2026-10-29)
 
-Entrega M2 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.html), §4.2 y §9; decisión D). Reglas
+Entrega M2 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.md), §4.2 y §9; decisión D). Reglas
 vigentes en [reglas de negocio](reglas-de-negocio.md), 6.22.
 
 | Tema | Decisión |
@@ -281,7 +281,7 @@ vigentes en [reglas de negocio](reglas-de-negocio.md), 6.22.
 
 ### 2.61 Siniestros (2026-10-29)
 
-Entrega M3 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.html), §4.3, §5.2 y §9). Reglas
+Entrega M3 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.md), §4.3, §5.2 y §9). Reglas
 vigentes en [reglas de negocio](reglas-de-negocio.md), 6.23.
 
 | Tema | Decisión |
@@ -299,7 +299,7 @@ vigentes en [reglas de negocio](reglas-de-negocio.md), 6.23.
 
 ### 2.62 Documentos privados de siniestros (2026-10-29)
 
-Entrega M4 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.html), §4.3, §8 y §9; decisión E).
+Entrega M4 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.md), §4.3, §8 y §9; decisión E).
 Reglas vigentes en [reglas de negocio](reglas-de-negocio.md), 6.24.
 
 | Tema | Decisión |
@@ -316,7 +316,7 @@ Reglas vigentes en [reglas de negocio](reglas-de-negocio.md), 6.24.
 
 ### 2.63 Responsable por línea del presupuesto (2026-10-29)
 
-Entrega M5 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.html), §4.4, §5.2 y §9). Reglas
+Entrega M5 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.md), §4.4, §5.2 y §9). Reglas
 vigentes en [reglas de negocio](reglas-de-negocio.md), 6.4.
 
 | Tema | Decisión |
@@ -331,7 +331,7 @@ vigentes en [reglas de negocio](reglas-de-negocio.md), 6.4.
 
 ### 2.64 Autorizaciones de la aseguradora (2026-10-29)
 
-Entrega M6 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.html), §4.5, P7 y decisión C).
+Entrega M6 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.md), §4.5, P7 y decisión C).
 Reglas vigentes en [reglas de negocio](reglas-de-negocio.md), 6.25.
 
 | Tema | Decisión |
@@ -349,7 +349,7 @@ Reglas vigentes en [reglas de negocio](reglas-de-negocio.md), 6.25.
 
 ### 2.65 Bloqueo de la OT y excepciones internas (2026-10-29)
 
-Entrega M7 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.html), §4.4, §5.4, §5.5 y §9;
+Entrega M7 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.md), §4.4, §5.4, §5.5 y §9;
 decisiones B, C y P5). Reglas vigentes en [reglas de negocio](reglas-de-negocio.md), 6.5 y 6.26.
 
 | Tema | Decisión |
@@ -378,7 +378,7 @@ decisiones B, C y P5). Reglas vigentes en [reglas de negocio](reglas-de-negocio.
 Decisión de diseño, **sin código todavía**. La primera respuesta a G5 (2026-10-28) indica que una factura emitida y
 cuestionada se corrige con una nota de crédito, no anulándola, y que mientras SyncTaller no las emita se acepta otro
 procedimiento autorizado. El usuario cerró P10 antes de diseñar M8, sin esperar V18–V19. Texto aprobado en
-[especificación](especificacion-aseguradoras.html) (§5.7 y §10.2).
+[especificación](especificacion-aseguradoras.md) (§5.7 y §10.2).
 
 | Tema | Decisión del usuario (2026-10-29) |
 |---|---|
@@ -394,7 +394,7 @@ procedimiento autorizado. El usuario cerró P10 antes de diseñar M8, sin espera
 ### 2.67 Cierres internos de validaciones (2026-10-29)
 
 Antes de diseñar M8, el usuario cerró como decisiones de producto las preguntas que no necesitan un profesional. Detalle
-en [especificación](especificacion-aseguradoras.html), §10.1 ("Cierres internos").
+en [especificación](especificacion-aseguradoras.md), §10.1 ("Cierres internos").
 
 | Tema | Decisión |
 |---|---|
@@ -406,7 +406,7 @@ en [especificación](especificacion-aseguradoras.html), §10.1 ("Cierres interno
 
 ### 2.68 Reparto económico (2026-10-29)
 
-Entrega M8 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.html), §4.5, §5.7, §6.2–6.3 y §9).
+Entrega M8 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.md), §4.5, §5.7, §6.2–6.3 y §9).
 Reglas vigentes en [reglas de negocio](reglas-de-negocio.md), 6.27.
 
 | Tema | Decisión |
@@ -449,7 +449,7 @@ Implementación de la decisión P10 (2.66). Reglas vigentes en [reglas de negoci
 
 ### 2.70 Facturas por responsable (2026-10-29)
 
-Entrega M9 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.html), §4.6, §5.7, §7.1 y §9;
+Entrega M9 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.md), §4.6, §5.7, §7.1 y §9;
 decisiones A y F). Reglas vigentes en [reglas de negocio](reglas-de-negocio.md), 6.29.
 
 | Tema | Decisión |
@@ -471,7 +471,7 @@ decisiones A y F). Reglas vigentes en [reglas de negocio](reglas-de-negocio.md),
 
 ### 2.71 Reportes del módulo de aseguradoras (2026-10-30)
 
-Entrega M11 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.html), §9; decisión D y V7).
+Entrega M11 de la especificación de aseguradoras ([especificación](especificacion-aseguradoras.md), §9; decisión D y V7).
 Reglas vigentes en [reglas de negocio](reglas-de-negocio.md), 6.30.
 
 | Tema | Decisión |
@@ -665,7 +665,7 @@ indican qué leer, no las repiten.
 ### 2.83 Respuestas de la contadora y plan que sigue (2026-11-24)
 
 El cuestionario del 2026-10-29 volvió respondido por **una contadora** (confirmado por el usuario; el documento no trae los
-datos de quien responde). Transcripción y efectos en la [especificación](especificacion-aseguradoras.html), §10.1
+datos de quien responde). Transcripción y efectos en la [especificación](especificacion-aseguradoras.md), §10.1
 ("Respuestas de la contadora"). Ninguna regla vigente cambia hasta implementar cada entrega.
 
 | Tema | Decisión |
@@ -686,7 +686,7 @@ datos de quien responde). Transcripción y efectos en la [especificación](espec
 
 ### 2.84 Retenciones de IVA y renta (M12, 2026-11-24)
 
-Entrega M12 con el diseño de la versión 4 de la [especificación](especificacion-aseguradoras.html) (§9), aprobado por
+Entrega M12 con el diseño de la versión 4 de la [especificación](especificacion-aseguradoras.md) (§9), aprobado por
 el usuario al pedir que empiece. Reglas vigentes en [reglas de negocio](reglas-de-negocio.md), 6.33.
 
 | Tema | Decisión |
@@ -844,7 +844,7 @@ Segundo paso de T2 según el plan de la sección 2.80. Reglas vigentes en [regla
 
 Decisión comercial que quedó pendiente con las respuestas de la contadora a V14 y G10 (2.83): conservar 5 años, garantizar
 acceso, exportación e integridad antes de borrar, y sugerencia de suspender por etapas (aviso, gracia, solo lectura). Se
-suma al plan de T5; no hay código antes. Detalle en la [especificación](especificacion-aseguradoras.html), §3.9 y §10.
+suma al plan de T5; no hay código antes. Detalle en la [especificación](especificacion-aseguradoras.md), §3.9 y §10.
 
 | Tema | Decisión del usuario |
 |---|---|
@@ -912,7 +912,7 @@ vigentes en [reglas de negocio](reglas-de-negocio.md), 6.17, 6.32 y 6.34. La API
 
 ### 2.98 T4: storage por taller (2026-11-26)
 
-Diseño aprobado por el usuario el 2026-11-26, según §3.7 de la [especificación](especificacion-aseguradoras.html) y la
+Diseño aprobado por el usuario el 2026-11-26, según §3.7 de la [especificación](especificacion-aseguradoras.md) y la
 fila T4 de §9, e implementado el mismo día. Reglas vigentes en [reglas de negocio](reglas-de-negocio.md), 6.24 y 6.34.
 Sin migraciones ni cambios en el frontend; ninguna ruta, permiso, `error_code` ni código HTTP nuevo. Hoy todos los talleres comparten las raíces de los discos: `public`
 (`storage/app/public`: branding, fotos de recepción y de diagnóstico, firmas de entrega) y `claim_documents`
@@ -963,7 +963,7 @@ ninguna ruta, permiso, `error_code` ni código HTTP nuevo.
 
 ### 2.101 T5: plan en pasos y paso 1, `tenants:migrate` (2026-11-26)
 
-Diseño aprobado por el usuario el 2026-11-26, según §3.8 y §3.9 de la [especificación](especificacion-aseguradoras.html)
+Diseño aprobado por el usuario el 2026-11-26, según §3.8 y §3.9 de la [especificación](especificacion-aseguradoras.md)
 y la fila T5 de §9. Es el paso 6 del plan de 2.80. Regla vigente en [reglas de negocio](reglas-de-negocio.md), 6.34.
 Agrega una migración central y no cambia el frontend. No agrega rutas, permisos, `error_code` ni códigos HTTP.
 
@@ -995,7 +995,7 @@ Agrega una migración central y no cambia el frontend. No agrega rutas, permisos
 ### 2.102 T5, paso 2: sin tablas de cola y cache en las bases de taller (2026-11-26)
 
 Diseño aprobado por el usuario el 2026-11-26. Resuelve la deuda #20. Es el paso 2 del plan de 2.101 y cumple la regla de
-§3.8 de la [especificación](especificacion-aseguradoras.html): las tablas se agregaron en la central en T3, paso 4
+§3.8 de la [especificación](especificacion-aseguradoras.md): las tablas se agregaron en la central en T3, paso 4
 (2.96), y se quitan del taller ahora, con `tenants:migrate` (paso 1) ya en `main`. Agrega una migración de taller y no
 cambia el frontend, rutas, permisos, `error_code` ni códigos HTTP. Regla vigente en [reglas de negocio](reglas-de-negocio.md), 6.34.
 
@@ -1011,7 +1011,7 @@ cambia el frontend, rutas, permisos, `error_code` ni códigos HTTP. Regla vigent
 
 ### 2.103 T5, paso 3: alta completa de un taller (2026-11-26)
 
-Diseño aprobado por el usuario el 2026-11-26, según §3.9 de la [especificación](especificacion-aseguradoras.html) y el
+Diseño aprobado por el usuario el 2026-11-26, según §3.9 de la [especificación](especificacion-aseguradoras.md) y el
 paso 3 del plan de 2.101. Agrega dos comandos, el estado `provisioning` y una migración central; no cambia el frontend,
 rutas, permisos, `error_code` ni códigos HTTP. Regla vigente en [reglas de negocio](reglas-de-negocio.md), 6.34.
 
@@ -1036,7 +1036,7 @@ rutas, permisos, `error_code` ni códigos HTTP. Regla vigente en [reglas de nego
 
 ### 2.104 T5, paso 4: suspensión, reactivación y baja de un taller (2026-11-26)
 
-Diseño aprobado por el usuario el 2026-11-26, según §3.9 y §7.3 de la [especificación](especificacion-aseguradoras.html),
+Diseño aprobado por el usuario el 2026-11-26, según §3.9 y §7.3 de la [especificación](especificacion-aseguradoras.md),
 P9, TD11 y el paso 4 del plan de 2.101, con las decisiones de 2.94. Agrega tres comandos, el estado `cancelled`, una
 migración central y la pantalla de taller suspendido del frontend. No agrega rutas, permisos, `error_code` ni códigos
 HTTP: `403 TENANT_SUSPENDED` y `404 TENANT_NOT_FOUND` ya existían. Regla vigente en [reglas de negocio](reglas-de-negocio.md), 6.17 y 6.34.
@@ -1058,7 +1058,7 @@ HTTP: `403 TENANT_SUSPENDED` y `404 TENANT_NOT_FOUND` ya existían. Regla vigent
 
 ### 2.105 T5, paso 5: restauración de un taller y runbooks (2026-11-26)
 
-Diseño aprobado por el usuario el 2026-11-26, según §3.9 de la [especificación](especificacion-aseguradoras.html) y el
+Diseño aprobado por el usuario el 2026-11-26, según §3.9 de la [especificación](especificacion-aseguradoras.md) y el
 paso 5 del plan de 2.101, con las decisiones de 2.94. La fecha de baja ya estaba hecha (paso 4, 2.104). Agrega un
 comando y una migración central, y los procedimientos operativos en [`deployment.md`](produccion.md). No
 cambia el frontend, rutas, permisos, `error_code` ni códigos HTTP. Regla vigente en [reglas de negocio](reglas-de-negocio.md), 6.34.
@@ -1084,7 +1084,7 @@ Con este paso, T5 queda completo.
 ### 2.106 Tarea P8: fotos y firmas a privado, diseño, paso 1 (firma), paso 2 (fotos) y paso 3 (comando) (2026-11-26)
 
 Diseño aprobado por el usuario el 2026-11-26. Resuelve la deuda #15 según P8 (§3.7 de la
-[especificación](especificacion-aseguradoras.html)): después de T4, primero la firma y después las fotos. Hasta
+[especificación](especificacion-aseguradoras.md)): después de T4, primero la firma y después las fotos. Hasta
 ahora, la firma de entrega, las fotos de recepción y las de diagnóstico se guardaban en el disco `public`, con URL
 permanente y sin permiso ni auditoría. Regla vigente en [reglas de negocio](reglas-de-negocio.md), 6.12.
 
@@ -1588,7 +1588,7 @@ corrió en el servidor: Claude no tiene acceso por SSH (la clave pide frase).
 
 ### 2.136 Avisos de cobro a la aseguradora (M11, V7 reabierta, 2026-12-07)
 
-Última parte de M11 ([especificación](especificacion-aseguradoras.html), §9). V7 estaba cerrada como "sin recordatorios"
+Última parte de M11 ([especificación](especificacion-aseguradoras.md), §9). V7 estaba cerrada como "sin recordatorios"
 (decisión D, 2026-10-29) y M11 se había limitado a los reportes (2.71). El usuario la reabrió el 2026-12-07. Reglas
 vigentes en [reglas de negocio](reglas-de-negocio.md), 6.39.
 
@@ -1622,11 +1622,11 @@ servidor.
 |---|---|
 | Decisión | Del usuario: la [deuda #13](deuda-tecnica.md) pasa a resuelta |
 | Motivo | Lo que la originó (sin aseguradora, siniestro, póliza ni deducible; sin factura dividida ni cuentas por cobrar por aseguradora) ya está en el código: M1 a M12 y P10, con los avisos de cobro desde 2.136 y su despliegue en 2.137. Sus preguntas abiertas se respondieron con decisiones del usuario y de la especificación |
-| Lo que queda | Solo validaciones externas, que no dependen del código: la confirmación escrita del contador sobre la parte fiscal (V21), V3, V5 y V13 sin respuesta (no bloquean) y la parte legal. Siguen en el [roadmap](roadmap.md), "Pendiente sin fase", con su detalle en el §10 de la [especificación](especificacion-aseguradoras.html). Si una respuesta cambia una regla, se abre una tarea nueva |
+| Lo que queda | Solo validaciones externas, que no dependen del código: la confirmación escrita del contador sobre la parte fiscal (V21), V3, V5 y V13 sin respuesta (no bloquean) y la parte legal. Siguen en el [roadmap](roadmap.md), "Pendiente sin fase", con su detalle en el §10 de la [especificación](especificacion-aseguradoras.md). Si una respuesta cambia una regla, se abre una tarea nueva |
 
 ### 2.139 Cierre de V3, V5 y V13 (validaciones externas, 2026-12-07)
 
-Decisiones del usuario sobre las preguntas del §10.1 de la [especificación](especificacion-aseguradoras.html) que seguían
+Decisiones del usuario sobre las preguntas del §10.1 de la [especificación](especificacion-aseguradoras.md) que seguían
 sin respuesta. Solo documentación: ninguna cambia una regla de negocio ni el código.
 
 | Tema | Decisión |
@@ -1671,7 +1671,7 @@ corrió en el servidor: Claude no tiene acceso por SSH (la clave pide frase).
 
 Respuesta de un asesor legal a la parte legal de V14, la última validación externa abierta (2.139). Marco citado: Ley
 N.º 7593/2025 de Protección de Datos Personales (exigible desde noviembre de 2027), Ley N.º 125/91 y Código Civil. El
-detalle está en el §10.1 de la [especificación](especificacion-aseguradoras.html). Solo documentación: no cambia ninguna
+detalle está en el §10.1 de la [especificación](especificacion-aseguradoras.md). Solo documentación: no cambia ninguna
 regla de negocio ni el código.
 
 | Tema | Decisión |
@@ -1687,7 +1687,7 @@ regla de negocio ni el código.
 ### 2.143 Confirmaciones de la contadora C1–C4 (2026-12-11)
 
 Respuestas de la contadora a las confirmaciones opcionales del cuestionario sobre las decisiones tomadas con sus
-respuestas del 2026-11-24 (2.83 a 2.87). El detalle está en el §10.1 de la [especificación](especificacion-aseguradoras.html).
+respuestas del 2026-11-24 (2.83 a 2.87). El detalle está en el §10.1 de la [especificación](especificacion-aseguradoras.md).
 Solo documentación: las cuatro decisiones se mantienen y no cambian ninguna regla ni el código.
 
 | Tema | Decisión |
@@ -2457,6 +2457,22 @@ Otras recomendaciones confirmadas: distinguir un depósito en garantía de un an
 Consecuencias en el plan: C-1 a C-4 quedan resueltas y la Fase 2B y CON-02 dejan de estar bloqueadas, pero sus diseños
 cambian. El recibo `ANT-` de COB-08 pasa a ser una factura de anticipo con la factura final por la diferencia, y CON-02
 suma las procesadoras, sus liquidaciones y sus retenciones. Los nuevos diseños se presentan antes de implementar.
+
+### 2.190 Cierre de la especificación de aseguradoras y N-3 (2026-12-18)
+
+Una revisión de la [especificación de aseguradoras](especificacion-aseguradoras.md) del 2026-12-18 comprobó que ya no
+tiene nada pendiente. Las líneas E, T y M están implementadas y en el servidor desde el 2026-12-07 (2.137). Las
+validaciones externas están respondidas o cerradas; las últimas fueron V14 (2.142) y C1–C4 (2.143). Decisiones del
+usuario:
+
+| Tema | Decisión |
+|---|---|
+| Especificación | Se cierra como registro y pasa de HTML a Markdown (`especificacion-aseguradoras.md`) sin cambiar el contenido. Lleva al principio un aviso de documento cerrado que remite a los documentos vigentes. Las referencias del resto de la documentación, incluido este historial, apuntan ahora al archivo nuevo: solo cambió la extensión del enlace |
+| Fuera de alcance | Lo que la especificación dejó fuera del MVP pasa al [plan FCS](plan-facturacion-cobros-siniestros.md). Los anticipos ya eran la Fase 2B. Convenios y tarifas (G7), facturas consolidadas de varias OT (G8) y coaseguro (G9) se suman a su §6.5. `modulos.md` ya no remite a la especificación para eso |
+| N-3 (plazo de conservación) | Respondida con los 5 años de G10: los dio la contadora el 2026-11-24 (2.83) y el asesor legal los mantuvo (2.142). El borrado físico de los adjuntos de las notas de crédito (FAC-03) y de los documentos de siniestros dados de baja queda sin bloqueo, pero necesita su diseño antes de implementarse. Hasta entonces los archivos se conservan, como hoy |
+| Ideas descartadas | El directorio compartido de aseguradoras en la base central (§3.1) y la identidad central de usuarios entre talleres (§3.4) no se registran como pendientes. Si vuelven, se tratan como una tarea nueva |
+
+No cambia el código ni ninguna regla: en las reglas 6.24 y 6.28 solo cambia el texto del plazo de conservación.
 
 ---
 

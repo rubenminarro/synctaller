@@ -273,7 +273,7 @@ Validaciones proporcionales: en cada tarea, los tests del módulo tocado; la sui
    `GET invoices/{i}/history`.
 9. **Frontend:** panel del timbrado, verificación y adjuntos de la nota, pestaña de historial, aviso de documento sin
    copia del emisor.
-10. **Dependencias:** Fase 0; N-3 para el borrado de adjuntos; FAC-01 para FAC-08. N-2 respondida el 2026-12-15
+10. **Dependencias:** Fase 0; N-3 para el borrado de adjuntos (respondida el 2026-12-18, historial 2.190); FAC-01 para FAC-08. N-2 respondida el 2026-12-15
     (historial 2.160).
 11. **Riesgos:** el refactor de `ClaimDocumentService` (se cubre con `ClaimDocumentTest` sin cambios).
 12. **Pruebas:** cambiar el RUC del taller no altera una factura emitida; `ClaimDocumentTest` en verde; aviso de
@@ -501,7 +501,7 @@ una factura de la aseguradora, o al revés, se valida con la contadora caso por 
 |---|---|---|---|
 | N-1 | Numeración al cambiar de timbrado en el mismo establecimiento y punto | D-02 | INT-02 definitiva |
 | N-2 | Datos del emisor que deben constar y conservarse en factura y nota de crédito | Respondida por la contadora el 2026-12-15 (historial 2.160) | Nada |
-| N-3 | Plazo de conservación de documentos y adjuntos fiscales (G10) | — | FAC-03 (borrado de adjuntos) |
+| N-3 | Plazo de conservación de documentos y adjuntos fiscales (G10) | Respondida el 2026-12-18 (historial 2.190): 5 años, la respuesta de G10 de la contadora (2026-11-24, historial 2.83), que el asesor legal mantuvo (2.142) | Nada: el borrado físico de adjuntos de FAC-03 espera su diseño |
 | N-4 | Requisitos y calendario de SIFEN para el taller | — | Proyecto futuro |
 
 ### 6.5 Fuera de alcance (proyectos futuros)
@@ -510,6 +510,10 @@ una factura de la aseguradora, o al revés, se valida con la contadora caso por 
 * Emisión de notas de crédito fiscales desde el sistema.
 * Importación de extractos bancarios y conciliación automática.
 * Aplicación automática de saldos a favor y anticipos.
+* Convenios y tarifas acordadas con las aseguradoras, y repuestos que provee la aseguradora (G7 de la
+  [especificación](especificacion-aseguradoras.md)).
+* Facturas consolidadas de varias OT para una aseguradora (G8).
+* Coaseguro: más de una aseguradora por siniestro (G9).
 * Módulos contratados por taller.
 * Contabilidad general.
 
@@ -532,7 +536,7 @@ una factura de la aseguradora, o al revés, se valida con la contadora caso por 
 | 1 | FAC-04 | COMPLETADO el 2026-12-15 (historial 2.161) | — |
 | 1 | FAC-05 | COMPLETADO el 2026-12-15 (historial 2.163) | — |
 | 1 | FAC-02 | COMPLETADO el 2026-12-15 (historial 2.164) | — |
-| 1 | FAC-03 | COMPLETADO el 2026-12-16 (historial 2.165); el borrado físico de adjuntos espera N-3 | — |
+| 1 | FAC-03 | COMPLETADO el 2026-12-16 (historial 2.165); el borrado físico de adjuntos, a los 5 años (N-3, respondida el 2026-12-18, historial 2.190), espera su diseño | — |
 | 1 | FAC-06 | COMPLETADO el 2026-12-16 (historial 2.166) | — |
 | 1 | FAC-07 | COMPLETADO el 2026-12-16 (historial 2.167) | — |
 | 1 | FAC-08 | COMPLETADO el 2026-12-16 (historial 2.168, [diseño](diseno-fac-08.md)) | — |
