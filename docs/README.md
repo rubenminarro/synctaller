@@ -31,6 +31,7 @@ la discrepancia se registra en la [deuda técnica](deuda-tecnica.md).
 | [`diseno-sin-04.md`](diseno-sin-04.md) | Diseño de SIN-04: línea de tiempo del siniestro |
 | [`diseno-sin-05.md`](diseno-sin-05.md) | Diseño de SIN-05: regresión de R-1 y concurrencia del reparto |
 | [`diseno-con-01.md`](diseno-con-01.md) | Diseño de CON-01: cuentas bancarias del taller |
+| [`diseno-con-02.md`](diseno-con-02.md) | Diseño de CON-02: acreditación de los cobros y liquidaciones de tarjeta |
 
 Fuera de `docs/`: las convenciones del backend y del frontend están en `backend/CLAUDE.md` y `frontend/CLAUDE.md`, y el
 contrato de la API es el código (`backend/routes/api.php`, los Form Requests y los Resources, con el formato común de
