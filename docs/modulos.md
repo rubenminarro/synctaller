@@ -273,7 +273,7 @@ Todos **COMPLETADOS** según el [criterio](#criterio), salvo la caja (**EN DESAR
 |---|---|
 | Objetivo | Confirmar acreditaciones y registrar comisiones, diferencias y pagos en lote ([plan](plan-facturacion-cobros-siniestros.md), Fase 3) |
 | Implementado | CON-01 (2026-12-18, historial 2.188, [diseño](diseno-con-01.md)): cuentas bancarias del taller con nombre, banco, tipo, número, titular, estado y notas; banco y número únicos; pantalla `/bank-accounts` |
-| Pendiente | CON-02 (acreditación) espera la validación contable C-3 y C-4; después CON-03 a CON-05 |
+| Pendiente | CON-02 (acreditación) sin bloqueo desde la validación de C-3 y C-4 (2026-12-18, historial 2.189): falta su diseño, con liquidaciones de la procesadora y sus retenciones; después CON-03 a CON-05 |
 | Reglas | `reglas-de-negocio.md` 6.48 |
 | Depende de | Caja (Fase 2A) y autorización adicional (SEG-04) |
 | Tests | `BankAccount` 7 |
