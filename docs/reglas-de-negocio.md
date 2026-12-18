@@ -492,7 +492,7 @@ Cada cambio de regla actualiza este documento en la misma rama.
   con usuario, IP y user agent.
   * Modelos auditados: `Part`, `Service`, `Budget`, `BudgetItem`, `BudgetClientAcceptance`, `PartSupplier`, `Invoice`, `InvoiceItem`, `Payment`,
     `SupplierPayment`, `Purchase`, `PurchaseItem`, `User`, `Role`, `Permission`, `Client`, `Vehicle`, `Mechanic`,
-    `InvoiceStamp`, `MaintenancePlan`, `DiagnosticItemTemplate`, `Insurer`, `InsurerContact`, `Claim`, `ClaimDocument` (sin su ruta interna),
+    `InvoiceStamp`, `MaintenancePlan`, `DiagnosticItemTemplate`, `BankAccount` (6.48), `Insurer`, `InsurerContact`, `Claim`, `ClaimDocument` (sin su ruta interna),
     `InsurerAuthorization`, `InsurerAuthorizationItem`, `InternalException`, `WorkOrderAllocation`, `WorkOrderAllocationLine`, `InvoiceCreditNote` e `InvoiceCreditNoteItem`.
   * **Un modelo nuevo con precios, dinero, seguridad o datos maestros debe usar el trait.**
   * El stock ya se audita en `inventory_movements`.
@@ -1607,3 +1607,29 @@ registra nada ni cambia ninguna regla.
 * **Enlaces:** `link` (`budget`, `work_order`, `invoice` o `delivery`) solo con el permiso del detalle; las autorizaciones
   llevan al presupuesto, los repartos a la OT y las notas de crédito, retenciones y pagos a la factura.
 * **Contrato:** ruta nueva; no cambia ningún campo, permiso, `error_code` ni código HTTP existente.
+
+## 6.48 Cuentas bancarias del taller
+
+Tarea CON-01 de la línea FCS, Fase 3 ([`diseno-con-01.md`](diseno-con-01.md), aprobado por el usuario el 2026-12-18,
+historial 2.187). Implementado el 2026-12-18 (historial 2.188; `BankAccountService`).
+
+* **Qué es:** el catálogo de las cuentas del taller (`bank_accounts`) en las que se acreditan los cobros. No tiene saldo
+  ni movimientos; la acreditación (CON-02), los lotes (CON-03) y la conciliación (CON-04) la usarán.
+* **Datos:** nombre para mostrar (obligatorio, hasta 80 caracteres, único), banco (obligatorio, hasta 100), tipo
+  (`account_type`, `BankAccountType`: `checking` "Cuenta corriente" o `savings` "Caja de ahorro"), número (obligatorio,
+  hasta 50, solo letras, números, guiones y puntos), titular (opcional, hasta 150; vacío se entiende que es el taller),
+  estado (`is_active`, activa por defecto) y notas (opcionales, hasta 1000). Solo guaraníes, sin campo de moneda. Los
+  textos de una línea se guardan sin espacios de más.
+* **Banco y número únicos** sin distinguir mayúsculas ni espacios de más → `BANK_ACCOUNT_DUPLICATED` (409), también al
+  editar. El índice único de la base sobre las dos columnas es la segunda barrera.
+* **Inactiva:** sigue visible en lo que ya la usa y, desde CON-02, no se elige en operaciones nuevas.
+* **Baja:** en CON-01 nada usa una cuenta, así que siempre se puede eliminar. Desde CON-02, una cuenta usada responderá
+  `BANK_ACCOUNT_IN_USE` (409) y se desactivará en su lugar.
+* **Auditoría:** `BankAccount` usa `Auditable` (`bank_account`: alta, modificación y baja).
+* **API:** `GET bank-accounts` (paginado; `search` por nombre, banco o número, `is_active`, `per_page` hasta 100; activas
+  primero y después por nombre), `GET bank-accounts/{id}`, `POST bank-accounts` (201), `PATCH bank-accounts/{id}` (todos
+  los campos opcionales, pero los obligatorios no se vacían) y `DELETE bank-accounts/{id}`.
+* **Permisos:** `bank-accounts.index` y `.show` (administrador y cajero); `bank-accounts.store`, `.update` y `.destroy`
+  (solo administrador). Migración `000104` para los talleres existentes.
+* **Qué no cambia:** cobros, pagos a proveedores y retenciones. El campo `bank` de los cobros y pagos sigue siendo el banco
+  del cheque (texto libre), no una cuenta del taller.

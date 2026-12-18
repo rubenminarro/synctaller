@@ -61,6 +61,7 @@ export const AUDITABLE_TYPES: Record<string, string> = {
   invoice_stamp: 'Timbrado',
   establishment: 'Establecimiento',
   cash_register: 'Caja',
+  bank_account: 'Cuenta bancaria',
   collection_action: 'Gestión de cobranza',
   insurer_requirement: 'Requisito de aseguradora',
   claim_requirement_check: 'Requisito marcado en el siniestro',

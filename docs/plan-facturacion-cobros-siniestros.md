@@ -486,6 +486,9 @@ diseño técnico listo, pero su implementación espera C-1 y C-2.
 | C-3 | Comisiones de tarjeta: ¿gasto aparte, sin afectar lo cobrado? | — | CON-02 |
 | C-4 | Diferencias entre lo cobrado y lo acreditado | — | CON-02 |
 
+El cuestionario de C-1 a C-4 para la contadora, con preguntas numeradas por tema, se armó el 2026-12-18 (historial
+2.187). Sin respuesta todavía.
+
 ### 6.4 Requieren validación normativa
 
 | # | Cuestión | Decisión | Bloquea |
@@ -529,7 +532,7 @@ diseño técnico listo, pero su implementación espera C-1 y C-2.
 | 1 | FAC-08 | COMPLETADO el 2026-12-16 (historial 2.168, [diseño](diseno-fac-08.md)) | — |
 | 2A | COB-01 a COB-06 | COMPLETADA el 2026-12-17: [diseño de COB-01 a COB-04](diseno-cob-caja.md) aprobado el 2026-12-16; COB-01 COMPLETADO el 2026-12-16 (historial 2.170); COB-02 a COB-04 COMPLETADO el 2026-12-16 (historial 2.171); [diseño de COB-05 y COB-06](diseno-cob-cobranza.md) aprobado el 2026-12-17 (historial 2.172); COB-05 COMPLETADO el 2026-12-17 (historial 2.173); COB-06 COMPLETADO el 2026-12-17 (historial 2.174) | — (Fase 1, D-07a a D-07d y D-16 resueltas el 2026-12-16) |
 | 2B | COB-07 a COB-09 | PENDIENTE | C-1, C-2 |
-| 3 | CON-01 a CON-05 | PENDIENTE | Fase 2A, C-3, C-4 |
+| 3 | CON-01 a CON-05 | EN CURSO: [diseño de CON-01](diseno-con-01.md) aprobado el 2026-12-18 (historial 2.187); CON-01 COMPLETADO el 2026-12-18 (historial 2.188); CON-02 a CON-05 PENDIENTES | CON-02: C-3 y C-4, en el cuestionario para la contadora del 2026-12-18 (historial 2.187); CON-01 sin bloqueo (Fase 2A completa) |
 | 4 | SIN-01 a SIN-05 | COMPLETA el 2026-12-18: [diseño de SIN-01](diseno-sin-01.md) aprobado el 2026-12-17 (historial 2.176); SIN-01 COMPLETADO el 2026-12-17 (historial 2.177); [diseño de SIN-02](diseno-sin-02.md) aprobado el 2026-12-17 (historial 2.178); SIN-02 COMPLETADO el 2026-12-17 (historial 2.179); [diseño de SIN-03](diseno-sin-03.md) aprobado el 2026-12-17 (historial 2.180); SIN-03 COMPLETADO el 2026-12-17 (historial 2.181); [diseño de SIN-04](diseno-sin-04.md) aprobado el 2026-12-18 (historial 2.182); SIN-04 COMPLETADO el 2026-12-18 (historial 2.183); [diseño de SIN-05](diseno-sin-05.md) aprobado el 2026-12-18 (historial 2.184); SIN-05 COMPLETADO el 2026-12-18 (historial 2.185 y 2.186) | — (Fase 0 completa el 2026-12-15) |
 | 5 | ASE-01 a ASE-03 | PENDIENTE | Fase 3 (la Fase 2A y SIN-01 ya están completas) |
 | 6 | VAL-01 a VAL-07 | PENDIENTE | Fases 0 a 5 |

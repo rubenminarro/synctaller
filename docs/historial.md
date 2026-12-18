@@ -2387,6 +2387,39 @@ queda completa (P-8). Sin migraciones, rutas, permisos ni `error_code` nuevos, y
 | Tests | `AllocationIntegrityTest` (5): el ciclo completo (dos facturas, cobro, nota anulada y vuelta a cargar, anulación del pago y la factura, versión nueva y su facturación, segunda factura rechazada) con las invariantes en cada paso; R-1 con SEG-04 (la aprobación recibe `CREDIT_NOTE_ALLOCATION_SUPERSEDED` y la solicitud queda pendiente); dos OT del siniestro con el deducible entero en la modalidad neta; cada invariante rota detectada por el servicio y el comando; taller inexistente. Después de la corrección: `tests/Feature/Claims` (93, 2946 aserciones) y `OperationApprovals` (12, 337 aserciones) en verde |
 | Navegador | Sin revisión: la entrega no toca pantallas |
 
+### 2.187 Cuestionario contable C-1 a C-4 y diseño de las cuentas bancarias (CON-01, 2026-12-18)
+
+Con la Fase 4 completa, lo que sigue de la línea FCS depende de las validaciones contables de la sección 6.3 del
+[plan](plan-facturacion-cobros-siniestros.md): C-1 y C-2 bloquean la Fase 2B y C-3 y C-4 bloquean CON-02. El 2026-12-18
+se armó el cuestionario para la contadora, con el funcionamiento actual, un ejemplo y preguntas numeradas por tema,
+sin suponer respuestas. Se entrega como archivo Markdown, fuera del repositorio. Mientras llegan las respuestas, se
+escribió el [diseño de CON-01](diseno-con-01.md), que no depende de ellas. El usuario lo aprobó el 2026-12-18 con las
+seis preguntas de su sección 9 respondidas según la propuesta. Solo documentación: el código llega con la entrega.
+
+| Decisión | Resolución | Motivo |
+|---|---|---|
+| P-1 Entrega | CON-01 sola, ahora | Es chica y deja el catálogo listo para cuando lleguen C-3 y C-4; hasta CON-02 solo sirve para cargar las cuentas |
+| P-2 Cuenta en el cobro | No se pide: la registra la acreditación (CON-02) | Es lo que dice el plan; el cobro no cambia |
+| P-3 Cuenta en el pago a proveedor | No, fuera de la Fase 3 | El plan concilia cobros, no pagos |
+| P-4 Datos obligatorios | Nombre, banco, tipo y número; titular y notas opcionales | Sin titular se entiende que es el taller |
+| P-5 Moneda | Solo guaraníes, sin campo de moneda | Como el resto del sistema |
+| P-6 Orden | El del plan: CON-01 → CON-02 → CON-03 → CON-04 → CON-05; CON-02 espera C-3 y C-4 | — |
+
+### 2.188 Cuentas bancarias del taller (CON-01, 2026-12-18)
+
+Entrega de CON-01 según su [diseño](diseno-con-01.md) (2.187). Reglas en 6.48. No cambia ningún contrato, permiso,
+`error_code` ni código HTTP existente.
+
+| Tema | Resolución |
+|---|---|
+| Datos | Migración `000103`: `bank_accounts`, con nombre único e índice único sobre banco y número. Enum `BankAccountType` (`checking`, `savings`). `BankAccount` usa `Auditable` |
+| Unicidad | `BankAccountService` recorta y colapsa los espacios de los textos de una línea antes de guardar, y compara banco y número en minúsculas, con la fila bloqueada: `BANK_ACCOUNT_DUPLICATED` (409). En SQLite, `LOWER()` solo pasa a minúsculas las letras ASCII: una mayúscula acentuada guardada (p. ej. "ITAÚ") no coincide con su minúscula. En MySQL compara la intercalación de la columna |
+| Baja | Sin control de uso: en CON-01 nada usa una cuenta. `BANK_ACCOUNT_IN_USE` llega con CON-02 |
+| Permisos | Migración `000104` (cinco `bank-accounts.*`, como la `000090` de las cajas) y `RolesAndPermissionsSeeder`: administrador todos, cajero `index` y `show` |
+| Frontend | `features/bank-accounts`: `BankAccountsPage` (`DataTable` con búsqueda y filtro por estado, alta y edición en `FormModal`, baja en `DeleteDialog`), `bankAccountInput` para el cuerpo del request; ruta `/bank-accounts` y "Cuentas bancarias" en el grupo Caja del menú; `bank_account` en las entidades de la auditoría |
+| Tests | `BankAccountTest` (7, 102 aserciones): alta, listado con búsqueda y filtro, edición, desactivación y auditoría, unicidad normalizada, validación, baja, permisos por rol y migración sobre un taller existente. `tests/Feature/Seeders`, `Roles`, `Access` y `Audit` (43, 491 aserciones) en verde. Vitest: `BankAccountsPage.test.tsx` (6) |
+| Navegador | Revisión en Chrome headless sobre SQLite: administrador (alta, duplicado con el aviso del 409, alta con titular, desactivación, baja y auditoría), cajero (solo lista, sin botones) y recepcionista (sin el menú; 403 en `/bank-accounts`) |
+
 ---
 
 ## 3. Frontend
