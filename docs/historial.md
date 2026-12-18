@@ -2310,6 +2310,40 @@ tarea de la Fase 4 de la línea FCS. Regla 6.46.
 | Revisión en navegador | Sobre una base SQLite temporal: el administrador registró una autorización sin motivo (422 con el error en la línea) y con motivo y vigencia vencida, y vio la alerta del resumen y el marcador del tablero; la recepcionista cargó el plazo (30 días), dos requisitos y el error del nombre repetido, marcó uno como cumplido con notas y vio la fecha propuesta (16/01/2027); el jefe de taller vio y pudo marcar; el cajero, ficha y lista sin acciones; mecánico y depósito, 403 en aseguradora, siniestro y tablero. Ajustes durante la revisión: el rótulo del plazo en la ficha ("Vigencia: N días por autorización") y el ancho mínimo del selector de decisión |
 | Tests | `InsurerAuthorizationValidityTest` (4) e `InsurerRequirementTest` (4); `InsurerAuthorizationTest`, `WorkOrderInsurerFlowTest` y `ClaimTestCase` adaptados al motivo obligatorio. Sobre MySQL 8.4.3, en bases temporales: los dos nuevos e `InsurerAuthorizationTest` (15). Vitest: `ClaimRequirements.test.tsx` nuevo, `AuthorizationFormModal.test.tsx` y `api.test.ts` ampliados. No se probó la vuelta atrás de las migraciones `000101` y `000102` |
 
+### 2.182 Diseño de la línea de tiempo del siniestro (SIN-04, 2026-12-18)
+
+Con SIN-03 en `main` y la CI en verde (`89455d4`), se escribió el [diseño de SIN-04](diseno-sin-04.md). El usuario lo
+aprobó el 2026-12-18 con las diez preguntas de su sección 9 respondidas según la propuesta. Solo documentación: el código
+llega con la entrega.
+
+| Decisión | Resolución | Motivo |
+|---|---|---|
+| P-1 Origen | Los eventos se derivan de las tablas existentes al consultar; sin tabla ni permisos nuevos | Los siniestros anteriores tienen su historia completa y ningún servicio cambia |
+| P-2 Sin fecha propia | Quedan fuera (rechazo y envío al cliente del presupuesto, respuestas a los extras, requisitos vueltos a pendiente); no se reconstruyen desde la auditoría | No se inventan datos; la auditoría es del administrador |
+| P-3 Alcance | Las seis categorías del plan más los hitos del siniestro, los presupuestos, las OT y los requisitos | Sin ellos la secuencia del trámite queda incompleta |
+| P-4 Anulados | Se muestran: el alta marcada como anulada o sustituida y la anulación con su motivo | La historia de un siniestro incluye lo que se corrigió |
+| P-5 Orden | Del más reciente al más antiguo; dentro del día, por hora o por el momento del registro | Lo último es lo que más se consulta; el desempate hace el orden estable |
+| P-6 Importes | Sí, con la indicación del IVA de cada evento | Autorización y reparto van sin IVA y la facturación con IVA: no se mezclan sin rótulo |
+| P-7 Paginación | Sin paginar | Un siniestro tiene decenas de eventos |
+| P-8 Ubicación | Tarjeta "Línea de tiempo" al final de la ficha del siniestro | Sigue el patrón de las demás tarjetas de la ficha |
+| P-9 Entregas | Todo SIN-04 en una entrega y una rama | Servicio, ruta y tarjeta son una sola pieza |
+| P-10 Exportación | Sin PDF ni CSV en esta entrega | Menor alcance; queda para cuando se pida |
+
+### 2.183 Línea de tiempo del siniestro (SIN-04, 2026-12-18)
+
+Implementación del [diseño de SIN-04](diseno-sin-04.md) (historial 2.182), autorizada por el usuario el 2026-12-18. Cuarta
+tarea de la Fase 4 de la línea FCS. Regla 6.47.
+
+| Tema | Decisión |
+|---|---|
+| Datos | Sin migraciones ni permisos nuevos. `ClaimTimelineService` arma los eventos al consultar, con una consulta por categoría y los nombres de los responsables en una sola; el enum `ClaimTimelineCategory` da las diez categorías y el permiso de cada una |
+| API | `GET claims/{claim}/timeline` con `claims.show`: `{ categories, events }`. Respecto del ejemplo del diseño, cada evento suma `reason` (el motivo de una anulación, baja o cancelación, como `cancellationReasonText`), `automatic` (cierres por entrega o cancelación, sin usuario) y `voided_label` (la insignia del alta no vigente, con el género del documento: "Anulada", "Anulado", "Sustituido", "Invalidada", "Dado de baja"…) |
+| Diferencias con el diseño | La retención va sin rótulo de IVA (`amount_includes_tax = null`) y no "con IVA" como decía la regla 6: su importe es el impuesto retenido. Los pagos enlazan a la factura, porque no tienen pantalla propia. Dos eventos registrados en el mismo segundo (la cancelación del siniestro y el cierre automático de su etapa) quedan en un orden estable pero sin significado |
+| Alcance | Como el resumen del siniestro: presupuestos y OT no cancelados de la recepción; facturas emitidas de esas OT, también las anuladas. Las entregas cuentan desde el alta del siniestro (y hasta su cancelación, si la hubo), para no atribuir a un siniestro nuevo la entrega de uno anterior |
+| Pantalla | Tarjeta "Línea de tiempo" al final de la ficha del siniestro, con el componente `timeline` de Tabler: ícono y color claro por categoría, filtro con un botón por categoría (todas activas por defecto), fecha con hora cuando la hay, importe con "con IVA" o "sin IVA", responsable o "Automático" y enlace al documento. Los enlaces usan `link-primary`: Tabler hace que un enlace dentro de un `h4` herede el color |
+| Revisión en navegador | Sobre una base SQLite temporal, en SIN-000002 (19 eventos de ocho categorías), SIN-000001 (cerrado) y SIN-000004 (cancelado): el administrador y el cajero vieron todas las categorías y el filtro ocultó facturación y pagos; la recepcionista, sin "Pagos"; el jefe de taller, sin "Facturación" ni "Pagos"; mecánico y depósito, 403. Ajustes durante la revisión: el título de las OT y los repartos ("OT OT-000020" pasó a "Orden de trabajo OT-000020" y "Reparto de OT-000020") y el color de los enlaces |
+| Tests | `ClaimTimelineTest` (6): todas las categorías y el orden, el pago con solo fecha antes de la factura del mismo día, cierre y reapertura por una entrega anulada, documento dado de baja y pago anulado con su motivo, siniestro cancelado con la etapa cerrada sola, cada categoría y cada enlace según el permiso de cuatro roles, 403 del mecánico y del depósito, 404 y la cantidad de consultas, que no crece con los eventos. También sobre MySQL 8.4.3, en bases temporales. Vitest: `ClaimTimeline.test.tsx` nuevo (3) |
+
 ---
 
 ## 3. Frontend

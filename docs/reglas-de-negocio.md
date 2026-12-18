@@ -1572,3 +1572,37 @@ Tarea SIN-03 de la línea FCS, Fase 4 ([`diseno-sin-03.md`](diseno-sin-03.md), r
   la lista; `.store`, `.update` y `.destroy` (administrador y recepcionista) para configurarlos; marcar con `claims.update`
   (administrador, recepcionista y jefe de taller). En los talleres existentes, migración `000102`.
 * **Contrato:** aditivo; no cambia ningún campo, permiso, `error_code` ni código HTTP existente.
+
+## 6.47 Línea de tiempo del siniestro
+
+Tarea SIN-04 de la línea FCS, Fase 4 ([`diseno-sin-04.md`](diseno-sin-04.md), reglas 1 a 9, aprobado por el usuario el
+2026-12-18, historial 2.182). Implementado el 2026-12-18 (historial 2.183; `ClaimTimelineService`). Solo lectura: no
+registra nada ni cambia ninguna regla.
+
+* **Ruta:** `GET claims/{claim}/timeline`, con `claims.show` (sin él, `403 FORBIDDEN`; mecánico y depósito). Responde
+  `{ categories, events }` con el siniestro en cualquier estado, sin paginar.
+* **Origen:** los eventos se derivan al consultar de los datos existentes; sin tabla ni permisos nuevos. Lo que no tiene
+  fecha propia queda fuera (rechazo y envío al cliente del presupuesto, respuestas a los extras, requisitos vueltos a
+  pendiente) y no se reconstruye desde la auditoría.
+* **Alcance:** los presupuestos (salvo cancelados) y las OT (salvo canceladas) de la recepción del siniestro, como el
+  resumen; las autorizaciones, los repartos confirmados, los documentos y las marcas de requisitos del siniestro; las facturas
+  emitidas de esas OT (también las anuladas) con sus notas de crédito, retenciones y pagos.
+* **Categorías y permisos** (`ClaimTimelineCategory`): `claim` y `budget` con `claims.show`; `stage` con
+  `claim-stages.index`; `authorization` con `insurer-authorizations.index`; `document` con `claim-documents.index`;
+  `requirement` con `insurer-requirements.index`; `work_order` con `work-orders.show`; `allocation` con
+  `work-order-allocations.show`; `invoice` (facturas, notas de crédito y retenciones) con `invoices.show`; `payment` con
+  `payments.show`. `categories` lista las incluidas, para no confundir "sin permiso" con "sin eventos".
+* **Cierre y reapertura:** cada entrega de la recepción registrada mientras el siniestro estaba vigente da "Siniestro
+  cerrado" en `delivered_at`; si se anuló, "Siniestro reabierto" en su `cancelled_at`. Son automáticos (`automatic`), como el
+  cierre de una etapa sin `ended_by`.
+* **Anulados (P-4):** el alta de un documento anulado, sustituido, invalidado o dado de baja se muestra con `voided` y su
+  insignia (`voided_label`: "Anulada", "Anulado", "Sustituida", "Sustituido", "Invalidada", "Dado de baja" o "Entrega
+  anulada"), y la anulación es otro evento con su motivo en `reason` («Duplicado · texto»).
+* **Orden (regla 4):** del más reciente al más antiguo, por `occurred_on` (fecha del taller) y dentro del día por
+  `occurred_at` o, en los eventos que solo tienen fecha (`occurred_at = null`: fecha del siniestro, autorización, envío a la
+  aseguradora, nota de crédito, retención y pago), por el momento en que se registró el dato.
+* **Importes (P-6):** `amount` con `amount_includes_tax`: sin IVA en la aprobación del presupuesto, la autorización y el
+  reparto; con IVA en la factura, la nota de crédito y el pago; `null` (sin rótulo) en la retención, que es impuesto retenido.
+* **Enlaces:** `link` (`budget`, `work_order`, `invoice` o `delivery`) solo con el permiso del detalle; las autorizaciones
+  llevan al presupuesto, los repartos a la OT y las notas de crédito, retenciones y pagos a la factura.
+* **Contrato:** ruta nueva; no cambia ningún campo, permiso, `error_code` ni código HTTP existente.
