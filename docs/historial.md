@@ -2528,6 +2528,28 @@ cuentas, auditoría, permisos, avisos, caja y aprobaciones; Vitest (38), ESLint 
 con administrador, un segundo administrador que aprobó la diferencia, cajero y recepcionista. Las migraciones no se
 probaron en MySQL, ni la doble acreditación concurrente que pide el diseño (sección 11): PENDIENTE DE VERIFICACIÓN.
 
+### 2.193 Verificación de CON-02a en MySQL (2026-12-18)
+
+Cierra lo que 2.192 dejó pendiente de verificación. El usuario lo pidió después del merge de CON-02a.
+
+* **Migraciones `000105` y `000106`:** la CI del merge (`12a4f73`) ya las había corrido en MySQL. El job
+  `backend-tests-mysql` pasó con 747 tests, incluido `PaymentSettlementTest`. Además, se migraron en el MySQL 8.4.3
+  local al dar de alta un taller de demostración con `tenants:create --demo`.
+* **Doble acreditación concurrente** (sección 11 del [diseño](diseno-con-02.md)): escenario nuevo `acreditacion` en
+  `tests/Manual/billing_concurrency.php`, que la CI corre en `backend-mysql` (2.158). Ocho procesos a la vez sobre un
+  mismo cobro por transferencia confirman, rechazan y, en las rondas pares, anulan el cobro. Comprueba en la base:
+  * se acepta como máximo una acreditación;
+  * si no se aceptó ninguna, es porque el cobro quedó anulado;
+  * nunca queda un cobro anulado con la acreditación confirmada;
+  * el saldo de la factura no cambia.
+* **Resultado** en MySQL 8.4.3 local, sobre bases descartables que se borraron al terminar:
+  * `acreditacion 8 4`: las 4 rondas ok, con 7 esperas de bloqueo cada una.
+  * `todos 8 2`: los 10 escenarios ok.
+  * Se vieron tres desenlaces: gana una confirmación; gana un rechazo y el cobro se anula después; y, tras la anulación,
+    las confirmaciones tardías reciben `PAYMENT_NOT_SETTLEABLE`.
+  * No se dio el caso en que la anulación del cobro pierde contra una confirmación (`PAYMENT_SETTLED`); lo cubre
+    `PaymentSettlementTest`.
+
 ---
 
 ## 3. Frontend
