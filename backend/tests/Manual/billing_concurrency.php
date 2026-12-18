@@ -7,7 +7,7 @@
  *   php tests/Manual/billing_concurrency.php <base del taller> [escenario|todos] [procesos] [rondas]
  *
  * Escenarios: emision, pagos, recibos, responsable, reparto, apertura y cierre (estos dos de caja, COB-02 a COB-04),
- * nota y deducible (SIN-05). Cada ronda arma sus datos, lanza N procesos que arrancan
+ * nota y deducible (SIN-05) y acreditacion (CON-02a). Cada ronda arma sus datos, lanza N procesos que arrancan
  * en el mismo instante y verifica el resultado en la base. Una excepción sin `error_code` de negocio (un 500 para el
  * usuario, incluido un deadlock) o un código no previsto es una falla. Después de cada ronda corre las invariantes del
  * reparto (`AllocationIntegrityService`, SIN-05): un hallazgo también es una falla. Sale con 0 si todo pasa.
@@ -34,7 +34,10 @@ use App\Enums\InsurerAuthorizationDecision;
 use App\Enums\InvoiceCondition;
 use App\Enums\InvoiceStatus;
 use App\Enums\PaymentMethod;
+use App\Enums\PaymentSettlementStatus;
+use App\Enums\PaymentStatus;
 use App\Exceptions\AppException;
+use App\Models\BankAccount;
 use App\Models\Budget;
 use App\Models\CashRegister;
 use App\Models\CashSession;
@@ -46,6 +49,7 @@ use App\Models\InvoiceStamp;
 use App\Models\Mechanic;
 use App\Models\OperationApproval;
 use App\Models\Payment;
+use App\Models\PaymentSettlement;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\WorkOrder;
@@ -63,6 +67,7 @@ use App\Services\InsurerAuthorizationService;
 use App\Services\InvoiceService;
 use App\Services\InvoiceWithholdingService;
 use App\Services\PaymentService;
+use App\Services\PaymentSettlementService;
 use App\Services\WorkOrderPartService;
 use App\Services\WorkOrderService;
 use Illuminate\Contracts\Console\Kernel;
@@ -78,7 +83,7 @@ $app->make(Kernel::class)->bootstrap();
 
 const CASHIER = 'caja1@mail.com.py';
 const ADMIN = 'admin@mail.com.py';
-const SCENARIOS = ['emision', 'pagos', 'recibos', 'responsable', 'reparto', 'apertura', 'cierre', 'nota', 'deducible'];
+const SCENARIOS = ['emision', 'pagos', 'recibos', 'responsable', 'reparto', 'apertura', 'cierre', 'nota', 'deducible', 'acreditacion'];
 
 /**
  * Activa el taller de la base indicada. Solo uno de demostración: el script escribe y anula documentos.
@@ -134,6 +139,13 @@ function cancelCreditNote(InvoiceCreditNote $creditNote, User $user): int
     return $result instanceof InvoiceCreditNote ? $result->id : fail('La anulación quedó pendiente de aprobación (SEG-04): la prueba necesita la política «none».');
 }
 
+function cancelPayment(Payment $payment, User $user): int
+{
+    $result = app(PaymentService::class)->cancel($payment, 'Prueba de concurrencia (CON-02a)', $user);
+
+    return $result instanceof Payment ? $result->id : fail('La anulación quedó pendiente de aprobación (SEG-04): la prueba necesita la política «none».');
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Proceso hijo: espera el instante de arranque y ejecuta sus operaciones en orden; una línea JSON por operación.
 // ---------------------------------------------------------------------------------------------------------------------
@@ -174,6 +186,13 @@ if (($argv[1] ?? null) === '--child') {
                 ], $cashier)->id,
                 'close' => closeSession(CashSession::findOrFail($op['session']), $cashier),
                 'cancelnote' => cancelCreditNote(InvoiceCreditNote::findOrFail($op['note']), $admin),
+                'settle' => app(PaymentSettlementService::class)->confirm(Payment::findOrFail($op['payment']), [
+                    'bank_account_id' => $op['account'],
+                    'credited_on' => now()->toDateString(),
+                    'credited_amount' => $op['amount'],
+                ], $cashier)->id,
+                'reject' => app(PaymentSettlementService::class)->reject(Payment::findOrFail($op['payment']), 'Prueba de concurrencia (CON-02a)', $cashier)->id,
+                'cancelpay' => cancelPayment(Payment::findOrFail($op['payment']), $admin),
             };
         } catch (AppException $e) {
             $result['code'] = $e->getErrorCode() ?? 'SIN_CODIGO';
@@ -825,6 +844,62 @@ $scenarios['deducible'] = function (int $round) use ($database, $processes, $adm
     $confirmations === 1 || $failures[] = "Se confirmaron {$confirmations} borradores con el deducible entero (esperado 1).";
 
     $report = sprintf('deducible %s, %d confirmación; %s', $claim->deductible_amount, $confirmations, json_encode($summary['codes'], JSON_UNESCAPED_UNICODE));
+
+    return $failures;
+};
+
+/**
+ * Acreditación (CON-02a): sobre un mismo cobro por transferencia, procesos que confirman, rechazan y anulan el cobro a la
+ * vez. Una sola acreditación por cobro (columna única `open_payment_id`), ninguna si la anulación del cobro llegó antes,
+ * y nunca un cobro anulado con la acreditación confirmada.
+ */
+$scenarios['acreditacion'] = function (int $round) use ($database, $processes, $cashier, &$report): array {
+    $invoice = app(InvoiceService::class)->issue(makeDraft(InvoiceCondition::CREDIT, $cashier), stampId(), $cashier);
+    $payment = app(PaymentService::class)->register($invoice, [
+        'amount' => (int) $invoice->total,
+        'method' => PaymentMethod::TRANSFER->value,
+        'reference' => 'CON-02a',
+        'bank' => 'Banco de prueba',
+    ], $cashier);
+    $account = BankAccount::create([
+        'name' => 'Concurrencia '.Str::lower(Str::random(8)),
+        'bank_name' => 'Banco de prueba',
+        'account_type' => 'checking',
+        'account_number' => 'CON02A-'.Str::upper(Str::random(10)),
+    ]);
+    $balance = (string) $invoice->refresh()->balance();
+
+    // Con la anulación del cobro solo en la mitad de las rondas: en las otras compiten solo las acreditaciones.
+    $ops = collect(range(0, $processes - 1))->map(fn (int $i) => [match (true) {
+        $i === 0 && $round % 2 === 0 => ['op' => 'cancelpay', 'target' => 'cobro', 'payment' => $payment->id],
+        $i % 3 === 1 => ['op' => 'reject', 'target' => 'cobro', 'payment' => $payment->id],
+        default => ['op' => 'settle', 'target' => 'cobro', 'payment' => $payment->id, 'account' => $account->id, 'amount' => (int) $payment->amount],
+    }])->all();
+
+    $summary = classify(launch($database, $ops), [
+        'settle' => ['PAYMENT_ALREADY_SETTLED', 'PAYMENT_NOT_SETTLEABLE'],
+        'reject' => ['PAYMENT_ALREADY_SETTLED', 'PAYMENT_NOT_SETTLEABLE'],
+        'cancelpay' => ['PAYMENT_SETTLED'],
+    ]);
+    $failures = $summary['failures'];
+
+    $payment->refresh();
+    $settlements = PaymentSettlement::where('payment_id', $payment->id)->get();
+    $open = $settlements->whereNotNull('open_payment_id');
+    $confirmed = $settlements->where('status', PaymentSettlementStatus::CONFIRMED)->count();
+    $accepted = ($summary['ok']['settle cobro'] ?? 0) + ($summary['ok']['reject cobro'] ?? 0);
+    $cancelled = $payment->status === PaymentStatus::CANCELLED;
+
+    $open->count() <= 1 || $failures[] = "El cobro tiene {$open->count()} acreditaciones vigentes.";
+    $settlements->count() === $accepted || $failures[] = "Filas de acreditación: {$settlements->count()}; operaciones aceptadas: {$accepted}.";
+    // Gana una acreditación, o la anulación del cobro antes que ninguna. Con el rechazo ganador, anular el cobro es lo esperado.
+    $accepted <= 1 || $failures[] = "Se aceptaron {$accepted} acreditaciones del mismo cobro.";
+    $accepted === 1 || $cancelled || $failures[] = 'Ninguna acreditación se aceptó y el cobro sigue registrado.';
+    ! ($cancelled && $confirmed > 0) || $failures[] = 'El cobro quedó anulado con la acreditación confirmada.';
+    $cancelled || (string) $invoice->refresh()->balance() === $balance || $failures[] = 'La acreditación cambió el saldo de la factura.';
+
+    $report = sprintf('cobro %s, %d confirmadas, %d rechazadas, cobro %s, rechazos: %s', $payment->receipt_number ?? $payment->id, $confirmed,
+        $settlements->where('status', PaymentSettlementStatus::REJECTED)->count(), $cancelled ? 'anulado' : 'registrado', json_encode($summary['codes']));
 
     return $failures;
 };
