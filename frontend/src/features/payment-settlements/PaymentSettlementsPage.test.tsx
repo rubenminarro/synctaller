@@ -72,6 +72,10 @@ const rejected: PaymentSettlement = {
   credited_on: null,
   credited_amount: null,
   bank_charges: '0.00',
+  commission_amount: '0.00',
+  vat_withholding_amount: '0.00',
+  income_withholding_amount: '0.00',
+  card_settlement: null,
   difference_amount: '0.00',
   difference_reason: null,
   rejection_reason: 'Cheque sin fondos',
@@ -135,7 +139,7 @@ describe('PaymentSettlementsPage (CON-02a)', () => {
     permissions.list = ['payment-settlements.index', 'payment-settlements.confirm', 'payment-settlements.reject']
   })
 
-  it('la tarjeta no se confirma por cobro: se acredita con la liquidación', async () => {
+  it('la tarjeta no se confirma por cobro: se elige para la liquidación', async () => {
     renderPage()
 
     const transfer = (await screen.findByText('OP-5')).closest('tr')!
@@ -145,7 +149,7 @@ describe('PaymentSettlementsPage (CON-02a)', () => {
 
     const card = screen.getByText('OP-6').closest('tr')!
     expect(within(card).queryByRole('button', { name: /Confirmar la acreditación/ })).not.toBeInTheDocument()
-    expect(within(card).getByText('Con la liquidación de la procesadora')).toBeInTheDocument()
+    expect(within(card).getByText('Elegir y registrar la liquidación')).toBeInTheDocument()
     expect(within(card).getByRole('button', { name: /Rechazar/ })).toBeInTheDocument()
   })
 

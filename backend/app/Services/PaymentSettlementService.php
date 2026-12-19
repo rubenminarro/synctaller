@@ -15,6 +15,7 @@ use App\Models\OperationApproval;
 use App\Models\Payment;
 use App\Models\PaymentSettlement;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -73,7 +74,7 @@ class PaymentSettlementService
                 ]);
             }
 
-            $settlement = PaymentSettlement::create([
+            $settlement = $this->createOpen([
                 'payment_id' => $payment->id,
                 'open_payment_id' => $payment->id,
                 'status' => PaymentSettlementStatus::CONFIRMED,
@@ -107,7 +108,7 @@ class PaymentSettlementService
         return DB::transaction(function () use ($payment, $reason, $user) {
             $payment = $this->lockSettleable($payment);
 
-            $settlement = PaymentSettlement::create([
+            $settlement = $this->createOpen([
                 'payment_id' => $payment->id,
                 'open_payment_id' => $payment->id,
                 'status' => PaymentSettlementStatus::REJECTED,
@@ -128,6 +129,16 @@ class PaymentSettlementService
     {
         return DB::transaction(function () use ($settlement, $reason, $user, $reasonCode) {
             $settlement = $this->lockWithPayment($settlement);
+
+            // CON-02b (Q-3): la línea de una liquidación de tarjeta se anula con toda la liquidación, así su cabecera
+            // nunca queda descuadrada.
+            if ($settlement->card_settlement_id !== null) {
+                throw new PaymentSettlementException(
+                    'El cobro se acreditó con una liquidación de tarjeta: para sacarlo, el administrador anula la liquidación y la carga de nuevo.',
+                    409,
+                    'SETTLEMENT_NOT_CANCELLABLE'
+                );
+            }
 
             if (! in_array($settlement->status, [PaymentSettlementStatus::CONFIRMED, PaymentSettlementStatus::REJECTED], true)) {
                 throw new PaymentSettlementException(
@@ -186,7 +197,7 @@ class PaymentSettlementService
 
     public function load(PaymentSettlement $settlement): PaymentSettlement
     {
-        return $settlement->load(['payment.invoice', 'bankAccount', 'creator', 'canceller', 'pendingApproval.requester']);
+        return $settlement->load(['payment.invoice', 'bankAccount', 'cardSettlement.processor', 'creator', 'canceller', 'pendingApproval.requester']);
     }
 
     private function close(PaymentSettlement $settlement, int $userId, string $reason, ?CancellationReasonCode $reasonCode): void
@@ -219,15 +230,36 @@ class PaymentSettlementService
             );
         }
 
-        if (PaymentSettlement::where('payment_id', $payment->id)->open()->lockForUpdate()->exists()) {
-            throw new PaymentSettlementException(
-                'El cobro ya tiene una acreditación vigente: para cambiarla, el administrador la anula y se carga de nuevo.',
-                409,
-                'PAYMENT_ALREADY_SETTLED'
-            );
+        // Lectura sin bloqueo: el cobro bloqueado ya ordena a quienes lo acreditan. Con `lockForUpdate`, una búsqueda sin
+        // resultado bloquea el hueco del índice y dos acreditaciones de cobros distintos se trababan al insertar
+        // (deadlock en MySQL, encontrado en CON-02b). Si igual se cruzan, lo frena la columna única (`createOpen`).
+        if (PaymentSettlement::where('payment_id', $payment->id)->open()->exists()) {
+            throw $this->alreadySettled();
         }
 
         return $payment;
+    }
+
+    /**
+     * Crea una acreditación vigente. La columna única `open_payment_id` impide dos vigentes del mismo cobro aunque la
+     * comprobación previa no las haya visto: también vale para las líneas de una liquidación de tarjeta (CON-02b).
+     */
+    public function createOpen(array $attributes): PaymentSettlement
+    {
+        try {
+            return PaymentSettlement::create($attributes);
+        } catch (UniqueConstraintViolationException) {
+            throw $this->alreadySettled();
+        }
+    }
+
+    private function alreadySettled(): PaymentSettlementException
+    {
+        return new PaymentSettlementException(
+            'El cobro ya tiene una acreditación vigente: para cambiarla, el administrador la anula y se carga de nuevo.',
+            409,
+            'PAYMENT_ALREADY_SETTLED'
+        );
     }
 
     private function lockWithPayment(PaymentSettlement $settlement): PaymentSettlement
@@ -240,9 +272,10 @@ class PaymentSettlementService
     }
 
     /**
-     * Una cuenta inactiva no se elige en operaciones nuevas (CON-01, regla 3).
+     * Una cuenta inactiva no se elige en operaciones nuevas (CON-01, regla 3). También la usa la liquidación de
+     * tarjeta (CON-02b).
      */
-    private function activeAccount(int $id): BankAccount
+    public function activeAccount(int $id): BankAccount
     {
         $account = BankAccount::whereKey($id)->sharedLock()->firstOrFail();
 

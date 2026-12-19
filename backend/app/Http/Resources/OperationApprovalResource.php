@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Enums\CancellationReasonCode;
+use App\Models\CardSettlement;
 use App\Models\CashSession;
 use App\Models\OperationApproval;
 use App\Models\User;
@@ -33,6 +34,8 @@ class OperationApprovalResource extends JsonResource
                 'customer_name' => $invoice?->customer_name,
                 // COB-04: la sesión de caja del cierre con diferencia, para el enlace del detalle.
                 'cash_session_id' => $this->approvable instanceof CashSession ? $this->approvable_id : null,
+                // CON-02b: la liquidación de tarjeta con diferencia, para el enlace del detalle.
+                'card_settlement_id' => $this->approvable instanceof CardSettlement ? $this->approvable_id : null,
             ],
             'amount' => $this->amount,
             'document_date' => $this->document_date?->toDateString(),

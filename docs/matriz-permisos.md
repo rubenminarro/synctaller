@@ -181,6 +181,8 @@ de SEG-04 (migración `000094`). COB-05 (historial 2.173) crea `clients.statemen
 | `bank-accounts.store`, `.update`, `.destroy` | Configurar las cuentas | ✓ | | | | | |
 | `payment-settlements.index`, `.show`, `.confirm`, `.reject` | Bandeja de acreditaciones | ✓ | | | ✓ | | |
 | `payment-settlements.cancel` | Anular una acreditación (CON-02, P-4) | ✓ | | | | | |
+| `card-processors.index`, `.show` | Ver las procesadoras de tarjeta (CON-02b) | ✓ | | | ✓ | | |
+| `card-processors.store`, `.update`, `.destroy` | Configurar las procesadoras (CON-02b) | ✓ | | | | | |
 | `payment-batches.index`, `.show`, `.store` | Lotes de pago | ✓ | | | ✓ | | |
 | `payment-batches.cancel` | Anular un lote | ✓ | | | | | |
 | `bank-reconciliations.index`, `.store` | Conciliación contra el extracto | ✓ | | | ✓ | | |
@@ -189,8 +191,10 @@ de SEG-04 (migración `000094`). COB-05 (historial 2.173) crea `clients.statemen
 Rechazar una acreditación no anula el pago: el pago lo anula después el administrador, con motivo (CON-02).
 
 CON-01 (historial 2.188) crea los cinco `bank-accounts.*` (migración `000104`). CON-02a (historial 2.192) crea los seis
-`payment-settlements.*`, incluidos `.cancel` y `.approve-difference`, que la matriz no preveía (migración `000106`). Los
-demás permisos de esta fase todavía no existen; `card-processors.*` llega con CON-02b.
+`payment-settlements.*`, incluidos `.cancel` y `.approve-difference`, que la matriz no preveía (migración `000106`).
+CON-02b (historial 2.194) crea los cinco `card-processors.*` (migración `000109`); las liquidaciones de tarjeta usan los
+de `payment-settlements.*` (registrar y adjuntar con `.confirm`, anular con `.cancel`). Los demás permisos de esta fase
+todavía no existen.
 
 ### Fase 4: siniestros
 

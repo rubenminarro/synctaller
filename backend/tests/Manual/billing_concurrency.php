@@ -7,8 +7,8 @@
  *   php tests/Manual/billing_concurrency.php <base del taller> [escenario|todos] [procesos] [rondas]
  *
  * Escenarios: emision, pagos, recibos, responsable, reparto, apertura y cierre (estos dos de caja, COB-02 a COB-04),
- * nota y deducible (SIN-05) y acreditacion (CON-02a). Cada ronda arma sus datos, lanza N procesos que arrancan
- * en el mismo instante y verifica el resultado en la base. Una excepción sin `error_code` de negocio (un 500 para el
+ * nota y deducible (SIN-05), acreditacion (CON-02a) y liquidacion (CON-02b). Cada ronda arma sus datos, lanza N
+ * procesos que arrancan en el mismo instante y verifica el resultado en la base. Una excepción sin `error_code` de negocio (un 500 para el
  * usuario, incluido un deadlock) o un código no previsto es una falla. Después de cada ronda corre las invariantes del
  * reparto (`AllocationIntegrityService`, SIN-05): un hallazgo también es una falla. Sale con 0 si todo pasa.
  *
@@ -39,6 +39,8 @@ use App\Enums\PaymentStatus;
 use App\Exceptions\AppException;
 use App\Models\BankAccount;
 use App\Models\Budget;
+use App\Models\CardProcessor;
+use App\Models\CardSettlement;
 use App\Models\CashRegister;
 use App\Models\CashSession;
 use App\Models\Claim;
@@ -60,6 +62,7 @@ use App\Services\AllocationBillingService;
 use App\Services\AllocationIntegrityService;
 use App\Services\AllocationService;
 use App\Services\BudgetService;
+use App\Services\CardSettlementService;
 use App\Services\CashSessionService;
 use App\Services\ClaimService;
 use App\Services\CreditNoteService;
@@ -83,7 +86,7 @@ $app->make(Kernel::class)->bootstrap();
 
 const CASHIER = 'caja1@mail.com.py';
 const ADMIN = 'admin@mail.com.py';
-const SCENARIOS = ['emision', 'pagos', 'recibos', 'responsable', 'reparto', 'apertura', 'cierre', 'nota', 'deducible', 'acreditacion'];
+const SCENARIOS = ['emision', 'pagos', 'recibos', 'responsable', 'reparto', 'apertura', 'cierre', 'nota', 'deducible', 'acreditacion', 'liquidacion'];
 
 /**
  * Activa el taller de la base indicada. Solo uno de demostración: el script escribe y anula documentos.
@@ -146,6 +149,26 @@ function cancelPayment(Payment $payment, User $user): int
     return $result instanceof Payment ? $result->id : fail('La anulación quedó pendiente de aprobación (SEG-04): la prueba necesita la política «none».');
 }
 
+/**
+ * Liquidación de tarjeta sin comisión ni retenciones (CON-02b): lo acreditado es la suma de los cobros, sin diferencia.
+ */
+function registerCardSettlement(array $op, User $user): int
+{
+    $result = app(CardSettlementService::class)->register([
+        'card_processor_id' => $op['processor'],
+        'bank_account_id' => $op['account'],
+        'document_number' => $op['number'],
+        'stamp_number' => '16543210',
+        'document_date' => now()->toDateString(),
+        'credited_on' => now()->toDateString(),
+        'commission_vat_amount' => 0,
+        'credited_amount' => $op['amount'],
+        'lines' => array_map(fn (int $payment) => ['payment_id' => $payment, 'commission_amount' => 0], $op['payments']),
+    ], $user);
+
+    return $result instanceof CardSettlement ? $result->id : fail('La liquidación quedó pendiente de aprobación (SEG-04): la prueba no tiene diferencias.');
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Proceso hijo: espera el instante de arranque y ejecuta sus operaciones en orden; una línea JSON por operación.
 // ---------------------------------------------------------------------------------------------------------------------
@@ -193,6 +216,7 @@ if (($argv[1] ?? null) === '--child') {
                 ], $cashier)->id,
                 'reject' => app(PaymentSettlementService::class)->reject(Payment::findOrFail($op['payment']), 'Prueba de concurrencia (CON-02a)', $cashier)->id,
                 'cancelpay' => cancelPayment(Payment::findOrFail($op['payment']), $admin),
+                'cardsettle' => registerCardSettlement($op, $cashier),
             };
         } catch (AppException $e) {
             $result['code'] = $e->getErrorCode() ?? 'SIN_CODIGO';
@@ -900,6 +924,84 @@ $scenarios['acreditacion'] = function (int $round) use ($database, $processes, $
 
     $report = sprintf('cobro %s, %d confirmadas, %d rechazadas, cobro %s, rechazos: %s', $payment->receipt_number ?? $payment->id, $confirmed,
         $settlements->where('status', PaymentSettlementStatus::REJECTED)->count(), $cancelled ? 'anulado' : 'registrado', json_encode($summary['codes']));
+
+    return $failures;
+};
+
+/**
+ * Liquidación de tarjeta (CON-02b): tres cobros con tarjeta de dos facturas (A y B de la primera, C de la segunda).
+ * Compiten a la vez liquidaciones de {A, B} con el mismo número, de {C, B} con otro número (comparten B, pedido en
+ * orden inverso), el rechazo de C y, en las rondas pares, la anulación de B. Cada cobro queda como máximo en una
+ * acreditación vigente, un número no se repite en la procesadora, una liquidación aceptada tiene todas sus líneas y
+ * nunca queda un cobro anulado con la acreditación confirmada.
+ */
+$scenarios['liquidacion'] = function (int $round) use ($database, $processes, $cashier, &$report): array {
+    $first = app(InvoiceService::class)->issue(makeDraft(InvoiceCondition::CREDIT, $cashier), stampId(), $cashier);
+    $second = app(InvoiceService::class)->issue(makeDraft(InvoiceCondition::CREDIT, $cashier), stampId(), $cashier);
+    $card = fn (Invoice $invoice, int $amount) => app(PaymentService::class)->register($invoice, [
+        'amount' => $amount,
+        'method' => PaymentMethod::CARD->value,
+        'reference' => 'CON-02b',
+    ], $cashier);
+    $half = intdiv((int) $first->total, 2);
+    $payments = ['A' => $card($first, $half), 'B' => $card($first, $half), 'C' => $card($second, (int) $second->total)];
+    $account = BankAccount::create([
+        'name' => 'Concurrencia '.Str::lower(Str::random(8)),
+        'bank_name' => 'Banco de prueba',
+        'account_type' => 'checking',
+        'account_number' => 'CON02B-'.Str::upper(Str::random(10)),
+    ]);
+    $processor = CardProcessor::create(['name' => 'Procesadora '.Str::lower(Str::random(8))]);
+    $balances = [$first->id => (string) $first->refresh()->balance(), $second->id => (string) $second->refresh()->balance()];
+    $amount = fn (string ...$keys) => (int) collect($keys)->sum(fn (string $key) => $payments[$key]->amount);
+    $settle = fn (string $target, string $number, array $keys) => [
+        'op' => 'cardsettle', 'target' => $target, 'processor' => $processor->id, 'account' => $account->id, 'number' => $number,
+        'payments' => array_map(fn (string $key) => $payments[$key]->id, $keys), 'amount' => $amount(...$keys),
+    ];
+
+    $ops = collect(range(0, $processes - 1))->map(fn (int $i) => [match (true) {
+        $i === 0 && $round % 2 === 0 => ['op' => 'cancelpay', 'target' => 'B', 'payment' => $payments['B']->id],
+        $i === 1 => ['op' => 'reject', 'target' => 'C', 'payment' => $payments['C']->id],
+        $i % 2 === 0 => $settle('AB', "001-001-{$round}0001", ['A', 'B']),
+        default => $settle('CB', "001-001-{$round}0002", ['C', 'B']),
+    }])->all();
+
+    $summary = classify(launch($database, $ops), [
+        'cardsettle' => ['PAYMENT_ALREADY_SETTLED', 'PAYMENT_NOT_SETTLEABLE', 'CARD_SETTLEMENT_DUPLICATED'],
+        'reject' => ['PAYMENT_ALREADY_SETTLED'],
+        'cancelpay' => ['PAYMENT_SETTLED'],
+    ]);
+    $failures = $summary['failures'];
+
+    $ids = collect($payments)->map->id->all();
+    $lines = PaymentSettlement::whereIn('payment_id', $ids)->get();
+    $settlements = CardSettlement::where('card_processor_id', $processor->id)->withCount('lines')->get();
+    $accepted = ($summary['ok']['cardsettle AB'] ?? 0) + ($summary['ok']['cardsettle CB'] ?? 0);
+
+    foreach ($payments as $key => $payment) {
+        $open = $lines->where('payment_id', $payment->id)->whereNotNull('open_payment_id')->count();
+        $open <= 1 || $failures[] = "El cobro {$key} tiene {$open} acreditaciones vigentes.";
+        $payment->refresh()->status !== PaymentStatus::CANCELLED
+            || $lines->where('payment_id', $payment->id)->where('status', PaymentSettlementStatus::CONFIRMED)->isEmpty()
+            || $failures[] = "El cobro {$key} quedó anulado con la acreditación confirmada.";
+    }
+
+    $settlements->count() === $accepted || $failures[] = "Liquidaciones: {$settlements->count()}; registros aceptados: {$accepted}.";
+    $settlements->every(fn (CardSettlement $s) => $s->lines_count === 2) || $failures[] = 'Una liquidación quedó sin todas sus líneas.';
+    $settlements->groupBy('document_number')->every(fn ($group) => $group->count() === 1) || $failures[] = 'Un número de liquidación se repitió en la procesadora.';
+    // B está en las dos: a lo sumo una de ellas se acepta.
+    $accepted <= 1 || $failures[] = "Se aceptaron {$accepted} liquidaciones con el cobro B.";
+    $accepted === 1 || $payments['B']->status === PaymentStatus::CANCELLED
+        || $failures[] = 'Ninguna liquidación se aceptó y el cobro B sigue registrado.';
+
+    foreach ([$first, $second] as $invoice) {
+        $invoice->refresh();
+        $cancelledHere = collect($payments)->contains(fn (Payment $p) => $p->invoice_id === $invoice->id && $p->status === PaymentStatus::CANCELLED);
+        $cancelledHere || (string) $invoice->balance() === $balances[$invoice->id] || $failures[] = "La liquidación cambió el saldo de la factura {$invoice->number}.";
+    }
+
+    $report = sprintf('liquidaciones %s, cobro B %s, rechazo de C %s, códigos: %s', $settlements->pluck('document_number')->join(', ') ?: 'ninguna',
+        $payments['B']->status === PaymentStatus::CANCELLED ? 'anulado' : 'registrado', isset($summary['ok']['reject C']) ? 'aceptado' : 'no', json_encode($summary['codes']));
 
     return $failures;
 };

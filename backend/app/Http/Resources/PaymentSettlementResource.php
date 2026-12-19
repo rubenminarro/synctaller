@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Acreditación de un cobro (CON-02a, reglas 6.49). La diferencia la calcula el backend (regla 5).
+ * Acreditación de un cobro (CON-02a y CON-02b, reglas 6.49). La diferencia la calcula el backend (regla 5).
  *
  * @mixin PaymentSettlement
  */
@@ -46,6 +46,16 @@ class PaymentSettlementResource extends JsonResource
             'credited_on' => $this->credited_on?->toDateString(),
             'credited_amount' => $this->credited_amount,
             'bank_charges' => $this->bank_charges,
+            // CON-02b: en una línea de liquidación de tarjeta, su comisión (IVA incluido) y sus retenciones; 0 en el
+            // resto. La diferencia de una liquidación queda en su cabecera.
+            'commission_amount' => $this->commission_amount,
+            'vat_withholding_amount' => $this->vat_withholding_amount,
+            'income_withholding_amount' => $this->income_withholding_amount,
+            'card_settlement' => $this->cardSettlement === null ? null : [
+                'id' => $this->cardSettlement->id,
+                'document_number' => $this->cardSettlement->document_number,
+                'processor_name' => $this->cardSettlement->processor?->name,
+            ],
             'difference_amount' => $this->difference_amount,
             'difference_reason' => $this->difference_reason,
             'rejection_reason' => $this->rejection_reason,

@@ -38,6 +38,7 @@ import { PartDetailPage } from '@/features/parts/PartDetailPage'
 import { PartsPage } from '@/features/parts/PartsPage'
 import { CashRegistersPage } from '@/features/cash-registers/CashRegistersPage'
 import { BankAccountsPage } from '@/features/bank-accounts/BankAccountsPage'
+import { CardProcessorsPage } from '@/features/card-processors/CardProcessorsPage'
 import { PaymentSettlementsPage } from '@/features/payment-settlements/PaymentSettlementsPage'
 import { CashSessionsPage } from '@/features/cash-sessions/CashSessionsPage'
 import { CollectionsPage } from '@/features/collections/CollectionsPage'
@@ -88,6 +89,8 @@ const moduleRoutes: RouteObject[] = [
   // COB-01: cajas o puestos de cobro.
   guarded('cash-registers', 'cash-registers.index', <CashRegistersPage />),
   guarded('bank-accounts', 'bank-accounts.index', <BankAccountsPage />),
+  // CON-02b: procesadoras de tarjeta.
+  guarded('card-processors', 'card-processors.index', <CardProcessorsPage />),
   // CON-02a: acreditación de los cobros.
   guarded('payment-settlements', 'payment-settlements.index', <PaymentSettlementsPage />),
   // COB-02 a COB-04: sesiones de caja, movimientos y cierre con arqueo.

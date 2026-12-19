@@ -50,10 +50,11 @@ function decisionTexts(operation: SensitiveOperation | undefined, document: stri
   if (operation === 'settlement_difference') {
     return {
       approveTitle: 'Aprobar la acreditación con diferencia',
-      approveQuestion: `¿Acreditar con diferencia ${document}? El cobro y el saldo de la factura no cambian.`,
+      approveQuestion: `¿Acreditar con diferencia ${document}? Los cobros y el saldo de las facturas no cambian.`,
       approveLabel: 'Aprobar y acreditar',
       rejectTitle: 'Rechazar la acreditación con diferencia',
-      rejectQuestion: `¿Rechazar la acreditación de ${document}? La acreditación se anula y el cobro vuelve a pendientes, para cargarla de nuevo.`,
+      // CON-02b: también una liquidación de tarjeta, que se anula con todas sus líneas.
+      rejectQuestion: `¿Rechazar la acreditación de ${document}? Se anula y sus cobros vuelven a pendientes, para cargarla de nuevo.`,
     }
   }
   return {

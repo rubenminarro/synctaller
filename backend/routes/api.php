@@ -8,6 +8,9 @@ use App\Http\Controllers\Api\BrandController;
 use App\Http\Controllers\Api\BudgetClientAcceptanceController;
 use App\Http\Controllers\Api\BudgetController;
 use App\Http\Controllers\Api\BudgetItemController;
+use App\Http\Controllers\Api\CardProcessorController;
+use App\Http\Controllers\Api\CardSettlementController;
+use App\Http\Controllers\Api\CardSettlementDocumentController;
 use App\Http\Controllers\Api\CashMovementController;
 use App\Http\Controllers\Api\CashRegisterController;
 use App\Http\Controllers\Api\CashSessionController;
@@ -347,6 +350,17 @@ Route::middleware('auth:sanctum')->scopeBindings()->group(function () {
 
     Route::delete('bank-accounts/{bankAccount}', [BankAccountController::class, 'destroy'])->name('bank-accounts.destroy');
 
+    // CON-02b: procesadoras de tarjeta.
+    Route::get('card-processors', [CardProcessorController::class, 'index'])->name('card-processors.index');
+
+    Route::post('card-processors', [CardProcessorController::class, 'store'])->name('card-processors.store');
+
+    Route::get('card-processors/{cardProcessor}', [CardProcessorController::class, 'show'])->name('card-processors.show');
+
+    Route::patch('card-processors/{cardProcessor}', [CardProcessorController::class, 'update'])->name('card-processors.update');
+
+    Route::delete('card-processors/{cardProcessor}', [CardProcessorController::class, 'destroy'])->name('card-processors.destroy');
+
     // COB-02 a COB-04: sesiones de caja, movimientos manuales y cierre con arqueo.
     Route::get('cash-sessions', [CashSessionController::class, 'index'])->name('cash-sessions.index');
 
@@ -389,6 +403,24 @@ Route::middleware('auth:sanctum')->scopeBindings()->group(function () {
     Route::get('payment-settlements/{paymentSettlement}', [PaymentSettlementController::class, 'show'])->name('payment-settlements.show');
 
     Route::post('payment-settlements/{paymentSettlement}/cancel', [PaymentSettlementController::class, 'cancel'])->name('payment-settlements.cancel');
+
+    // CON-02b: liquidaciones de tarjeta de las procesadoras y sus adjuntos.
+    Route::get('card-settlements', [CardSettlementController::class, 'index'])->name('card-settlements.index');
+
+    // Antes de card-settlements/{cardSettlement}: no es una liquidación.
+    Route::post('card-settlements/preview', [CardSettlementController::class, 'preview'])->name('card-settlements.preview');
+
+    Route::post('card-settlements', [CardSettlementController::class, 'store'])->name('card-settlements.store');
+
+    Route::get('card-settlements/{cardSettlement}', [CardSettlementController::class, 'show'])->name('card-settlements.show');
+
+    Route::post('card-settlements/{cardSettlement}/cancel', [CardSettlementController::class, 'cancel'])->name('card-settlements.cancel');
+
+    Route::post('card-settlements/{cardSettlement}/documents', [CardSettlementDocumentController::class, 'store'])->name('card-settlements.documents.store');
+
+    Route::get('card-settlements/{cardSettlement}/documents/{document}/download', [CardSettlementDocumentController::class, 'download'])->name('card-settlements.documents.download');
+
+    Route::delete('card-settlements/{cardSettlement}/documents/{document}', [CardSettlementDocumentController::class, 'destroy'])->name('card-settlements.documents.destroy');
 
     // SEG-04: autorización adicional de operaciones sensibles.
     Route::get('operation-policies', [OperationPolicyController::class, 'index'])->name('operation-policies.index');
