@@ -65,7 +65,7 @@ class PaymentSettlementController extends Controller implements HasMiddleware
     public function index(IndexPaymentSettlementRequest $request)
     {
         $settlements = PaymentSettlement::query()
-            ->with(['payment.invoice', 'bankAccount', 'creator', 'canceller', 'pendingApproval.requester'])
+            ->with(['payment.invoice', 'bankAccount', 'cardSettlement.processor', 'creator', 'canceller', 'pendingApproval.requester'])
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->input('status')))
             ->when($request->filled('bank_account_id'), fn ($q) => $q->where('bank_account_id', $request->integer('bank_account_id')))
             ->when($request->filled('method'), fn ($q) => $q->whereHas('payment', fn ($p) => $p->where('method', $request->input('method'))))

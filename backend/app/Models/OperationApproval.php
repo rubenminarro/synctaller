@@ -92,7 +92,8 @@ class OperationApproval extends Model
 
         return match (true) {
             $document instanceof Invoice => $document,
-            $document instanceof CashSession, $document === null => null,
+            // La liquidación de tarjeta (CON-02b) agrupa cobros de varias facturas: no tiene una.
+            $document instanceof CashSession, $document instanceof CardSettlement, $document === null => null,
             $document instanceof PaymentSettlement => $document->payment?->invoice,
             default => $document->invoice,
         };
@@ -113,7 +114,9 @@ class OperationApproval extends Model
             SensitiveOperation::CREDIT_NOTE_CANCEL => "la nota de crédito {$document?->number} de la factura {$invoiceNumber}",
             SensitiveOperation::WITHHOLDING_CANCEL => "la retención {$document?->certificate_number} de la factura {$invoiceNumber}",
             SensitiveOperation::CASH_SESSION_DIFFERENCE => "la sesión de {$document?->label()}",
-            SensitiveOperation::SETTLEMENT_DIFFERENCE => ($document?->payment?->receipt_number ? "el cobro con recibo {$document->payment->receipt_number}" : "el cobro #{$document?->payment_id}")
+            SensitiveOperation::SETTLEMENT_DIFFERENCE => $document instanceof CardSettlement
+                ? "la liquidación {$document->document_number} de {$document->processor?->name}"
+                : ($document?->payment?->receipt_number ? "el cobro con recibo {$document->payment->receipt_number}" : "el cobro #{$document?->payment_id}")
                 ." de la factura {$invoiceNumber}",
             default => 'el documento',
         };

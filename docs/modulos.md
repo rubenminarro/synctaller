@@ -39,7 +39,7 @@ la pantalla del módulo y que su suite pasa, no cada flujo.
 | Facturación | FASE 15 | COMPLETADO | 6.10 | [Facturación y cobros](#facturación-y-cobros) |
 | Pagos | FASE 16 | COMPLETADO | 6.11 | [Facturación y cobros](#facturación-y-cobros) |
 | Caja | FCS Fase 2A (COB-01 a COB-04) | COMPLETADO | 6.41 | [Facturación y cobros](#facturación-y-cobros) |
-| Conciliación financiera | FCS Fase 3 (CON-01 a CON-05) | EN CURSO: CON-01 y CON-02a completados | 6.48 y 6.49 | [Facturación y cobros](#facturación-y-cobros) |
+| Conciliación financiera | FCS Fase 3 (CON-01 a CON-05) | EN CURSO: CON-01 y CON-02 completados | 6.48 y 6.49 | [Facturación y cobros](#facturación-y-cobros) |
 | Entrega del vehículo | FASE 17 | COMPLETADO | 6.12 | [Postventa y reportes](#postventa-reportes-y-avisos) |
 | Historial del vehículo | FASE 18 | COMPLETADO | 6.13 | [Postventa y reportes](#postventa-reportes-y-avisos) |
 | Mantenimiento preventivo | FASE 19 | COMPLETADO | 6.13 | [Postventa y reportes](#postventa-reportes-y-avisos) |
@@ -272,8 +272,8 @@ Todos **COMPLETADOS** según el [criterio](#criterio), salvo la caja (**EN DESAR
 | Campo | Detalle |
 |---|---|
 | Objetivo | Confirmar acreditaciones y registrar comisiones, diferencias y pagos en lote ([plan](plan-facturacion-cobros-siniestros.md), Fase 3) |
-| Implementado | CON-01 (2026-12-18, historial 2.188, [diseño](diseno-con-01.md)): cuentas bancarias del taller con nombre, banco, tipo, número, titular, estado y notas; banco y número únicos; pantalla `/bank-accounts`. CON-02a (2026-12-18, historial 2.192, [diseño](diseno-con-02.md)): acreditación de los cobros por transferencia y cheque (confirmar con cuenta, fecha, importe y gastos; rechazar; anular), diferencia con aprobación (`settlement_difference`, SEG-04), cobro acreditado sin anulación (`PAYMENT_SETTLED`); pantalla `/payment-settlements` y estado de acreditación en la factura y el cobro |
-| Pendiente | CON-02b (procesadoras y liquidaciones de tarjeta, con sus retenciones); después CON-03 a CON-05 |
+| Implementado | CON-01 (2026-12-18, historial 2.188, [diseño](diseno-con-01.md)): cuentas bancarias del taller con nombre, banco, tipo, número, titular, estado y notas; banco y número únicos; pantalla `/bank-accounts`. CON-02a (2026-12-18, historial 2.192, [diseño](diseno-con-02.md)): acreditación de los cobros por transferencia y cheque (confirmar con cuenta, fecha, importe y gastos; rechazar; anular), diferencia con aprobación (`settlement_difference`, SEG-04), cobro acreditado sin anulación (`PAYMENT_SETTLED`); pantalla `/payment-settlements` y estado de acreditación en la factura y el cobro. CON-02b (2026-12-18, historial 2.194): procesadoras de tarjeta (pantalla `/card-processors`) y liquidaciones de tarjeta con una línea por cobro (comisión con IVA incluido y retenciones de IVA e IRE), totales y vista previa del backend, diferencia con la misma aprobación, factura-liquidación adjunta y anulación de la liquidación entera; pestaña "Liquidaciones de tarjeta" en `/payment-settlements` |
+| Pendiente | CON-03 a CON-05 |
 | Reglas | `reglas-de-negocio.md` 6.48 y 6.49 |
 | Depende de | Caja (Fase 2A) y autorización adicional (SEG-04) |
 | Tests | `BankAccount` 7 |

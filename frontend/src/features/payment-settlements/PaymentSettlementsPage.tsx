@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { IconBan, IconCheck, IconX } from '@tabler/icons-react'
+import { IconBan, IconCheck, IconCreditCardPay, IconX } from '@tabler/icons-react'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { DataTable, type Column } from '@/components/ui/DataTable'
 import { SelectField, TextareaField, TextField } from '@/components/ui/FormField'
@@ -17,6 +17,8 @@ import {
   type PaymentSettlement,
   type PendingSettlementPayment,
 } from '@/features/payment-settlements/api'
+import { CardSettlementModal } from '@/features/payment-settlements/CardSettlementModal'
+import { CardSettlementsTable } from '@/features/payment-settlements/CardSettlements'
 import { settlementConfirmInput } from '@/features/payment-settlements/settlementInput'
 import { cancellationReasonText, type CancellationInput } from '@/lib/cancellation'
 import { cx } from '@/lib/cx'
@@ -27,14 +29,14 @@ import { useApiMutation } from '@/lib/useApiMutation'
 import { useListParams } from '@/lib/useListParams'
 import { validationErrors } from '@/services/api'
 
-type Tab = 'pending' | 'settlements'
+type Tab = 'pending' | 'settlements' | 'cards'
 
-const INVALIDATE = [['payment-settlements'], ['payments'], ['invoices'], ['operation-approvals']]
+const INVALIDATE = [['payment-settlements'], ['card-settlements'], ['payments'], ['invoices'], ['operation-approvals']]
 
 /**
- * Acreditación de los cobros (CON-02a): confirmar que el dinero de una transferencia o un cheque llegó a una cuenta del
- * taller, o rechazarlo si no llegó. Nunca cambia el cobro ni el saldo de la factura. Los cobros con tarjeta se
- * acreditan con la liquidación de la procesadora.
+ * Acreditación de los cobros (CON-02a y CON-02b): confirmar que el dinero de una transferencia o un cheque llegó a una
+ * cuenta del taller, o rechazarlo si no llegó. Nunca cambia el cobro ni el saldo de la factura. Los cobros con tarjeta
+ * se acreditan juntos con la liquidación de la procesadora (pestaña "Liquidaciones de tarjeta").
  */
 export function PaymentSettlementsPage() {
   const [tab, setTab] = useState<Tab>('pending')
@@ -48,6 +50,7 @@ export function PaymentSettlementsPage() {
             [
               ['pending', 'Pendientes'],
               ['settlements', 'Acreditaciones'],
+              ['cards', 'Liquidaciones de tarjeta'],
             ] as const
           ).map(([value, label]) => (
             <li key={value} className="nav-item" role="presentation">
@@ -63,7 +66,9 @@ export function PaymentSettlementsPage() {
             </li>
           ))}
         </ul>
-        {tab === 'pending' ? <PendingTable /> : <SettlementsTable />}
+        {tab === 'pending' && <PendingTable />}
+        {tab === 'settlements' && <SettlementsTable />}
+        {tab === 'cards' && <CardSettlementsTable />}
       </PageBody>
     </>
   )
@@ -84,6 +89,17 @@ function PendingTable() {
   const [method, setMethod] = useState('')
   const [confirming, setConfirming] = useState<PendingSettlementPayment | null>(null)
   const [rejecting, setRejecting] = useState<PendingSettlementPayment | null>(null)
+  // CON-02b: cobros con tarjeta elegidos para una liquidación (se conservan al cambiar de página).
+  const [selected, setSelected] = useState<Map<number, PendingSettlementPayment>>(new Map())
+  const [settlingCards, setSettlingCards] = useState(false)
+  const canSettleCards = can('payment-settlements.confirm')
+  const toggle = (payment: PendingSettlementPayment) =>
+    setSelected((current) => {
+      const next = new Map(current)
+      if (next.has(payment.id)) next.delete(payment.id)
+      else next.set(payment.id, payment)
+      return next
+    })
 
   const params = { ...list.params, method }
   const query = useQuery({
@@ -99,6 +115,25 @@ function PendingTable() {
   })
 
   const columns: Column<PendingSettlementPayment>[] = [
+    ...(canSettleCards
+      ? [
+          {
+            key: 'select',
+            header: <span className="visually-hidden">Elegir para la liquidación</span>,
+            className: 'w-1',
+            render: (payment: PendingSettlementPayment) =>
+              payment.method.value === 'card' && (
+                <input
+                  type="checkbox"
+                  className="form-check-input m-0"
+                  aria-label={`Elegir para la liquidación el cobro de ${formatGuarani(payment.amount)} de la factura ${payment.invoice_number}`}
+                  checked={selected.has(payment.id)}
+                  onChange={() => toggle(payment)}
+                />
+              ),
+          },
+        ]
+      : []),
     {
       key: 'date',
       header: 'Fecha del cobro',
@@ -133,7 +168,7 @@ function PendingTable() {
       render: (payment) => (
         <>
           {payment.method.value === 'card' ? (
-            <span className="small text-secondary me-2">Con la liquidación de la procesadora</span>
+            <span className="small text-secondary me-2">Elegir y registrar la liquidación</span>
           ) : (
             can('payment-settlements.confirm') && (
               <IconButton label={`Confirmar la acreditación del cobro de ${formatGuarani(payment.amount)}`} icon={IconCheck} onClick={() => setConfirming(payment)} />
@@ -161,26 +196,42 @@ function PendingTable() {
         emptyMessage="No hay cobros pendientes de acreditar."
         search={{ value: list.searchInput, onChange: list.setSearchInput, placeholder: 'Factura, recibo, cliente o referencia…' }}
         toolbar={
-          <select
-            className="form-select form-select-sm w-auto"
-            aria-label="Filtrar por medio"
-            value={method}
-            onChange={(event) => {
-              setMethod(event.target.value)
-              list.setPage(1)
-            }}
-          >
-            <option value="">Todos los medios</option>
-            <option value="transfer">Transferencia</option>
-            <option value="check">Cheque</option>
-            <option value="card">Tarjeta</option>
-          </select>
+          <>
+            <select
+              className="form-select form-select-sm w-auto"
+              aria-label="Filtrar por medio"
+              value={method}
+              onChange={(event) => {
+                setMethod(event.target.value)
+                list.setPage(1)
+              }}
+            >
+              <option value="">Todos los medios</option>
+              <option value="transfer">Transferencia</option>
+              <option value="check">Cheque</option>
+              <option value="card">Tarjeta</option>
+            </select>
+            {canSettleCards && (
+              <button type="button" className="btn btn-sm btn-primary" disabled={selected.size === 0} onClick={() => setSettlingCards(true)}>
+                <IconCreditCardPay size={16} className="me-1" aria-hidden="true" />
+                Registrar liquidación{selected.size > 0 && ` (${selected.size})`}
+              </button>
+            )}
+          </>
         }
       />
       <div className="small text-secondary mt-2">
         Cobros por transferencia, cheque o tarjeta que todavía no figuran acreditados en una cuenta del taller, los más
-        antiguos primero. Acreditar no cambia el cobro ni el saldo de la factura.
+        antiguos primero. Acreditar no cambia el cobro ni el saldo de la factura. Los cobros con tarjeta se eligen y se
+        acreditan juntos con la liquidación de la procesadora.
       </div>
+      {settlingCards && (
+        <CardSettlementModal
+          payments={[...selected.values()]}
+          onClose={() => setSettlingCards(false)}
+          onRegistered={() => setSelected(new Map())}
+        />
+      )}
       {confirming && <ConfirmSettlementModal payment={confirming} onClose={() => setConfirming(null)} />}
       <ConfirmDialog
         open={rejecting !== null}
@@ -369,6 +420,11 @@ function SettlementsTable() {
           <>
             <div>{formatDate(settlement.credited_on)}</div>
             <div className="small text-secondary">{settlement.bank_account.name}</div>
+            {settlement.card_settlement && (
+              <div className="small text-secondary">
+                Liquidación {settlement.card_settlement.document_number} · {settlement.card_settlement.processor_name}
+              </div>
+            )}
           </>
         ) : (
           <span className="text-secondary">No llegó</span>
@@ -404,6 +460,9 @@ function SettlementsTable() {
           <>
             <div>{formatGuarani(settlement.credited_amount)}</div>
             {Number(settlement.bank_charges) > 0 && <div className="small text-secondary">gastos {formatGuarani(settlement.bank_charges)}</div>}
+            {Number(settlement.commission_amount) > 0 && (
+              <div className="small text-secondary">comisión {formatGuarani(settlement.commission_amount)}</div>
+            )}
             {Number(settlement.difference_amount) !== 0 && (
               <div className="small text-warning">diferencia {formatGuarani(settlement.difference_amount)}</div>
             )}
@@ -432,7 +491,9 @@ function SettlementsTable() {
             header: <span className="visually-hidden">Acciones</span>,
             className: 'w-1 text-nowrap',
             render: (settlement: PaymentSettlement) =>
-              (settlement.status.value === 'confirmed' || settlement.status.value === 'rejected') && (
+              // Q-3: la línea de una liquidación de tarjeta se anula con toda la liquidación.
+              (settlement.status.value === 'confirmed' || settlement.status.value === 'rejected') &&
+              !settlement.card_settlement && (
                 <IconButton label={`Anular la acreditación del cobro de ${formatGuarani(settlement.payment.amount)}`} icon={IconBan} variant="danger" onClick={() => setCancelling(settlement)} />
               ),
           },

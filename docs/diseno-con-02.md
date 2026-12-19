@@ -5,9 +5,10 @@ Diseño funcional y de datos de CON-02, la segunda tarea de la Fase 3 de la lín
 cobro por transferencia, cheque o tarjeta llegó a una cuenta del taller ([CON-01](diseno-con-01.md)), cuándo, cuánto y
 con qué descuentos, sin tocar el cobro ni el saldo de la factura.
 
-**Estado:** APROBADO. Propuesto y aprobado por el usuario el 2026-12-18, con las diez preguntas de la sección 9
+**Estado:** IMPLEMENTADO. Propuesto y aprobado por el usuario el 2026-12-18, con las diez preguntas de la sección 9
 respondidas según la propuesta (historial 2.191). Se implementa en dos entregas, CON-02a y CON-02b (sección 8).
-CON-02a IMPLEMENTADO el 2026-12-18 (historial 2.192, reglas 6.49); CON-02b pendiente.
+CON-02a IMPLEMENTADO el 2026-12-18 (historial 2.192, reglas 6.49) y CON-02b también (historial 2.194), con las
+diferencias que registra cada sección del historial.
 
 CON-02 dejó de estar bloqueado con la validación contable de C-3 y C-4 (historial 2.189), que cambió el alcance del plan:
 las tarjetas no se acreditan cobro por cobro sino por **liquidación de la procesadora**, con su factura-liquidación,

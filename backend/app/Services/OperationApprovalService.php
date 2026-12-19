@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\OperationApprovalStatus;
 use App\Enums\SensitiveOperation;
 use App\Exceptions\OperationApprovalException;
+use App\Models\CardSettlement;
 use App\Models\OperationApproval;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
@@ -23,7 +24,8 @@ class OperationApprovalService
         protected InvoiceWithholdingService $withholdings,
         protected InternalNotificationService $notifications,
         protected CashSessionService $cashSessions,
-        protected PaymentSettlementService $settlements
+        protected PaymentSettlementService $settlements,
+        protected CardSettlementService $cardSettlements
     ) {}
 
     public function load(OperationApproval $approval): OperationApproval
@@ -152,7 +154,10 @@ class OperationApprovalService
             SensitiveOperation::CREDIT_NOTE_CANCEL => $this->creditNotes->cancel($document, $approval->reason, $requester, $approval->reason_code, $approval),
             SensitiveOperation::WITHHOLDING_CANCEL => $this->withholdings->cancel($document, $approval->reason, $requester, $approval->reason_code, $approval),
             SensitiveOperation::CASH_SESSION_DIFFERENCE => $this->cashSessions->completeApprovedClose($document),
-            SensitiveOperation::SETTLEMENT_DIFFERENCE => $this->settlements->completeApproved($document),
+            // CON-02b (Q-1): la misma operación vale para una acreditación y para una liquidación de tarjeta.
+            SensitiveOperation::SETTLEMENT_DIFFERENCE => $document instanceof CardSettlement
+                ? $this->cardSettlements->completeApproved($document)
+                : $this->settlements->completeApproved($document),
             default => throw new OperationApprovalException(
                 'Esta operación todavía no existe en el sistema.',
                 422,
@@ -170,9 +175,20 @@ class OperationApprovalService
     {
         match ($approval->operation) {
             SensitiveOperation::CASH_SESSION_DIFFERENCE => $this->cashSessions->reopenAfterDecision($approval->approvable()->firstOrFail()),
-            SensitiveOperation::SETTLEMENT_DIFFERENCE => $this->settlements->dropAfterDecision($approval->approvable()->firstOrFail(), $approval),
+            SensitiveOperation::SETTLEMENT_DIFFERENCE => $this->dropSettlement($approval->approvable()->firstOrFail(), $approval),
             default => null,
         };
+    }
+
+    /**
+     * Diferencia rechazada o retirada: se anula la acreditación, o la liquidación de tarjeta con todas sus líneas
+     * (CON-02b), y los cobros vuelven a pendientes.
+     */
+    private function dropSettlement(Model $document, OperationApproval $approval): void
+    {
+        $document instanceof CardSettlement
+            ? $this->cardSettlements->dropAfterDecision($document, $approval)
+            : $this->settlements->dropAfterDecision($document, $approval);
     }
 
     private function statusText(OperationApprovalStatus $status): string

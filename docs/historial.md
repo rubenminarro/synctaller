@@ -2550,6 +2550,65 @@ Cierra lo que 2.192 dejó pendiente de verificación. El usuario lo pidió despu
   * No se dio el caso en que la anulación del cobro pierde contra una confirmación (`PAYMENT_SETTLED`); lo cubre
     `PaymentSettlementTest`.
 
+### 2.194 Liquidaciones de tarjeta (CON-02b, 2026-12-18)
+
+Segunda y última entrega del [diseño de CON-02](diseno-con-02.md) (2.191), autorizada por el usuario el 2026-12-18 con
+las propuestas de las preguntas Q-1 a Q-4 del plan. Reglas vigentes en
+[reglas de negocio 6.49](reglas-de-negocio.md#649-acreditación-de-los-cobros), "Liquidaciones de tarjeta".
+
+* **Decisiones del usuario (Q-1 a Q-4):**
+  * Q-1: la diferencia de una liquidación usa la misma política `settlement_difference` que las transferencias.
+  * Q-2: el adjunto se sube después de registrar, con un endpoint propio y baja lógica, con
+    `payment-settlements.confirm`, mientras la liquidación esté vigente.
+  * Q-3: una línea no se anula sola; se anula la liquidación entera (`SETTLEMENT_NOT_CANCELLABLE`).
+  * Q-4: comisión y retenciones ≥ 0 y su suma no supera el cobro; el IVA de la comisión no supera la comisión total;
+    guaraníes enteros.
+* **Datos:** tablas `card_processors` (migración `000107`), `card_settlements` y `card_settlement_documents`, y en
+  `payment_settlements` la liquidación de la línea, la comisión y las retenciones (`000108`). Los cinco permisos
+  `card-processors.*` (`000109`): consultar para administrador y cajero; alta, edición y baja, solo administrador.
+* **Una liquidación es cabecera más líneas:** cada cobro es una fila de `payment_settlements` confirmada con
+  `card_settlement_id`, así el cobro se ve acreditado como cualquier otro (bloqueo `PAYMENT_SETTLED`, pestaña
+  Acreditaciones) sin repetir la lógica de CON-02a.
+* **Bloqueos nuevos en endpoints existentes:** anular una acreditación que es línea de una liquidación →
+  `SETTLEMENT_NOT_CANCELLABLE` (409); eliminar una cuenta usada en una liquidación → `BANK_ACCOUNT_IN_USE` (409). Las
+  acreditaciones traen las claves nuevas `commission_amount`, `vat_withholding_amount`, `income_withholding_amount` y
+  `card_settlement`.
+* **Corrección de CON-02a (deadlock):** el escenario de concurrencia nuevo encontró deadlocks (1213) en MySQL entre un
+  rechazo y una liquidación sobre cobros vecinos. La vigencia se comprobaba con `lockForUpdate()->exists()` sobre filas
+  que no existen, que en InnoDB toma un bloqueo de hueco y choca con el `INSERT` del otro proceso. Ahora se comprueba
+  sin bloqueo y la garantiza la columna única: el `INSERT` duplicado se traduce a `PAYMENT_ALREADY_SETTLED` (como en
+  `CashSessionService`). Lo mismo para el número de la liquidación (`CARD_SETTLEMENT_DUPLICATED`).
+* **Interfaz:** pantalla `/card-processors` (Caja › Procesadoras de tarjeta). En `/payment-settlements`, los cobros con
+  tarjeta de Pendientes se eligen (también en varias páginas) y "Registrar liquidación" abre el formulario con una fila
+  por cobro, donde los totales, el neto por línea y la diferencia salen de la vista previa del backend. Pestaña nueva
+  "Liquidaciones de tarjeta": la lista, y el detalle con las líneas, el adjunto y "Anular". En Acreditaciones, la línea
+  muestra su liquidación y su comisión, sin "Anular". La bandeja de aprobaciones nombra la liquidación y su procesadora.
+  La revisión en el navegador encontró dos fallas del formulario, corregidas: la vista previa se pedía con la comisión
+  todavía vacía (422) y se volvía a pedir al registrar (409).
+
+| Diferencia con el diseño | Resolución | Motivo |
+|---|---|---|
+| Número único por procesadora (regla 9) | Único entre las vigentes: columna única `open_document_number`, `null` al anular | Anulada para corregirla, la liquidación se vuelve a cargar con el mismo número, como la acreditación (`open_payment_id`) |
+| Adjunto en el alta (P-5) | Se sube después, en el detalle (Q-2) | Un multipart con decenas de líneas complica la validación; la subida aparte reutiliza la de las notas de crédito (FAC-03) |
+| Permisos de las liquidaciones | Los de `payment-settlements.*`; solo `card-processors.*` es nuevo (`000109`, que el diseño no numeraba) | Una liquidación es una acreditación de varios cobros: mismo rol y misma separación entre registrar y anular |
+| Anular una acreditación (regla 12) | La línea de una liquidación no se anula sola (Q-3) | Anularla dejaría la liquidación con totales que no coinciden con su documento |
+
+Verificado:
+
+* Backend: `CardSettlementTest` (9) y `CardProcessorTest` (3); con ellos, las carpetas `PaymentSettlements`,
+  `Payments`, `BankAccounts`, `Audit`, `Access`, `Roles`, `OperationApprovals` y `Uploads` (109 tests, 2216
+  aserciones) en verde sobre el código final; Pint sin pendientes.
+* Migraciones probadas en MySQL 8.4.3 local, con un taller de demostración (`tenants:create --demo`) sobre bases
+  descartables.
+* Concurrencia: escenario nuevo `liquidacion` en `tests/Manual/billing_concurrency.php`, en MySQL 8.4.3 local, ok en
+  las 6 rondas. Sobre los cobros A y B de una factura y C de otra, a la vez: dos liquidaciones AB con el mismo número,
+  una CB, el rechazo de C y, en las rondas pares, la anulación de B. Comprueba que cada cobro tenga como máximo una
+  acreditación vigente, que no haya dos liquidaciones vigentes con el mismo número y que los saldos no cambien.
+  `acreditacion` y `deducible` también ok.
+* Frontend: Vitest de los archivos tocados (18), ESLint y build.
+* Revisión en el navegador (SQLite, antivirus `none`) con administrador, un segundo administrador que aprobó la
+  diferencia, adjuntó y anuló, cajero (liquida y adjunta, sin anular; procesadoras solo consulta) y recepcionista (403).
+
 ---
 
 ## 3. Frontend

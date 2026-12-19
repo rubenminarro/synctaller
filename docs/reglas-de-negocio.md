@@ -1640,9 +1640,10 @@ historial 2.187). Implementado el 2026-12-18 (historial 2.188; `BankAccountServi
 
 ## 6.49 Acreditación de los cobros
 
-Tarea CON-02a de la línea FCS, Fase 3 ([`diseno-con-02.md`](diseno-con-02.md), aprobado por el usuario el 2026-12-18,
-historial 2.191). Implementado el 2026-12-18 (historial 2.192; `PaymentSettlementService`). CON-02b (procesadoras y
-liquidaciones de tarjeta) está pendiente.
+Tareas CON-02a y CON-02b de la línea FCS, Fase 3 ([`diseno-con-02.md`](diseno-con-02.md), aprobado por el usuario el
+2026-12-18, historial 2.191). CON-02a (transferencias y cheques) implementado el 2026-12-18 (historial 2.192;
+`PaymentSettlementService`); CON-02b (procesadoras y liquidaciones de tarjeta) el 2026-12-18 (historial 2.194;
+`CardProcessorService`, `CardSettlementService` y `CardSettlementDocumentService`), al final de esta sección.
 
 * **Qué es:** registrar si el dinero de un cobro por transferencia o cheque llegó a una cuenta del taller (6.48), cuándo
   y cuánto (`payment_settlements`). **No cambia** el cobro, su fecha, su importe ni el saldo de la factura.
@@ -1658,8 +1659,8 @@ liquidaciones de tarjeta) está pendiente.
   acreditación): si la política lo pide, la acreditación se guarda `awaiting_approval` y responde `202` con la
   solicitud; aprobada pasa a `confirmed`; rechazada o retirada, a `cancelled` y el cobro vuelve a pendientes. Sin esa
   política, queda `confirmed` (`201`). Arranca en `none`.
-* **Tarjeta:** en CON-02a no se confirma cobro por cobro (`PAYMENT_NOT_SETTLEABLE`, 422): se acreditará con la
-  liquidación de la procesadora (CON-02b). Sí se puede rechazar.
+* **Tarjeta:** no se confirma cobro por cobro (`PAYMENT_NOT_SETTLEABLE`, 422): se acredita con la liquidación de la
+  procesadora (CON-02b, abajo). Sí se puede rechazar, cobro por cobro.
 * **Rechazar** (el dinero no llegó): motivo obligatorio (3 a 1000 caracteres). El cobro sigue registrado y la factura,
   cobrada, hasta que el administrador anula el cobro; la pantalla lo marca "Cobro a anular". Avisa por la bandeja interna
   (`payment_settlement_rejected`) a los administradores y a quienes tengan `payments.cancel`, menos a quien rechazó.
@@ -1681,3 +1682,55 @@ liquidaciones de tarjeta) está pendiente.
 * **Permisos:** `payment-settlements.index`, `.show`, `.confirm` y `.reject` (administrador y cajero);
   `payment-settlements.cancel` y `.approve-difference` (solo administrador). Migración `000106` para los talleres
   existentes; la tabla, en `000105`.
+
+**Liquidaciones de tarjeta (CON-02b).**
+
+* **Procesadora** (`card_processors`): nombre (único, hasta 100 caracteres), RUC opcional (con dígito verificador, V10),
+  estado y notas. Inactiva, no se elige en liquidaciones nuevas (`CARD_PROCESSOR_INACTIVE`, 422) pero sigue visible en
+  las suyas; con liquidaciones (vigentes o anuladas) no se elimina (`CARD_PROCESSOR_IN_USE`, 409).
+* **Liquidación** (`card_settlements`): procesadora activa, número de la factura-liquidación (dígitos y guiones, hasta
+  20), timbrado, fecha del documento y de acreditación (no futuras; la de acreditación no anterior a ningún cobro,
+  `SETTLEMENT_DATE_BEFORE_PAYMENT`), cuenta del taller activa, IVA de la comisión, importe acreditado (el del extracto),
+  notas y una línea por cobro con tarjeta (de 1 a 200, sin repetir) con su **comisión** (IVA incluido, obligatoria: 0
+  si no hay), su **retención de IVA** y su **retención de IRE** (vacías = 0). Cada cobro entra entero.
+* **Montos (Q-4):** guaraníes enteros. Comisión y retenciones ≥ 0 y su suma no supera el importe del cobro; el IVA de la
+  comisión no supera la comisión total (`VALIDATION_ERROR`, en `lines.N.commission_amount` y `commission_vat_amount`).
+* **Totales:** los calcula el backend: bruto (suma de los cobros), comisión, retenciones, **neto esperado** (bruto −
+  comisión − retenciones) y, por línea, el neto. **Diferencia** = acreditado − neto esperado; si no es 0, el motivo es
+  obligatorio. `POST card-settlements/preview` devuelve esos cálculos sin guardar (cabecera opcional; la pantalla los
+  muestra mientras se carga).
+* **Número:** único por procesadora entre las liquidaciones vigentes (`CARD_SETTLEMENT_DUPLICATED`, 409): la columna
+  única `open_document_number` (el número mientras está vigente, `null` al anularla). Otra procesadora puede repetirlo y,
+  al anular, el número queda libre.
+* **Registrar** confirma la acreditación de todos sus cobros: una fila de `payment_settlements` por línea
+  (`card_settlement_id`, con su comisión, sus retenciones y el neto como importe acreditado), con la fecha y la cuenta
+  de la liquidación. Cobro con acreditación vigente → `PAYMENT_ALREADY_SETTLED` (409); anulado o que no es tarjeta →
+  `PAYMENT_NOT_SETTLEABLE` (422). Sin "rechazar" por liquidación: un cobro que la procesadora no pagó se rechaza solo.
+* **Diferencia y SEG-04 (Q-1):** la misma política `settlement_difference` (monto = la diferencia en valor absoluto).
+  Si la pide, la liquidación y sus líneas quedan `awaiting_approval` y responde `202`; aprobada, pasa a `registered`
+  y sus líneas a `confirmed`; rechazada o retirada, todo a `cancelled` y los cobros vuelven a pendientes. Sin
+  política, `registered` (`201`).
+* **Anular (Q-3)** una liquidación `registered` (solo administrador, con motivo y tipo de motivo): ella y sus líneas
+  pasan a `cancelled`, sus cobros vuelven a pendientes y el número queda libre. Una línea no se anula sola
+  (`SETTLEMENT_NOT_CANCELLABLE`, 409, también en aprobación o ya anulada).
+* **Adjunto (Q-2):** la factura-liquidación (PDF, XML, JPG, PNG o WEBP, hasta 10 MB, con antivirus) se sube después de
+  registrar, mientras la liquidación no esté anulada (`CARD_SETTLEMENT_DOCUMENTS_LOCKED`, 422), con
+  `payment-settlements.confirm`; la baja es lógica, con motivo, y conserva el archivo. Se descarga solo por la API
+  (auditada); archivo perdido → `CARD_SETTLEMENT_DOCUMENT_FILE_MISSING` (404).
+* **Cuenta bancaria:** usada en una liquidación, no se elimina (`BANK_ACCOUNT_IN_USE`, 409).
+* **Concurrencia:** se bloquean las facturas y después los cobros (por id ascendente), la liquidación y sus líneas. La
+  vigencia del cobro y del número se comprueba sin bloqueo y la garantizan las columnas únicas (`open_payment_id`,
+  `open_document_number`): un `lockForUpdate` sobre filas inexistentes provocaba deadlocks en MySQL (historial 2.194).
+* **Auditoría:** `CardProcessor`, `CardSettlement` y `CardSettlementDocument` usan `Auditable`.
+* **API:** `card-processors` (`GET`, `POST`, `GET {id}`, `PATCH {id}`, `DELETE {id}`; filtros `search` e
+  `is_active`); `GET card-settlements` (filtros `search`, `status`, `card_processor_id` y fechas de acreditación,
+  con `lines_count`), `POST card-settlements/preview`, `POST card-settlements` (201 o 202), `GET card-settlements/{id}`
+  (con las líneas y sus cobros, y los adjuntos) y `POST card-settlements/{id}/cancel`. Adjuntos:
+  `POST card-settlements/{id}/documents`, `GET card-settlements/{id}/documents/{document}/download` y
+  `DELETE card-settlements/{id}/documents/{document}`. Las acreditaciones
+  (`PaymentSettlementResource`) traen `commission_amount`, `vat_withholding_amount`, `income_withholding_amount` y
+  `card_settlement` (`id`, `document_number`, `processor_name`) o `null`.
+* **Permisos:** liquidaciones con los de `payment-settlements.*` (consultar con `index` y `show`, registrar y adjuntar
+  con `confirm`, anular con `cancel`). Procesadoras: `card-processors.index` y `.show` (administrador y cajero);
+  `.store`, `.update` y `.destroy` (solo administrador). Migración `000109` para los talleres existentes; las tablas,
+  en `000107` y `000108`.

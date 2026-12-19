@@ -334,6 +334,13 @@ class RolesAndPermissionsSeeder extends Seeder
             'payment-settlements.cancel',
             'payment-settlements.approve-difference',
 
+            /* CON-02b: procesadoras de tarjeta (P-3 del diseño de CON-02). En los talleres existentes, migración 000109 */
+            'card-processors.index',
+            'card-processors.show',
+            'card-processors.store',
+            'card-processors.update',
+            'card-processors.destroy',
+
             /* COB-02 a COB-04: sesiones y movimientos de caja. En los talleres existentes, migración 000094 */
             'cash-sessions.index',
             'cash-sessions.show',
@@ -635,6 +642,7 @@ class RolesAndPermissionsSeeder extends Seeder
                     'cash-registers.index', 'cash-registers.show',
                     'bank-accounts.index', 'bank-accounts.show',
                     'payment-settlements.index', 'payment-settlements.show', 'payment-settlements.confirm', 'payment-settlements.reject',
+                    'card-processors.index', 'card-processors.show',
                     'cash-sessions.index', 'cash-sessions.show', 'cash-sessions.open', 'cash-sessions.close',
                     'cash-movements.store',
                     'purchases.index', 'purchases.show',
