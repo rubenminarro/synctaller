@@ -273,7 +273,7 @@ Todos **COMPLETADOS** según el [criterio](#criterio), salvo la caja (**EN DESAR
 |---|---|
 | Objetivo | Confirmar acreditaciones y registrar comisiones, diferencias y pagos en lote ([plan](plan-facturacion-cobros-siniestros.md), Fase 3) |
 | Implementado | CON-01 (2026-12-18, historial 2.188, [diseño](diseno-con-01.md)): cuentas bancarias del taller con nombre, banco, tipo, número, titular, estado y notas; banco y número únicos; pantalla `/bank-accounts`. CON-02a (2026-12-18, historial 2.192, [diseño](diseno-con-02.md)): acreditación de los cobros por transferencia y cheque (confirmar con cuenta, fecha, importe y gastos; rechazar; anular), diferencia con aprobación (`settlement_difference`, SEG-04), cobro acreditado sin anulación (`PAYMENT_SETTLED`); pantalla `/payment-settlements` y estado de acreditación en la factura y el cobro. CON-02b (2026-12-18, historial 2.194): procesadoras de tarjeta (pantalla `/card-processors`) y liquidaciones de tarjeta con una línea por cobro (comisión con IVA incluido y retenciones de IVA e IRE), totales y vista previa del backend, diferencia con la misma aprobación, factura-liquidación adjunta y anulación de la liquidación entera; pestaña "Liquidaciones de tarjeta" en `/payment-settlements` |
-| Pendiente | CON-03 a CON-05 |
+| Pendiente | CON-03 (lotes de pago), con su [diseño](diseno-con-03.md) aprobado el 2026-12-19 (historial 2.195), sin el excedente como saldo a favor (Fase 2B); después CON-04 y CON-05 |
 | Reglas | `reglas-de-negocio.md` 6.48 y 6.49 |
 | Depende de | Caja (Fase 2A) y autorización adicional (SEG-04) |
 | Tests | `BankAccount` 7 |

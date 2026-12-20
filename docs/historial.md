@@ -2609,6 +2609,33 @@ Verificado:
 * Revisión en el navegador (SQLite, antivirus `none`) con administrador, un segundo administrador que aprobó la
   diferencia, adjuntó y anuló, cajero (liquida y adjunta, sin anular; procesadoras solo consulta) y recepcionista (403).
 
+### 2.195 Diseño de los lotes de pago (CON-03, 2026-12-19)
+
+Se escribió el [diseño de CON-03](diseno-con-03.md). Un lote registra en una sola transacción una transferencia o un
+cheque de un pagador que paga varias facturas, con sus retenciones, y se acredita como un único movimiento del banco. El
+usuario eligió el 2026-12-19 hacerlo **sin el excedente** (opción B): un lote se registra solo si su importe queda
+imputado entero a facturas. El saldo a favor y el dinero pendiente de imputación (C4-D05) llegan con la Fase 2B, que
+extenderá este diseño. El usuario lo aprobó ese día con las nueve preguntas de su sección 9 respondidas según la
+propuesta. Solo documentación: el código llega con la entrega.
+
+| Decisión | Resolución | Motivo |
+|---|---|---|
+| Alcance | Opción B: suma de los cobros igual al importe de la transferencia (`422 PAYMENT_BATCH_AMOUNT_MISMATCH`) | No frenar la Fase 3 esperando la 2B. Alternativa descartada: diseñar primero la Fase 2B |
+| P-1 Entregas | Una: registrar, anular y acreditar el lote | Sin la acreditación, los cobros del lote no tendrían cómo acreditarse |
+| P-2 Mínimo | Dos facturas | Con una sola es un cobro común |
+| P-3 Caja | La regla de cualquier cobro que no es en efectivo (COB-03): la sesión abierta del usuario, o fuera de caja | Sin una regla distinta para el lote |
+| P-4 Acreditación | Una por lote, con la diferencia y los gastos en su cabecera; cada cobro recibe su fila de acreditación | La transferencia es un movimiento del banco; la bandeja y `PAYMENT_SETTLED` de CON-02 no cambian |
+| P-5 Vista previa | Calculada por el backend, sin guardar | El cliente no repite cálculos de dinero (como CON-02b) |
+| P-6 Anulación | El lote entero; un cobro o una retención del lote no se anula suelto (`409 PAYMENT_IN_BATCH`, `WITHHOLDING_IN_BATCH`) | La transferencia se concilia completa (C4-D05) |
+| P-7 Política | `payment_batch_cancel` propia (SEG-04), sin política activa al migrar, con `payment-batches.approve-cancel` | Configurable aparte de `payment_cancel` |
+| P-8 Contado | Admite facturas al contado para los cobros; las retenciones siguen siendo de facturas a crédito | Reglas actuales de cobros y retenciones |
+| P-9 Cobros anteriores | No se agrupan: CON-03 vale para los lotes nuevos | Sin herramienta de agrupación |
+
+Otras decisiones del diseño: el lote recibe un código `LOT-` de una serie nueva; las facturas se bloquean por id
+ascendente y un error en cualquier línea revierte el lote entero. Cambian cuatro endpoints existentes, que responden los
+`error_code` nuevos cuando el cobro o la retención pertenece a un lote: anular el cobro, anular la retención y confirmar o
+rechazar la acreditación de un cobro suelto. El permiso `payment-batches.approve-cancel` no estaba en la matriz.
+
 ---
 
 ## 3. Frontend
