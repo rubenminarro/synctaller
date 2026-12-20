@@ -12,6 +12,7 @@ use App\Exceptions\InvoiceException;
 use App\Models\Invoice;
 use App\Models\InvoiceWithholding;
 use App\Models\OperationApproval;
+use App\Models\PaymentBatch;
 use App\Models\User;
 use App\Support\Decimal;
 use App\Support\Format;
@@ -33,9 +34,9 @@ class InvoiceWithholdingService
     /**
      * @param  array{tax: string, amount: int|string, certificate_number: string, certificate_stamp_number: string, withholding_date: string}  $data
      */
-    public function register(Invoice $invoice, array $data, User $user): InvoiceWithholding
+    public function register(Invoice $invoice, array $data, User $user, ?PaymentBatch $batch = null): InvoiceWithholding
     {
-        return DB::transaction(function () use ($invoice, $data, $user) {
+        return DB::transaction(function () use ($invoice, $data, $user, $batch) {
             $invoice = Invoice::whereKey($invoice->id)->lockForUpdate()->firstOrFail();
 
             if ($invoice->status !== InvoiceStatus::ISSUED || $invoice->condition !== InvoiceCondition::CREDIT) {
@@ -73,6 +74,7 @@ class InvoiceWithholdingService
 
             $withholding = InvoiceWithholding::create([
                 'invoice_id' => $invoice->id,
+                'payment_batch_id' => $batch?->id,
                 'tax' => $tax,
                 'amount' => $amount,
                 'certificate_number' => $data['certificate_number'],
@@ -105,6 +107,15 @@ class InvoiceWithholdingService
                 throw new InvoiceException('La retención ya está anulada.', 422, 'INVOICE_WITHHOLDING_NOT_CANCELLABLE');
             }
 
+            // CON-03, regla 10: la retención de un lote de pago se anula con el lote.
+            if ($withholding->payment_batch_id !== null) {
+                throw new InvoiceException(
+                    'La retención es parte de un lote de pago: no se anula suelta. El administrador anula el lote entero y lo carga de nuevo.',
+                    409,
+                    'WITHHOLDING_IN_BATCH'
+                );
+            }
+
             if ($approved === null
                 && ($request = $this->policies->requestIfRequired(SensitiveOperation::WITHHOLDING_CANCEL, $withholding, $reason, $reasonCode, $user))) {
                 return $request;
@@ -120,6 +131,25 @@ class InvoiceWithholdingService
 
             return $this->load($withholding);
         });
+    }
+
+    /**
+     * Anula una retención como parte de la anulación de su lote (CON-03, regla 9): el lote ya bloqueó las facturas y
+     * comprobó la política.
+     */
+    public function cancelInBatch(InvoiceWithholding $withholding, string $reason, User $user, ?CancellationReasonCode $reasonCode): void
+    {
+        if ($withholding->status !== WithholdingStatus::REGISTERED) {
+            return;
+        }
+
+        $withholding->update([
+            'status' => WithholdingStatus::CANCELLED,
+            'cancelled_at' => now(),
+            'cancelled_by' => $user->id,
+            'cancellation_reason' => $reason,
+            'cancellation_reason_code' => $reasonCode,
+        ]);
     }
 
     public function load(InvoiceWithholding $withholding): InvoiceWithholding

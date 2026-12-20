@@ -120,11 +120,11 @@ class OperationApprovalTest extends InvoiceTestCase
 
         $this->assertSame([
             'invoice_cancel', 'payment_cancel', 'credit_note_cancel', 'withholding_cancel',
-            'cash_session_difference', 'settlement_difference', 'client_refund', 'client_credit_cancel',
+            'cash_session_difference', 'settlement_difference', 'payment_batch_cancel', 'client_refund', 'client_credit_cancel',
         ], $policies->keys()->all());
-        // Las 4 anulaciones y, desde COB-04, el cierre de caja con diferencia y, desde CON-02a, la acreditación con
-        // diferencia.
-        $this->assertSame(6, $policies->where('available', true)->count());
+        // Las 4 anulaciones y, desde COB-04, el cierre de caja con diferencia, desde CON-02a, la acreditación con
+        // diferencia y, desde CON-03, la anulación de un lote de pago.
+        $this->assertSame(7, $policies->where('available', true)->count());
         $this->assertTrue($policies['cash_session_difference']['available']);
         $this->assertTrue($policies['settlement_difference']['available']);
         $this->assertSame('none', $policies['payment_cancel']['mode']['value']);

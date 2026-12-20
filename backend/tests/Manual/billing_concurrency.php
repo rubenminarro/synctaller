@@ -7,7 +7,7 @@
  *   php tests/Manual/billing_concurrency.php <base del taller> [escenario|todos] [procesos] [rondas]
  *
  * Escenarios: emision, pagos, recibos, responsable, reparto, apertura y cierre (estos dos de caja, COB-02 a COB-04),
- * nota y deducible (SIN-05), acreditacion (CON-02a) y liquidacion (CON-02b). Cada ronda arma sus datos, lanza N
+ * nota y deducible (SIN-05), acreditacion (CON-02a), liquidacion (CON-02b) y lote (CON-03). Cada ronda arma sus datos, lanza N
  * procesos que arrancan en el mismo instante y verifica el resultado en la base. Una excepción sin `error_code` de negocio (un 500 para el
  * usuario, incluido un deadlock) o un código no previsto es una falla. Después de cada ronda corre las invariantes del
  * reparto (`AllocationIntegrityService`, SIN-05): un hallazgo también es una falla. Sale con 0 si todo pasa.
@@ -51,6 +51,7 @@ use App\Models\InvoiceStamp;
 use App\Models\Mechanic;
 use App\Models\OperationApproval;
 use App\Models\Payment;
+use App\Models\PaymentBatch;
 use App\Models\PaymentSettlement;
 use App\Models\Tenant;
 use App\Models\User;
@@ -69,6 +70,7 @@ use App\Services\CreditNoteService;
 use App\Services\InsurerAuthorizationService;
 use App\Services\InvoiceService;
 use App\Services\InvoiceWithholdingService;
+use App\Services\PaymentBatchService;
 use App\Services\PaymentService;
 use App\Services\PaymentSettlementService;
 use App\Services\WorkOrderPartService;
@@ -86,7 +88,7 @@ $app->make(Kernel::class)->bootstrap();
 
 const CASHIER = 'caja1@mail.com.py';
 const ADMIN = 'admin@mail.com.py';
-const SCENARIOS = ['emision', 'pagos', 'recibos', 'responsable', 'reparto', 'apertura', 'cierre', 'nota', 'deducible', 'acreditacion', 'liquidacion'];
+const SCENARIOS = ['emision', 'pagos', 'recibos', 'responsable', 'reparto', 'apertura', 'cierre', 'nota', 'deducible', 'acreditacion', 'liquidacion', 'lote'];
 
 /**
  * Activa el taller de la base indicada. Solo uno de demostración: el script escribe y anula documentos.
@@ -217,6 +219,15 @@ if (($argv[1] ?? null) === '--child') {
                 'reject' => app(PaymentSettlementService::class)->reject(Payment::findOrFail($op['payment']), 'Prueba de concurrencia (CON-02a)', $cashier)->id,
                 'cancelpay' => cancelPayment(Payment::findOrFail($op['payment']), $admin),
                 'cardsettle' => registerCardSettlement($op, $cashier),
+                'batch' => app(PaymentBatchService::class)->register([
+                    'client_id' => $op['client'],
+                    'method' => PaymentMethod::TRANSFER->value,
+                    'batch_date' => now()->toDateString(),
+                    'reference' => $op['reference'],
+                    'transfer_amount' => array_sum(array_column($op['lines'], 'amount')),
+                    'payments' => $op['lines'],
+                    'withholdings' => [],
+                ], $cashier)->code,
             };
         } catch (AppException $e) {
             $result['code'] = $e->getErrorCode() ?? 'SIN_CODIGO';
@@ -1002,6 +1013,53 @@ $scenarios['liquidacion'] = function (int $round) use ($database, $processes, $c
 
     $report = sprintf('liquidaciones %s, cobro B %s, rechazo de C %s, códigos: %s', $settlements->pluck('document_number')->join(', ') ?: 'ninguna',
         $payments['B']->status === PaymentStatus::CANCELLED ? 'anulado' : 'registrado', isset($summary['ok']['reject C']) ? 'aceptado' : 'no', json_encode($summary['codes']));
+
+    return $failures;
+};
+
+/**
+ * Lote de pago (CON-03): lotes de A y B, lotes "cruzados" de C y B (líneas en orden inverso) y pagos sueltos de A, todos
+ * por el saldo entero. El lote bloquea sus facturas por id: no hay deadlock, a lo sumo uno gana cada factura y un lote
+ * rechazado no deja cobros sueltos.
+ */
+$scenarios['lote'] = function (int $round) use ($database, $processes, $cashier, &$report): array {
+    $invoices = collect(['A', 'B', 'C'])->mapWithKeys(fn (string $key) => [$key => app(InvoiceService::class)->issue(makeDraft(InvoiceCondition::CREDIT, $cashier), stampId(), $cashier)]);
+    $client = $invoices['A']->client_id;
+    $line = fn (string $key) => ['invoice_id' => $invoices[$key]->id, 'amount' => (int) $invoices[$key]->total];
+    $tag = Str::upper(Str::random(6));
+
+    $ops = collect(range(0, $processes - 1))->map(fn (int $i) => [match ($i % 3) {
+        0 => ['op' => 'batch', 'target' => 'AB', 'client' => $client, 'reference' => "AB-{$tag}-{$i}", 'lines' => [$line('A'), $line('B')]],
+        1 => ['op' => 'batch', 'target' => 'CB', 'client' => $client, 'reference' => "CB-{$tag}-{$i}", 'lines' => [$line('C'), $line('B')]],
+        default => ['op' => 'pay', 'target' => 'A', 'invoice' => $invoices['A']->id, 'amount' => (int) $invoices['A']->total],
+    }])->all();
+
+    $summary = classify(launch($database, $ops), [
+        'batch' => ['PAYMENT_BATCH_EXCEEDS_BALANCE', 'PAYMENT_EXCEEDS_BALANCE', 'INVOICE_ALREADY_PAID'],
+        'pay' => ['PAYMENT_EXCEEDS_BALANCE', 'INVOICE_ALREADY_PAID'],
+    ]);
+    $failures = $summary['failures'];
+
+    $ids = $invoices->map->id->all();
+    $payments = Payment::whereIn('invoice_id', $ids)->registered()->get();
+    $batches = PaymentBatch::where('reference', 'like', "%-{$tag}-%")->withCount('payments')->get();
+    $batchesOk = ($summary['ok']['batch AB'] ?? 0) + ($summary['ok']['batch CB'] ?? 0);
+
+    foreach ($invoices as $key => $invoice) {
+        $paid = (int) $payments->where('invoice_id', $invoice->id)->sum(fn (Payment $p) => (int) $p->amount);
+        $paid <= (int) $invoice->total || $failures[] = "Lo pagado de {$key} ({$paid}) supera su total.";
+    }
+
+    $batches->count() === $batchesOk || $failures[] = "Lotes guardados: {$batches->count()}; aceptados: {$batchesOk}.";
+    $batches->every(fn (PaymentBatch $b) => $b->payments_count === 2) || $failures[] = 'Un lote quedó sin todos sus cobros.';
+    $payments->whereNotNull('payment_batch_id')->count() === 2 * $batches->count() || $failures[] = 'Hay cobros de un lote que no se guardó.';
+    // B está en los dos tipos de lote y A en el lote AB y en los sueltos: a lo sumo uno gana cada factura.
+    $batchesOk <= 1 || $failures[] = "Se aceptaron {$batchesOk} lotes con la factura B.";
+    $batchesOk === 1 || ($summary['ok']['pay A'] ?? 0) === 1 || $failures[] = 'No se aceptó ningún cobro.';
+    $payments->pluck('receipt_number')->filter()->duplicates()->isEmpty() || $failures[] = 'Recibos repetidos.';
+
+    $report = sprintf('lotes %s, sueltos de A %d, códigos: %s', $batches->map(fn (PaymentBatch $b) => "{$b->code} (".Str::before($b->reference, '-').')')->join(', ') ?: 'ninguno',
+        $summary['ok']['pay A'] ?? 0, json_encode($summary['codes']));
 
     return $failures;
 };

@@ -5,8 +5,10 @@ Diseño funcional y de datos de CON-03, la tercera tarea de la Fase 3 de la lín
 operación una transferencia o un cheque que paga varias facturas de un mismo pagador, con las retenciones que la
 acompañan, y acredita esa transferencia como un único movimiento del banco ([CON-02](diseno-con-02.md)).
 
-**Estado:** APROBADO. Propuesto y aprobado por el usuario el 2026-12-19, con las nueve preguntas de la sección 9
-respondidas según la propuesta (historial 2.195). Se implementa en una entrega.
+**Estado:** IMPLEMENTADO el 2026-12-19 (historial 2.196; reglas vigentes en
+[reglas de negocio 6.50](reglas-de-negocio.md#650-lotes-de-pago)). Propuesto y aprobado por el usuario el 2026-12-19, con
+las nueve preguntas de la sección 9 respondidas según la propuesta (historial 2.195). Las diferencias de la
+implementación con este diseño están en el historial 2.196.
 
 **Alcance acordado (2026-12-19):** opción B. CON-03 se hace ahora **sin el excedente**: un lote cuyo importe no queda
 imputado entero a facturas no se registra. El excedente como saldo a favor (C4-D05) y el dinero pendiente de imputación

@@ -11,6 +11,7 @@ use App\Models\CollectionAction;
 use App\Models\InvoiceStamp;
 use App\Models\OperationApproval;
 use App\Models\Part;
+use App\Models\PaymentBatchSettlement;
 use App\Models\PaymentSettlement;
 use App\Models\User;
 use App\Models\WorkOrder;
@@ -213,6 +214,31 @@ class InternalNotificationService
             'Cobro no acreditado',
             "{$document} por ".Format::money((string) $payment->amount)." de la factura {$invoice->number} no se acreditó: {$settlement->rejection_reason}. La factura sigue figurando cobrada hasta que se anule el cobro.",
             ['type' => 'invoice', 'id' => $invoice->id, 'code' => $invoice->number]
+        ));
+    }
+
+    /**
+     * CON-03 (regla 13): la transferencia de un lote de pago no llegó. Avisa a quienes pueden anular el lote (el
+     * administrador y quien tenga `payment-batches.cancel`), menos a quien registró el rechazo; el enlace lleva al lote.
+     */
+    public function paymentBatchSettlementRejected(PaymentBatchSettlement $settlement, User $rejectedBy): void
+    {
+        $settlement->loadMissing('batch.client');
+        $batch = $settlement->batch;
+
+        $recipients = User::query()
+            ->where(fn ($query) => $query
+                ->whereHas('roles', fn ($roles) => $roles->where('name', 'administrador'))
+                ->orWhere(fn ($users) => $users->permission('payment-batches.cancel')))
+            ->whereKeyNot($rejectedBy->id)
+            ->get();
+
+        Notification::send($recipients, new WorkshopNotification(
+            InternalNotificationType::PAYMENT_SETTLEMENT_REJECTED,
+            'Lote de pago no acreditado',
+            "La transferencia del lote {$batch->code} de {$batch->client?->display_name} por ".Format::money((string) $batch->transfer_amount)
+                ." no se acreditó: {$settlement->rejection_reason}. Sus facturas siguen figurando cobradas hasta que se anule el lote.",
+            ['type' => 'payment_batch', 'id' => $batch->id, 'code' => $batch->code]
         ));
     }
 

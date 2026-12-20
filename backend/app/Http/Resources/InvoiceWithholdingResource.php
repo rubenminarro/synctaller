@@ -36,6 +36,8 @@ class InvoiceWithholdingResource extends JsonResource
             'cancellation_reason_code' => CancellationReasonCode::present($this->cancellation_reason_code),
             // SEG-04: la solicitud de anulación pendiente de aprobación, o null.
             'pending_approval' => OperationApprovalResource::pending($this->pendingApproval),
+            // CON-03: el lote de pago de la retención, o null. Una retención de un lote no se anula suelta.
+            'payment_batch' => PaymentBatchResource::brief($this->payment_batch_id, $this->payment_batch_id === null ? null : $this->batch),
             'created_at' => $this->created_at,
         ];
     }

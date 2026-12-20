@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { IconBan, IconReceiptTax } from '@tabler/icons-react'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { SelectField, TextField } from '@/components/ui/FormField'
@@ -73,7 +74,13 @@ export function WithholdingsCard({ invoice }: { invoice: Invoice }) {
                 <span className="small text-secondary">{formatDate(withholding.withholding_date)}</span>
                 <StatusBadge value={withholding.status.value} map={WITHHOLDING_STATUS} />
                 <span className="ms-auto fw-bold">{formatGuarani(withholding.amount)}</span>
-                {withholding.status.value === 'registered' && !withholding.pending_approval && can('invoice-withholdings.cancel') && (
+                {withholding.payment_batch && (
+                  <Link className="badge bg-azure-lt" to={`/payment-batches/${withholding.payment_batch.id}`}>
+                    Lote {withholding.payment_batch.code}
+                  </Link>
+                )}
+                {/* CON-03: la retención de un lote se anula con el lote. */}
+                {withholding.status.value === 'registered' && !withholding.pending_approval && !withholding.payment_batch && can('invoice-withholdings.cancel') && (
                   <button type="button" className="btn btn-sm btn-ghost-danger" onClick={() => setCancelling(withholding)}>
                     <IconBan size={16} className="me-1" aria-hidden="true" />
                     Anular

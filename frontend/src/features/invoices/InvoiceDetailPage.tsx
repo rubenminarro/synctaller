@@ -406,6 +406,7 @@ function InvoicePaymentsTable({ payments }: { payments: Payment[] }) {
         <>
           <div>{payment.method.label}</div>
           <div className="small text-secondary">{[payment.reference, payment.receipt_number].filter(Boolean).join(' · ')}</div>
+          {payment.payment_batch && <div className="small text-secondary">Lote {payment.payment_batch.code}</div>}
         </>
       ),
     },

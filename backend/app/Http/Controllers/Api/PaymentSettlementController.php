@@ -44,12 +44,14 @@ class PaymentSettlementController extends Controller implements HasMiddleware
     }
 
     /**
-     * Cobros pendientes de acreditar (regla 2), los más antiguos primero.
+     * Cobros pendientes de acreditar (regla 2), los más antiguos primero. Los cobros de un lote de pago no figuran: el
+     * lote es una fila propia de la bandeja, en `payment-batches?settlement_status=pending` (CON-03, regla 12).
      */
     public function pending(IndexPaymentSettlementRequest $request)
     {
         $payments = Payment::query()
             ->pendingSettlement()
+            ->whereNull('payment_batch_id')
             ->with(['invoice', 'cashSession.register', 'cancelCashSession.register'])
             ->when($request->filled('method'), fn ($q) => $q->where('method', $request->input('method')))
             ->when($request->filled('search'), fn ($q) => $this->searchPayments($q, trim($request->input('search'))))

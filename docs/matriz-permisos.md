@@ -122,6 +122,7 @@ asignan.
 | `invoice-withholdings.approve-cancel` | Aprobar la anulación de una retención | ✓ | | | | | |
 | `cash-sessions.approve-difference` | Aprobar el cierre de caja con diferencia | ✓ | | | | | |
 | `payment-settlements.approve-difference` | Aprobar una acreditación con diferencia (CON-02a) | ✓ | | | | | |
+| `payment-batches.approve-cancel` | Aprobar la anulación de un lote de pago (CON-03) | ✓ | | | | | |
 | `client-refunds.approve` | Aprobar una devolución de dinero (2B) | ✓ | | | | | |
 | `client-credits.approve-cancel` | Aprobar la anulación de un saldo a favor (2B) | ✓ | | | | | |
 
@@ -193,8 +194,9 @@ Rechazar una acreditación no anula el pago: el pago lo anula después el admini
 CON-01 (historial 2.188) crea los cinco `bank-accounts.*` (migración `000104`). CON-02a (historial 2.192) crea los seis
 `payment-settlements.*`, incluidos `.cancel` y `.approve-difference`, que la matriz no preveía (migración `000106`).
 CON-02b (historial 2.194) crea los cinco `card-processors.*` (migración `000109`); las liquidaciones de tarjeta usan los
-de `payment-settlements.*` (registrar y adjuntar con `.confirm`, anular con `.cancel`). Los demás permisos de esta fase
-todavía no existen.
+de `payment-settlements.*` (registrar y adjuntar con `.confirm`, anular con `.cancel`). CON-03 (historial 2.196) crea los
+cinco `payment-batches.*`, incluido `.approve-cancel`, que la matriz no preveía (migración `000111`); la acreditación del
+lote usa los de `payment-settlements.*`. Los demás permisos de esta fase todavía no existen.
 
 ### Fase 4: siniestros
 

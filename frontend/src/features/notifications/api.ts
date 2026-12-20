@@ -23,7 +23,7 @@ export interface UserNotification {
   message: string | null
   /** Documento que lo originó (o el cliente, en un seguimiento de cobranza); las cuentas por pagar vencidas no tienen. */
   subject: {
-    type: 'budget' | 'work_order' | 'operation_approval' | 'invoice_stamp' | 'client' | 'invoice'
+    type: 'budget' | 'work_order' | 'operation_approval' | 'invoice_stamp' | 'client' | 'invoice' | 'payment_batch'
     id: number
     code: string | null
   } | null
@@ -63,6 +63,8 @@ export function internalNotificationLink(notification: UserNotification): string
   if (notification.subject?.type === 'client') return `/clients/${notification.subject.id}`
   // CON-02a: la factura del cobro que no se acreditó, para anularlo.
   if (notification.subject?.type === 'invoice') return `/invoices/${notification.subject.id}`
+  // CON-03: el lote de pago cuya transferencia no llegó, para anularlo.
+  if (notification.subject?.type === 'payment_batch') return `/payment-batches/${notification.subject.id}`
   return null
 }
 

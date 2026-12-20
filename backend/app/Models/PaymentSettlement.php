@@ -23,6 +23,7 @@ class PaymentSettlement extends Model
     protected $fillable = [
         'payment_id',
         'card_settlement_id',
+        'payment_batch_settlement_id',
         'open_payment_id',
         'status',
         'bank_account_id',
@@ -78,6 +79,14 @@ class PaymentSettlement extends Model
     public function cardSettlement(): BelongsTo
     {
         return $this->belongsTo(CardSettlement::class);
+    }
+
+    /**
+     * La acreditación del lote de pago de la línea (CON-03), o null.
+     */
+    public function batchSettlement(): BelongsTo
+    {
+        return $this->belongsTo(PaymentBatchSettlement::class, 'payment_batch_settlement_id');
     }
 
     public function bankAccount(): BelongsTo

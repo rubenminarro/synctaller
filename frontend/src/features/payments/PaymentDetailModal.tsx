@@ -75,7 +75,8 @@ export function PaymentDetailModal({ paymentId, onClose }: { paymentId: number; 
             Cerrar
           </button>
           {payment?.receipt_number && <DownloadButton label="Recibo" onDownload={() => paymentsApi.receipt(payment)} />}
-          {registered && !payment?.pending_approval && can('payments.cancel') && (
+          {/* CON-03: el cobro de un lote se anula con el lote. */}
+          {registered && !payment?.pending_approval && !payment?.payment_batch && can('payments.cancel') && (
             <button type="button" className="btn btn-outline-danger" onClick={() => setCancelling(true)}>
               <IconBan size={18} className="me-1" aria-hidden="true" />
               Anular
@@ -108,6 +109,19 @@ function PaymentData({ payment }: { payment: Payment }) {
       <dd className="col-7">{formatGuarani(payment.amount)}</dd>
       <dt className="col-5">Medio</dt>
       <dd className="col-7">{payment.method.label}</dd>
+      {payment.payment_batch && (
+        <>
+          <dt className="col-5">Lote de pago</dt>
+          <dd className="col-7">
+            {can('payment-batches.show') ? (
+              <Link to={`/payment-batches/${payment.payment_batch.id}`}>{payment.payment_batch.code}</Link>
+            ) : (
+              payment.payment_batch.code
+            )}
+            <div className="small text-secondary">Se anula y se acredita con el lote entero.</div>
+          </dd>
+        </>
+      )}
       {payment.method.value !== 'cash' && (
         <>
           <dt className="col-5">Acreditación</dt>

@@ -25,6 +25,7 @@ class InvoiceWithholding extends Model
 
     protected $fillable = [
         'invoice_id',
+        'payment_batch_id',
         'tax',
         'amount',
         'certificate_number',
@@ -81,6 +82,14 @@ class InvoiceWithholding extends Model
     public function invoice(): BelongsTo
     {
         return $this->belongsTo(Invoice::class);
+    }
+
+    /**
+     * El lote de pago de la retención (CON-03), o null: una retención de un lote no se anula suelta (regla 10).
+     */
+    public function batch(): BelongsTo
+    {
+        return $this->belongsTo(PaymentBatch::class, 'payment_batch_id');
     }
 
     public function registrar(): BelongsTo

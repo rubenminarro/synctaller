@@ -7,6 +7,7 @@ use App\Models\Invoice;
 use App\Models\InvoiceCreditNote;
 use App\Models\InvoiceWithholding;
 use App\Models\Payment;
+use App\Models\PaymentBatch;
 use App\Models\PaymentSettlement;
 use Illuminate\Database\Eloquent\Model;
 
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\Model;
  * Operaciones sensibles que pueden pedir la aprobación de otro usuario (SEG-04, historial 2.156). El catálogo tiene las
  * 7 del plan; las 2 de la Fase 2B (saldo a favor) todavía no existen y no se pueden configurar (`available()`). El
  * cierre de caja con diferencia existe desde COB-04 (historial 2.171) y la acreditación de un cobro con diferencia,
- * desde CON-02a (historial 2.192, C4-D04).
+ * desde CON-02a (historial 2.192, C4-D04). La anulación de un lote de pago existe desde CON-03 (historial 2.196).
  */
 enum SensitiveOperation: string
 {
@@ -24,6 +25,7 @@ enum SensitiveOperation: string
     case WITHHOLDING_CANCEL = 'withholding_cancel';
     case CASH_SESSION_DIFFERENCE = 'cash_session_difference';
     case SETTLEMENT_DIFFERENCE = 'settlement_difference';
+    case PAYMENT_BATCH_CANCEL = 'payment_batch_cancel';
     case CLIENT_REFUND = 'client_refund';
     case CLIENT_CREDIT_CANCEL = 'client_credit_cancel';
 
@@ -36,6 +38,7 @@ enum SensitiveOperation: string
             self::WITHHOLDING_CANCEL => 'Anular una retención',
             self::CASH_SESSION_DIFFERENCE => 'Cerrar la caja con diferencia',
             self::SETTLEMENT_DIFFERENCE => 'Acreditar un cobro con diferencia',
+            self::PAYMENT_BATCH_CANCEL => 'Anular un lote de pago',
             self::CLIENT_REFUND => 'Devolver dinero',
             self::CLIENT_CREDIT_CANCEL => 'Anular un saldo a favor',
         };
@@ -61,6 +64,7 @@ enum SensitiveOperation: string
             self::WITHHOLDING_CANCEL => 'invoice-withholdings.approve-cancel',
             self::CASH_SESSION_DIFFERENCE => 'cash-sessions.approve-difference',
             self::SETTLEMENT_DIFFERENCE => 'payment-settlements.approve-difference',
+            self::PAYMENT_BATCH_CANCEL => 'payment-batches.approve-cancel',
             self::CLIENT_REFUND => 'client-refunds.approve',
             self::CLIENT_CREDIT_CANCEL => 'client-credits.approve-cancel',
         };
@@ -80,6 +84,7 @@ enum SensitiveOperation: string
             self::WITHHOLDING_CANCEL => InvoiceWithholding::class,
             self::CASH_SESSION_DIFFERENCE => CashSession::class,
             self::SETTLEMENT_DIFFERENCE => PaymentSettlement::class,
+            self::PAYMENT_BATCH_CANCEL => PaymentBatch::class,
             default => null,
         };
     }
@@ -95,6 +100,8 @@ enum SensitiveOperation: string
             self::CASH_SESSION_DIFFERENCE => ltrim((string) $document->difference, '-'),
             // CON-02a: la diferencia de la acreditación, en valor absoluto: de más o de menos.
             self::SETTLEMENT_DIFFERENCE => ltrim((string) $document->difference_amount, '-'),
+            // CON-03: el importe de la transferencia del lote.
+            self::PAYMENT_BATCH_CANCEL => $document->transfer_amount,
             default => $document->amount,
         };
     }
@@ -110,6 +117,7 @@ enum SensitiveOperation: string
             self::WITHHOLDING_CANCEL => $document->withholding_date,
             self::CASH_SESSION_DIFFERENCE => $document->opened_at,
             self::SETTLEMENT_DIFFERENCE => $document->credited_on,
+            self::PAYMENT_BATCH_CANCEL => $document->batch_date,
             default => null,
         };
 

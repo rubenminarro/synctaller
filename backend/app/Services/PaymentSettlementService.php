@@ -140,6 +140,15 @@ class PaymentSettlementService
                 );
             }
 
+            // CON-03: la fila de un cobro de un lote se anula con la acreditación del lote.
+            if ($settlement->payment_batch_settlement_id !== null) {
+                throw new PaymentSettlementException(
+                    'El cobro se acreditó con su lote de pago: para sacarlo, el administrador anula la acreditación del lote.',
+                    409,
+                    'SETTLEMENT_NOT_CANCELLABLE'
+                );
+            }
+
             if (! in_array($settlement->status, [PaymentSettlementStatus::CONFIRMED, PaymentSettlementStatus::REJECTED], true)) {
                 throw new PaymentSettlementException(
                     $settlement->status === PaymentSettlementStatus::AWAITING_APPROVAL
@@ -197,7 +206,7 @@ class PaymentSettlementService
 
     public function load(PaymentSettlement $settlement): PaymentSettlement
     {
-        return $settlement->load(['payment.invoice', 'bankAccount', 'cardSettlement.processor', 'creator', 'canceller', 'pendingApproval.requester']);
+        return $settlement->load(['payment.invoice', 'bankAccount', 'cardSettlement.processor', 'batchSettlement.batch', 'creator', 'canceller', 'pendingApproval.requester']);
     }
 
     private function close(PaymentSettlement $settlement, int $userId, string $reason, ?CancellationReasonCode $reasonCode): void
@@ -227,6 +236,15 @@ class PaymentSettlementService
                     : 'Los cobros en efectivo no se acreditan: van a la caja.',
                 422,
                 'PAYMENT_NOT_SETTLEABLE'
+            );
+        }
+
+        // CON-03, regla 12: la transferencia de un lote es un solo movimiento del banco; se acredita por el lote.
+        if ($payment->payment_batch_id !== null) {
+            throw new PaymentSettlementException(
+                'El cobro es parte de un lote de pago: se acredita o se rechaza con el lote entero.',
+                422,
+                'PAYMENT_IN_BATCH'
             );
         }
 
