@@ -94,6 +94,8 @@ class OperationApproval extends Model
             $document instanceof Invoice => $document,
             // La liquidación de tarjeta (CON-02b) agrupa cobros de varias facturas: no tiene una.
             $document instanceof CashSession, $document instanceof CardSettlement, $document === null => null,
+            // El lote de pago (CON-03) y su acreditación agrupan cobros de varias facturas: no tienen una.
+            $document instanceof PaymentBatch, $document instanceof PaymentBatchSettlement => null,
             $document instanceof PaymentSettlement => $document->payment?->invoice,
             default => $document->invoice,
         };
@@ -114,10 +116,13 @@ class OperationApproval extends Model
             SensitiveOperation::CREDIT_NOTE_CANCEL => "la nota de crédito {$document?->number} de la factura {$invoiceNumber}",
             SensitiveOperation::WITHHOLDING_CANCEL => "la retención {$document?->certificate_number} de la factura {$invoiceNumber}",
             SensitiveOperation::CASH_SESSION_DIFFERENCE => "la sesión de {$document?->label()}",
-            SensitiveOperation::SETTLEMENT_DIFFERENCE => $document instanceof CardSettlement
+            SensitiveOperation::PAYMENT_BATCH_CANCEL => "el lote de pago {$document?->code}",
+            SensitiveOperation::SETTLEMENT_DIFFERENCE => $document instanceof PaymentBatchSettlement
+                ? "el lote de pago {$document->batch?->code}"
+                : ($document instanceof CardSettlement
                 ? "la liquidación {$document->document_number} de {$document->processor?->name}"
                 : ($document?->payment?->receipt_number ? "el cobro con recibo {$document->payment->receipt_number}" : "el cobro #{$document?->payment_id}")
-                ." de la factura {$invoiceNumber}",
+                ." de la factura {$invoiceNumber}"),
             default => 'el documento',
         };
     }

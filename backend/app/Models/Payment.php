@@ -29,6 +29,7 @@ class Payment extends Model
 
     protected $fillable = [
         'invoice_id',
+        'payment_batch_id',
         'receipt_sequence',
         'receipt_number',
         'payment_date',
@@ -95,6 +96,14 @@ class Payment extends Model
     public function invoice(): BelongsTo
     {
         return $this->belongsTo(Invoice::class);
+    }
+
+    /**
+     * El lote de pago del cobro (CON-03), o null: un cobro de un lote no se anula ni se acredita suelto (reglas 10 y 12).
+     */
+    public function batch(): BelongsTo
+    {
+        return $this->belongsTo(PaymentBatch::class, 'payment_batch_id');
     }
 
     public function creator(): BelongsTo

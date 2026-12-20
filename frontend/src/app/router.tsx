@@ -40,6 +40,9 @@ import { CashRegistersPage } from '@/features/cash-registers/CashRegistersPage'
 import { BankAccountsPage } from '@/features/bank-accounts/BankAccountsPage'
 import { CardProcessorsPage } from '@/features/card-processors/CardProcessorsPage'
 import { PaymentSettlementsPage } from '@/features/payment-settlements/PaymentSettlementsPage'
+import { PaymentBatchesPage } from '@/features/payment-batches/PaymentBatchesPage'
+import { PaymentBatchDetailPage } from '@/features/payment-batches/PaymentBatchDetailPage'
+import { PaymentBatchFormPage } from '@/features/payment-batches/PaymentBatchFormPage'
 import { CashSessionsPage } from '@/features/cash-sessions/CashSessionsPage'
 import { CollectionsPage } from '@/features/collections/CollectionsPage'
 import { CashSummaryPage } from '@/features/payments/CashSummaryPage'
@@ -93,6 +96,10 @@ const moduleRoutes: RouteObject[] = [
   guarded('card-processors', 'card-processors.index', <CardProcessorsPage />),
   // CON-02a: acreditación de los cobros.
   guarded('payment-settlements', 'payment-settlements.index', <PaymentSettlementsPage />),
+  // CON-03: lotes de pago. "new" antes del detalle por id.
+  guarded('payment-batches', 'payment-batches.index', <PaymentBatchesPage />),
+  guarded('payment-batches/new', 'payment-batches.store', <PaymentBatchFormPage />),
+  guarded('payment-batches/:id', 'payment-batches.show', <PaymentBatchDetailPage />),
   // COB-02 a COB-04: sesiones de caja, movimientos y cierre con arqueo.
   guarded('cash-sessions', 'cash-sessions.index', <CashSessionsPage />),
   guarded('collections', 'collection-actions.index', <CollectionsPage />),

@@ -56,6 +56,8 @@ class PaymentSettlementResource extends JsonResource
                 'document_number' => $this->cardSettlement->document_number,
                 'processor_name' => $this->cardSettlement->processor?->name,
             ],
+            // CON-03: en un cobro de un lote, su lote; la acreditación, los gastos y la diferencia están en la del lote.
+            'payment_batch' => PaymentBatchResource::brief($payment->payment_batch_id, $payment->payment_batch_id === null ? null : $payment->batch),
             'difference_amount' => $this->difference_amount,
             'difference_reason' => $this->difference_reason,
             'rejection_reason' => $this->rejection_reason,

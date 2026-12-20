@@ -7,6 +7,7 @@ use App\Enums\SensitiveOperation;
 use App\Exceptions\OperationApprovalException;
 use App\Models\CardSettlement;
 use App\Models\OperationApproval;
+use App\Models\PaymentBatchSettlement;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +26,9 @@ class OperationApprovalService
         protected InternalNotificationService $notifications,
         protected CashSessionService $cashSessions,
         protected PaymentSettlementService $settlements,
-        protected CardSettlementService $cardSettlements
+        protected CardSettlementService $cardSettlements,
+        protected PaymentBatchService $paymentBatches,
+        protected PaymentBatchSettlementService $batchSettlements
     ) {}
 
     public function load(OperationApproval $approval): OperationApproval
@@ -154,10 +157,14 @@ class OperationApprovalService
             SensitiveOperation::CREDIT_NOTE_CANCEL => $this->creditNotes->cancel($document, $approval->reason, $requester, $approval->reason_code, $approval),
             SensitiveOperation::WITHHOLDING_CANCEL => $this->withholdings->cancel($document, $approval->reason, $requester, $approval->reason_code, $approval),
             SensitiveOperation::CASH_SESSION_DIFFERENCE => $this->cashSessions->completeApprovedClose($document),
-            // CON-02b (Q-1): la misma operación vale para una acreditación y para una liquidación de tarjeta.
-            SensitiveOperation::SETTLEMENT_DIFFERENCE => $document instanceof CardSettlement
-                ? $this->cardSettlements->completeApproved($document)
-                : $this->settlements->completeApproved($document),
+            // CON-02b (Q-1): la misma operación vale para una acreditación, una liquidación de tarjeta y, desde CON-03, la
+            // acreditación de un lote de pago.
+            SensitiveOperation::SETTLEMENT_DIFFERENCE => match (true) {
+                $document instanceof CardSettlement => $this->cardSettlements->completeApproved($document),
+                $document instanceof PaymentBatchSettlement => $this->batchSettlements->completeApproved($document),
+                default => $this->settlements->completeApproved($document),
+            },
+            SensitiveOperation::PAYMENT_BATCH_CANCEL => $this->paymentBatches->cancel($document, $approval->reason, $requester, $approval->reason_code, $approval),
             default => throw new OperationApprovalException(
                 'Esta operación todavía no existe en el sistema.',
                 422,
@@ -186,9 +193,11 @@ class OperationApprovalService
      */
     private function dropSettlement(Model $document, OperationApproval $approval): void
     {
-        $document instanceof CardSettlement
-            ? $this->cardSettlements->dropAfterDecision($document, $approval)
-            : $this->settlements->dropAfterDecision($document, $approval);
+        match (true) {
+            $document instanceof CardSettlement => $this->cardSettlements->dropAfterDecision($document, $approval),
+            $document instanceof PaymentBatchSettlement => $this->batchSettlements->dropAfterDecision($document, $approval),
+            default => $this->settlements->dropAfterDecision($document, $approval),
+        };
     }
 
     private function statusText(OperationApprovalStatus $status): string

@@ -19,6 +19,7 @@ import {
 } from '@/features/payment-settlements/api'
 import { CardSettlementModal } from '@/features/payment-settlements/CardSettlementModal'
 import { CardSettlementsTable } from '@/features/payment-settlements/CardSettlements'
+import { PendingBatchesTable } from '@/features/payment-batches/PaymentBatchesPage'
 import { settlementConfirmInput } from '@/features/payment-settlements/settlementInput'
 import { cancellationReasonText, type CancellationInput } from '@/lib/cancellation'
 import { cx } from '@/lib/cx'
@@ -39,6 +40,7 @@ const INVALIDATE = [['payment-settlements'], ['card-settlements'], ['payments'],
  * se acreditan juntos con la liquidación de la procesadora (pestaña "Liquidaciones de tarjeta").
  */
 export function PaymentSettlementsPage() {
+  const { can } = useAuth()
   const [tab, setTab] = useState<Tab>('pending')
 
   return (
@@ -66,7 +68,13 @@ export function PaymentSettlementsPage() {
             </li>
           ))}
         </ul>
-        {tab === 'pending' && <PendingTable />}
+        {tab === 'pending' && (
+          <>
+            {/* CON-03, regla 12: cada lote de pago es una fila; sus cobros no figuran sueltos. */}
+            {can('payment-batches.index') && <PendingBatchesTable />}
+            <PendingTable />
+          </>
+        )}
         {tab === 'settlements' && <SettlementsTable />}
         {tab === 'cards' && <CardSettlementsTable />}
       </PageBody>

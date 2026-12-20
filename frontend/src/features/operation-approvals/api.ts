@@ -14,6 +14,7 @@ export type SensitiveOperation =
   | 'withholding_cancel'
   | 'cash_session_difference'
   | 'settlement_difference'
+  | 'payment_batch_cancel'
   | 'client_refund'
   | 'client_credit_cancel'
 
@@ -36,6 +37,8 @@ export interface OperationApproval {
     invoice_id: number | null
     invoice_number: string | null
     customer_name: string | null
+    /** CON-03: el lote de pago que se anula, o cuya acreditación tiene diferencia. */
+    payment_batch_id?: number | null
   }
   amount: string
   document_date: string | null
@@ -93,6 +96,7 @@ export const SENSITIVE_OPERATIONS: Record<SensitiveOperation, string> = {
   withholding_cancel: 'Anular una retención',
   cash_session_difference: 'Cerrar la caja con diferencia',
   settlement_difference: 'Acreditar un cobro con diferencia',
+  payment_batch_cancel: 'Anular un lote de pago',
   client_refund: 'Devolver dinero',
   client_credit_cancel: 'Anular un saldo a favor',
 }

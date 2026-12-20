@@ -31,6 +31,7 @@ const FILTERABLE_OPERATIONS = [
   'withholding_cancel',
   'cash_session_difference',
   'settlement_difference',
+  'payment_batch_cancel',
 ] as const
 
 /**
@@ -125,6 +126,8 @@ export function OperationApprovalsPage() {
           <div className="small">
             {approval.document.invoice_id ? (
               <Link to={`/invoices/${approval.document.invoice_id}`}>{approval.document.label}</Link>
+            ) : approval.document.payment_batch_id ? (
+              <Link to={`/payment-batches/${approval.document.payment_batch_id}`}>{approval.document.label}</Link>
             ) : (
               approval.document.label
             )}

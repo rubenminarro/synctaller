@@ -50,6 +50,8 @@ class ShowPaymentResource extends JsonResource
             'cancel_cash_session' => CashSessionResource::brief($this->cancelCashSession),
             // CON-02a: la acreditación vigente, o null (pendiente de acreditar, o efectivo).
             'settlement' => PaymentSettlementResource::brief($this->settlement),
+            // CON-03: el lote de pago del cobro, o null. Un cobro de un lote no se anula ni se acredita suelto.
+            'payment_batch' => PaymentBatchResource::brief($this->payment_batch_id, $this->payment_batch_id === null ? null : $this->batch),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

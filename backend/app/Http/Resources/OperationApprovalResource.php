@@ -6,6 +6,8 @@ use App\Enums\CancellationReasonCode;
 use App\Models\CardSettlement;
 use App\Models\CashSession;
 use App\Models\OperationApproval;
+use App\Models\PaymentBatch;
+use App\Models\PaymentBatchSettlement;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -36,6 +38,12 @@ class OperationApprovalResource extends JsonResource
                 'cash_session_id' => $this->approvable instanceof CashSession ? $this->approvable_id : null,
                 // CON-02b: la liquidación de tarjeta con diferencia, para el enlace del detalle.
                 'card_settlement_id' => $this->approvable instanceof CardSettlement ? $this->approvable_id : null,
+                // CON-03: el lote de pago que se anula, o cuya acreditación tiene diferencia, para el enlace del detalle.
+                'payment_batch_id' => match (true) {
+                    $this->approvable instanceof PaymentBatch => $this->approvable_id,
+                    $this->approvable instanceof PaymentBatchSettlement => $this->approvable->payment_batch_id,
+                    default => null,
+                },
             ],
             'amount' => $this->amount,
             'document_date' => $this->document_date?->toDateString(),

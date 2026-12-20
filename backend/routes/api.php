@@ -51,6 +51,8 @@ use App\Http\Controllers\Api\OperationPolicyController;
 use App\Http\Controllers\Api\PartCategoryController;
 use App\Http\Controllers\Api\PartController;
 use App\Http\Controllers\Api\PartSupplierController;
+use App\Http\Controllers\Api\PaymentBatchController;
+use App\Http\Controllers\Api\PaymentBatchSettlementController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\PaymentSettlementController;
 use App\Http\Controllers\Api\PermissionController;
@@ -415,6 +417,24 @@ Route::middleware('auth:sanctum')->scopeBindings()->group(function () {
     Route::get('card-settlements/{cardSettlement}', [CardSettlementController::class, 'show'])->name('card-settlements.show');
 
     Route::post('card-settlements/{cardSettlement}/cancel', [CardSettlementController::class, 'cancel'])->name('card-settlements.cancel');
+
+    // CON-03: lotes de pago (docs/diseno-con-03.md).
+    Route::get('payment-batches', [PaymentBatchController::class, 'index'])->name('payment-batches.index');
+
+    // Antes de payment-batches/{paymentBatch}: no es un lote.
+    Route::post('payment-batches/preview', [PaymentBatchController::class, 'preview'])->name('payment-batches.preview');
+
+    Route::post('payment-batches', [PaymentBatchController::class, 'store'])->name('payment-batches.store');
+
+    Route::get('payment-batches/{paymentBatch}', [PaymentBatchController::class, 'show'])->name('payment-batches.show');
+
+    Route::post('payment-batches/{paymentBatch}/cancel', [PaymentBatchController::class, 'cancel'])->name('payment-batches.cancel');
+
+    Route::post('payment-batches/{paymentBatch}/settlement', [PaymentBatchSettlementController::class, 'confirm'])->name('payment-batch-settlements.confirm');
+
+    Route::post('payment-batches/{paymentBatch}/settlement/reject', [PaymentBatchSettlementController::class, 'reject'])->name('payment-batch-settlements.reject');
+
+    Route::post('payment-batch-settlements/{paymentBatchSettlement}/cancel', [PaymentBatchSettlementController::class, 'cancel'])->name('payment-batch-settlements.cancel');
 
     Route::post('card-settlements/{cardSettlement}/documents', [CardSettlementDocumentController::class, 'store'])->name('card-settlements.documents.store');
 

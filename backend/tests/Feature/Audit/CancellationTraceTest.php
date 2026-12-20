@@ -22,6 +22,8 @@ class CancellationTraceTest extends TestCase
         'invoice_credit_notes',
         'invoice_withholdings',
         'invoices',
+        'payment_batch_settlements',
+        'payment_batches',
         'payment_settlements',
         'payments',
         'purchases',

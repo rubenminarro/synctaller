@@ -341,6 +341,13 @@ class RolesAndPermissionsSeeder extends Seeder
             'card-processors.update',
             'card-processors.destroy',
 
+            /* CON-03: lotes de pago (matriz de permisos, "Fase 3"). En los talleres existentes, migración 000111 */
+            'payment-batches.index',
+            'payment-batches.show',
+            'payment-batches.store',
+            'payment-batches.cancel',
+            'payment-batches.approve-cancel',
+
             /* COB-02 a COB-04: sesiones y movimientos de caja. En los talleres existentes, migración 000094 */
             'cash-sessions.index',
             'cash-sessions.show',
@@ -643,6 +650,7 @@ class RolesAndPermissionsSeeder extends Seeder
                     'bank-accounts.index', 'bank-accounts.show',
                     'payment-settlements.index', 'payment-settlements.show', 'payment-settlements.confirm', 'payment-settlements.reject',
                     'card-processors.index', 'card-processors.show',
+                    'payment-batches.index', 'payment-batches.show', 'payment-batches.store',
                     'cash-sessions.index', 'cash-sessions.show', 'cash-sessions.open', 'cash-sessions.close',
                     'cash-movements.store',
                     'purchases.index', 'purchases.show',

@@ -1,3 +1,4 @@
+import type { PaymentBatchRef } from '@/features/payment-batches/api'
 import type { StatusMap } from '@/components/ui/StatusBadge'
 import type { Payment } from '@/features/payments/api'
 import { postCancellation, type CancellationOutcome, type PendingApproval } from '@/features/operation-approvals/api'
@@ -317,6 +318,8 @@ export interface Withholding {
   cancellation_reason_code: CancellationReasonCodeValue | null
   /** SEG-04: la solicitud de anulación pendiente de aprobación. */
   pending_approval?: PendingApproval | null
+  /** CON-03: el lote de pago de la retención, o `null`. Una retención de un lote no se anula suelta. */
+  payment_batch?: PaymentBatchRef | null
   created_at: string
 }
 

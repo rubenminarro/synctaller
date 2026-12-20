@@ -1,5 +1,6 @@
 import type { StatusMap } from '@/components/ui/StatusBadge'
 import type { InvoicePaymentStatus } from '@/features/invoices/api'
+import type { PaymentBatchRef } from '@/features/payment-batches/api'
 import { postCancellation, type CancellationOutcome, type PendingApproval } from '@/features/operation-approvals/api'
 import { downloadFile, getData, getPage, postData } from '@/services/api'
 import type { ListParams } from '@/types/api'
@@ -50,6 +51,8 @@ export interface Payment {
   cancel_cash_session?: CashSessionRef | null
   /** CON-02a: la acreditación vigente, o `null` (pendiente de acreditar, o efectivo). */
   settlement?: PaymentSettlementRef | null
+  /** CON-03: el lote de pago del cobro, o `null`. Un cobro de un lote no se anula ni se acredita suelto. */
+  payment_batch?: PaymentBatchRef | null
   created_at: string
   updated_at?: string
 }

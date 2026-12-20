@@ -17,6 +17,8 @@ enum DocumentSeries: string
     case INSURER = 'insurer';
     case CLAIM = 'claim';
     case RECEIPT = 'receipt';
+    // CON-03: lotes de pago (LOT-000001).
+    case PAYMENT_BATCH = 'payment_batch';
 
     public function prefix(): string
     {
@@ -30,6 +32,7 @@ enum DocumentSeries: string
             self::INSURER => 'ASE-',
             self::CLAIM => 'SIN-',
             self::RECEIPT => 'REC-',
+            self::PAYMENT_BATCH => 'LOT-',
         };
     }
 
@@ -48,6 +51,7 @@ enum DocumentSeries: string
             self::INSURER => 'insurers',
             self::CLAIM => 'claims',
             self::RECEIPT => 'payments',
+            self::PAYMENT_BATCH => 'payment_batches',
         };
     }
 

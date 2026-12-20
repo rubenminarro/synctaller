@@ -11,9 +11,11 @@ use App\Enums\PaymentSettlementStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\SensitiveOperation;
 use App\Exceptions\PaymentException;
+use App\Models\CashSession;
 use App\Models\Invoice;
 use App\Models\OperationApproval;
 use App\Models\Payment;
+use App\Models\PaymentBatch;
 use App\Models\PaymentSettlement;
 use App\Models\User;
 use Carbon\Carbon;
@@ -36,9 +38,12 @@ class PaymentService
         protected CashSessionService $cashSessions
     ) {}
 
-    public function register(Invoice $invoice, array $data, User $user): Payment
+    /**
+     * `$batch`: el lote de pago que registra el cobro (CON-03), con la factura ya bloqueada por el lote.
+     */
+    public function register(Invoice $invoice, array $data, User $user, ?PaymentBatch $batch = null): Payment
     {
-        return DB::transaction(function () use ($invoice, $data, $user) {
+        return DB::transaction(function () use ($invoice, $data, $user, $batch) {
 
             $invoice = Invoice::whereKey($invoice->id)->lockForUpdate()->firstOrFail();
 
@@ -100,6 +105,7 @@ class PaymentService
                 'status' => PaymentStatus::REGISTERED,
                 'created_by' => $user->id,
                 'cash_session_id' => $session?->id,
+                'payment_batch_id' => $batch?->id,
             ];
 
             // Recibo correlativo (REC-000001) solo para facturas a crédito, con la serie RECEIPT (INT-03): la serie se
@@ -137,6 +143,15 @@ class PaymentService
                 throw $this->notCancellable();
             }
 
+            // CON-03, regla 10: la transferencia se concilia completa; el cobro de un lote se anula con el lote.
+            if ($payment->payment_batch_id !== null) {
+                throw new PaymentException(
+                    'El cobro es parte de un lote de pago: no se anula suelto. El administrador anula el lote entero y lo carga de nuevo.',
+                    409,
+                    'PAYMENT_IN_BATCH'
+                );
+            }
+
             // CON-02a, regla 3: el dinero ya figura acreditado (o espera la aprobación de su diferencia). Primero se anula
             // la acreditación; con la acreditación rechazada, anular el cobro es lo esperado.
             if (PaymentSettlement::where('payment_id', $payment->id)
@@ -170,6 +185,26 @@ class PaymentService
 
             return $payment->load('invoice');
         });
+    }
+
+    /**
+     * Anula un cobro como parte de la anulación de su lote (CON-03, regla 9). El lote ya bloqueó la factura y el cobro,
+     * comprobó la acreditación y la política, y resolvió la sesión de caja de la contrapartida.
+     */
+    public function cancelInBatch(Payment $payment, string $reason, User $user, ?CancellationReasonCode $reasonCode, ?CashSession $session): void
+    {
+        if ($payment->status !== PaymentStatus::REGISTERED) {
+            throw $this->notCancellable();
+        }
+
+        $payment->update([
+            'status' => PaymentStatus::CANCELLED,
+            'cancelled_at' => now(),
+            'cancelled_by' => $user->id,
+            'cancellation_reason' => $reason,
+            'cancellation_reason_code' => $reasonCode,
+            'cancel_cash_session_id' => $session?->id,
+        ]);
     }
 
     private function notCancellable(): PaymentException

@@ -2636,6 +2636,67 @@ ascendente y un error en cualquier línea revierte el lote entero. Cambian cuatr
 `error_code` nuevos cuando el cobro o la retención pertenece a un lote: anular el cobro, anular la retención y confirmar o
 rechazar la acreditación de un cobro suelto. El permiso `payment-batches.approve-cancel` no estaba en la matriz.
 
+### 2.196 Lotes de pago (CON-03, 2026-12-19)
+
+Entrega única del [diseño de CON-03](diseno-con-03.md) (2.195), autorizada por el usuario el 2026-12-19. Reglas vigentes
+en [reglas de negocio 6.50](reglas-de-negocio.md#650-lotes-de-pago).
+
+* **Datos:** tablas `payment_batches` y `payment_batch_settlements`, `payment_batch_id` (nulo) en `payments` e
+  `invoice_withholdings` y `payment_batch_settlement_id` en `payment_settlements` (migración `000110`; la clave foránea
+  de esta última se nombra a mano, `payment_settlements_batch_settlement_foreign`, por el límite de 64 caracteres). Los
+  cinco permisos `payment-batches.*` (`000111`). Serie nueva `payment_batch` (`LOT-`) y operación sensible
+  `payment_batch_cancel` (SEG-04, en `none`).
+* **Reutilización:** cada línea pasa por `PaymentService::register` e `InvoiceWithholdingService::register` (que reciben
+  el lote), así valen sus reglas y sus `error_code`; el lote solo los reubica en la línea (`payments.N.amount`). La
+  acreditación del lote crea una fila de `payment_settlements` por cobro con `PaymentSettlementService::createOpen`,
+  como las liquidaciones de tarjeta (2.194).
+* **Endpoints existentes que cambian:** anular un cobro o una retención de un lote → `PAYMENT_IN_BATCH` /
+  `WITHHOLDING_IN_BATCH` (409); confirmar o rechazar suelto el cobro de un lote → `PAYMENT_IN_BATCH` (422); anular la
+  fila de acreditación de un cobro de un lote → `SETTLEMENT_NOT_CANCELLABLE` (409). Los cobros, las retenciones y las
+  acreditaciones suman la clave `payment_batch`. `GET payment-settlements/pending` deja de listar los cobros de un lote.
+* **Interfaz:** Caja › Lotes de pago (`/payment-batches`): lista con filtro de estado, página de registro (pagador, datos
+  de la transferencia, cobro por factura abierta, retenciones, vista previa del backend; "Registrar lote" se habilita
+  con la transferencia imputada entera) y detalle (cobros, retenciones, acreditación, "Anular lote" para el
+  administrador). En Acreditaciones › Pendientes, una tabla "Lotes de pago pendientes" con Confirmar y Rechazar. En la
+  factura y el cobro, el lote se muestra con su código y sin "Anular". La bandeja de aprobaciones y las notificaciones
+  enlazan al lote.
+
+| Diferencia con el diseño | Resolución | Motivo |
+|---|---|---|
+| Orden de bloqueo (regla 7: la serie de lotes, última) | Facturas → serie de lotes → cobros → sesión de caja → serie de recibos | El cobro es inmutable y nace con su `payment_batch_id`: el lote tiene que existir antes. Solo los lotes usan esa serie, y ya se ordenan por sus facturas, así que no cierra ciclos con los cobros sueltos (lo confirma el escenario `lote`) |
+| Lote en `GET payment-settlements/pending` (sección 5) | El endpoint excluye los cobros de un lote; las filas de los lotes salen de `GET payment-batches?settlement_status=pending` | No mezclar dos recursos en una lista paginada; la pantalla muestra las dos tablas en Pendientes |
+| Acreditación vigente única | Columna única `open_payment_batch_id` (`null` al anularla), como `open_payment_id` | Sin índices parciales, igual en MySQL y SQLite; evita el `lockForUpdate` sobre filas inexistentes (2.194) |
+| Aviso del rechazo (regla 13) | Tipo existente `payment_settlement_rejected`, con el lote como sujeto | Sin tipo nuevo de notificación: el aviso es el mismo, con otro enlace |
+| Anulación del lote | Acepta `cash_session_id`, como la anulación del cobro | Un cobro del lote puede estar en una caja ya cerrada (COB-03, regla 14) |
+| Tamaño del lote (no previsto) | Hasta 100 líneas de cobro y 100 de retención | Acota la transacción y los bloqueos |
+| Errores de la acreditación del lote (no previstos) | Ya acreditado → `PAYMENT_ALREADY_SETTLED` (409); lote anulado → `PAYMENT_NOT_SETTLEABLE` (422) | Los de CON-02, sin códigos nuevos |
+
+Verificado:
+
+* Backend: `PaymentBatchTest` (12): registro con vista previa, recibos, saldos y auditoría; `PAYMENT_BATCH_AMOUNT_MISMATCH`;
+  reglas por línea; facturas al contado y borradores; un error en la última línea revierte todo (sin cobros,
+  retenciones ni números consumidos); anulación con y sin política; acreditación, rechazo con aviso y diferencia con
+  política; permisos por rol. Con él, las carpetas `PaymentSettlements`, `Payments`, `OperationApprovals`, `Audit`,
+  `Access`, `Roles`, `Seeders`, `Cash`, `Notifications` y `BankAccounts` (145 tests, 3936 aserciones) en verde; Pint sin
+  pendientes. La corrección de `ShowPaymentBatchResource` que salió de la revisión en el navegador vino después: sobre
+  ella corrió de nuevo `PaymentBatchTest` (12, 864 aserciones), el único que usa ese Resource.
+* Migraciones `000110` y `000111` en MySQL 8.4.3 local: subida, `down` y subida, sobre una base descartable.
+* Concurrencia: escenario nuevo `lote` en `tests/Manual/billing_concurrency.php`, en MySQL 8.4.3 local con un taller de
+  demostración descartable: ok en 3 rondas de 8 procesos. Sobre tres facturas del mismo pagador, a la vez: lotes AB,
+  lotes CB con las líneas en orden inverso y cobros sueltos de A, todos por el saldo entero. Sin deadlocks; comprueba
+  que ninguna factura quede pagada de más, que cada lote tenga sus dos cobros y que no queden cobros de un lote
+  rechazado. Las corridas siguientes en el mismo equipo marcaron "procesos que llegaron después del arranque" (también
+  en `pagos` y `acreditacion`, que no cambiaron), por la carga del equipo; las invariantes dieron bien en todas.
+* Frontend: Vitest de los archivos tocados (45, con `batchInput.test.ts` y `PaymentBatches.test.tsx`: cuerpo del registro,
+  vista previa, error `422` por línea y la fila del lote en Pendientes), ESLint y build.
+* Revisión en el navegador (SQLite) con cajero (registra con retención, ve el lote en Pendientes y lo rechaza; sin
+  "Anular"), administrador (anula el lote rechazado, registra otro, lo acredita, ve "Anular lote" deshabilitado y anula la
+  acreditación; el cobro del lote, en la factura, sin "Anular") y recepcionista (403 y sin el ítem en el menú). Encontró
+  y se corrigieron: la condición de la factura salía siempre "Contado" (el estado de cuenta ya trae el texto), los campos
+  de la retención se marcaban inválidos sin error, la fila de la retención quedaba angosta, el detalle no marcaba
+  "Lote a anular" (la acreditación no tenía cargado su lote; test agregado) y se ofrecía anular la acreditación de un
+  lote ya anulado.
+
 ---
 
 ## 3. Frontend

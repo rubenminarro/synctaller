@@ -323,7 +323,8 @@ Cada cambio de regla actualiza este documento en la misma rama.
 * Recibo `REC-000001` solo para facturas a crédito, con la serie `receipt` de `DocumentSequenceService` (INT-03,
   historial 2.149): admite huecos, no reutiliza números (tampoco los de pagos anulados) y un número repetido responde
   `409 DOCUMENT_CODE_CONFLICT`, nunca 500. El pago no se edita: se anula con motivo. Desde CON-02a (6.49), un cobro con
-  la acreditación confirmada o esperando la aprobación de su diferencia no se anula → `PAYMENT_SETTLED` (409).
+  la acreditación confirmada o esperando la aprobación de su diferencia no se anula → `PAYMENT_SETTLED` (409). Desde
+  CON-03 (6.50), el cobro de un lote de pago se anula con el lote → `PAYMENT_IN_BATCH` (409).
 * Saldo (total − pagos − notas de crédito vigentes, 6.28 − retenciones vigentes, 6.33) y estado de cobro (`unpaid|partial|paid|credited`) se
   calculan; resumen de caja por medio de pago.
 * Contrato: el listado de pagos trae `invoice_number` y `customer_name` de la factura (no en los pagos del detalle de
@@ -494,7 +495,7 @@ Cada cambio de regla actualiza este documento en la misma rama.
   * Modelos auditados: `Part`, `Service`, `Budget`, `BudgetItem`, `BudgetClientAcceptance`, `PartSupplier`, `Invoice`, `InvoiceItem`, `Payment`,
     `SupplierPayment`, `Purchase`, `PurchaseItem`, `User`, `Role`, `Permission`, `Client`, `Vehicle`, `Mechanic`,
     `InvoiceStamp`, `MaintenancePlan`, `DiagnosticItemTemplate`, `BankAccount` (6.48), `Insurer`, `InsurerContact`, `Claim`, `ClaimDocument` (sin su ruta interna),
-    `InsurerAuthorization`, `InsurerAuthorizationItem`, `InternalException`, `WorkOrderAllocation`, `WorkOrderAllocationLine`, `InvoiceCreditNote`, `InvoiceCreditNoteItem` y `PaymentSettlement` (6.49).
+    `InsurerAuthorization`, `InsurerAuthorizationItem`, `InternalException`, `WorkOrderAllocation`, `WorkOrderAllocationLine`, `InvoiceCreditNote`, `InvoiceCreditNoteItem`, `PaymentSettlement` (6.49), `PaymentBatch` y `PaymentBatchSettlement` (6.50).
   * **Un modelo nuevo con precios, dinero, seguridad o datos maestros debe usar el trait.**
   * El stock ya se audita en `inventory_movements`.
 * **Exclusiones:** `password`, `remember_token` y `token` se guardan como `********`. Los timestamps no se registran.
@@ -1032,7 +1033,7 @@ historial 2.83 y 2.84; `InvoiceWithholdingService`). Migración `000072`.
   redondeado a guaraníes (`Invoice::vatWithholdingSuggestion`); `null` si la factura no admite retenciones. Es solo una
   ayuda: para la renta no hay sugerencia.
 * **Inmutable** (`INVOICE_WITHHOLDING_IMMUTABLE`, 409). Un registro mal cargado se anula con motivo
-  (`POST …/{withholding}/cancel`, `invoice-withholdings.cancel`, administrador; repetir → `INVOICE_WITHHOLDING_NOT_CANCELLABLE`, 422).
+  (`POST …/{withholding}/cancel`, `invoice-withholdings.cancel`, administrador; repetir → `INVOICE_WITHHOLDING_NOT_CANCELLABLE`, 422). La retención de un lote de pago se anula con el lote (`WITHHOLDING_IN_BATCH`, 409; 6.50).
 * **Efectos:** el saldo de la factura descuenta lo retenido (pagos, nota de crédito hasta el saldo, recordatorios,
   cuentas por cobrar, historial y resumen del siniestro lo toman solos; donde se precarga `credited_total` se precarga
   `withheld_total`). Estado de cobro: una retención cuenta como un pago (`partial` con saldo, `paid` sin saldo);
@@ -1299,7 +1300,7 @@ Tarea SEG-04 de la línea FCS (D-15 y diseño aprobados por el usuario el 2026-1
 
 * **Catálogo** (`SensitiveOperation`): `invoice_cancel`, `payment_cancel`, `credit_note_cancel` y
   `withholding_cancel` se configuran desde esta entrega, y `cash_session_difference` (cierre de caja con diferencia,
-  6.41) desde COB-04 y `settlement_difference` (acreditar un cobro con diferencia, 6.49) desde CON-02a. `client_refund` y `client_credit_cancel` están en el catálogo pero llegan con la Fase 2B:
+  6.41) desde COB-04 y `settlement_difference` (acreditar un cobro con diferencia, 6.49) desde CON-02a y `payment_batch_cancel` (anular un lote de pago, 6.50; aprueba `payment-batches.approve-cancel`) desde CON-03. `client_refund` y `client_credit_cancel` están en el catálogo pero llegan con la Fase 2B:
   configurarlas → `OPERATION_NOT_AVAILABLE` (422).
 * **Política por operación y por taller** (`operation_policies`; `GET operation-policies`, `PATCH
   operation-policies/{operation}`, permisos `operation-policies.index|update`, solo administrador): `mode` `none` (por
@@ -1734,3 +1735,63 @@ Tareas CON-02a y CON-02b de la línea FCS, Fase 3 ([`diseno-con-02.md`](diseno-c
   con `confirm`, anular con `cancel`). Procesadoras: `card-processors.index` y `.show` (administrador y cajero);
   `.store`, `.update` y `.destroy` (solo administrador). Migración `000109` para los talleres existentes; las tablas,
   en `000107` y `000108`.
+
+## 6.50 Lotes de pago
+
+Tarea CON-03 de la línea FCS, Fase 3 ([`diseno-con-03.md`](diseno-con-03.md), aprobado por el usuario el 2026-12-19 con
+la opción B, historial 2.195). Implementado el 2026-12-19 (historial 2.196; `PaymentBatchService` y
+`PaymentBatchSettlementService`).
+
+* **Qué es:** una transferencia o un cheque de **un pagador** (`client_id`: el cliente o el cliente vinculado de la
+  aseguradora) que paga **de 2 a 100 facturas** suyas, con las retenciones que la acompañan. Código interno `LOT-000001`
+  (serie `payment_batch`). Datos: pagador, medio (`transfer` o `check`), fecha (no futura), referencia, banco
+  (obligatorio en cheque), **importe de la transferencia** y notas.
+* **Líneas de cobro:** una por factura (sin repetir), cada una un **cobro común** (6.10) con la fecha, el medio, la
+  referencia y el banco del lote, y su recibo `REC-` si la factura es a crédito. Valen sus reglas y sus `error_code`
+  (`INVOICE_NOT_PAYABLE`, `PAYMENT_DATE_BEFORE_ISSUE`, …), con la línea en `errors` (`payments.N.…`). Una factura de otro
+  pagador → `PAYMENT_BATCH_INVOICE_PAYER` (422). Admite facturas al contado (P-8).
+* **Líneas de retención** (opcionales, hasta 100): retenciones comunes (6.33) sobre facturas del lote, con sus reglas
+  (solo a crédito, `INVOICE_WITHHOLDING_DUPLICATE` también entre líneas del mismo lote), en `withholdings.N.…`.
+* **Imputación completa (opción B):** la suma de los cobros es igual al importe de la transferencia
+  (`PAYMENT_BATCH_AMOUNT_MISMATCH`, 422, en `transfer_amount`); las retenciones no suman a la transferencia. Por
+  factura, cobro + retenciones del lote no superan su saldo (`PAYMENT_BATCH_EXCEEDS_BALANCE`, 422). El excedente como
+  saldo a favor llega con la Fase 2B.
+* **Vista previa:** `POST payment-batches/preview` hace las mismas comprobaciones sin guardar y devuelve, por factura,
+  saldo, cobro, retenciones y saldo después, y los totales con `difference_amount` (transferencia − cobros). Una
+  diferencia no es un error en la vista previa: se muestra.
+* **Atomicidad:** todo en una transacción; un error en cualquier línea revierte el lote entero (sin cobros, retenciones
+  ni código `LOT-` consumido). **Caja:** la de cualquier cobro que no es en efectivo (COB-03): la sesión abierta del
+  usuario o fuera de caja (`cash_session_id` si tiene varias).
+* **Concurrencia:** facturas del lote por id ascendente → serie de lotes → cobros → sesión de caja → serie de recibos.
+  La serie de lotes va antes de los cobros porque el cobro nace con su lote (historial 2.196).
+* **Anular** (solo administrador, `payment-batches.cancel`, con motivo y tipo de motivo, SEG-03): el lote entero, con
+  todos sus cobros y retenciones; las facturas recuperan su saldo. Política `payment_batch_cancel` (SEG-04, 6.40; monto
+  = el importe de la transferencia, fecha = la del lote), sin política activa al migrar: con política, `202` y la
+  solicitud. Ya anulado → `PAYMENT_BATCH_NOT_CANCELLABLE` (422); con la acreditación confirmada o en aprobación →
+  `PAYMENT_BATCH_SETTLED` (409): primero se anula la acreditación.
+* **Un cobro o una retención de un lote no se anula suelto:** `PAYMENT_IN_BATCH` y `WITHHOLDING_IN_BATCH` (409). Tampoco
+  se acredita ni se rechaza suelto: `PAYMENT_IN_BATCH` (422). `GET payment-settlements/pending` no lista los cobros de
+  un lote: el lote aparece como una fila con `GET payment-batches?settlement_status=pending`.
+* **Acreditación del lote** (`payment_batch_settlements`): una por lote (columna única `open_payment_batch_id`), con las
+  reglas de 6.49 aplicadas al lote: cuenta activa, fecha no anterior a la del lote, importe acreditado y gastos;
+  **diferencia** = acreditado + gastos − importe de la transferencia, con motivo y la política `settlement_difference`.
+  Cada cobro recibe su fila de `payment_settlements` (`payment_batch_settlement_id`), confirmada por su importe y sin
+  diferencia, así `PAYMENT_SETTLED` y el estado de acreditación del cobro funcionan como siempre. Ya acreditado →
+  `PAYMENT_ALREADY_SETTLED` (409); lote anulado → `PAYMENT_NOT_SETTLEABLE` (422).
+* **Rechazar** (la transferencia no llegó): con motivo; el lote sigue registrado hasta que el administrador lo anula
+  (`batch_needs_cancel`). Avisa por la bandeja interna (`payment_settlement_rejected`, "Lote de pago no acreditado") a
+  los administradores y a quienes tengan `payment-batches.cancel`, menos a quien rechazó.
+* **Anular la acreditación** del lote (`confirmed` o `rejected`, solo administrador): ella y sus filas pasan a
+  `cancelled` y el lote vuelve a pendientes. La fila de un cobro de un lote no se anula sola
+  (`SETTLEMENT_NOT_CANCELLABLE`, 409).
+* **Auditoría:** `PaymentBatch` y `PaymentBatchSettlement` usan `Auditable` (`payment_batch`,
+  `payment_batch_settlement`).
+* **API:** `GET payment-batches` (filtros `search`, `client_id`, `status`, `method`, `settlement_status` —`pending`,
+  `awaiting_approval`, `confirmed`, `rejected`— y fechas del lote), `POST payment-batches/preview`,
+  `POST payment-batches` (201), `GET payment-batches/{id}` (cobros, retenciones y acreditación),
+  `POST payment-batches/{id}/cancel` (200 o 202), `POST payment-batches/{id}/settlement` (201 o 202),
+  `POST payment-batches/{id}/settlement/reject` (201) y `POST payment-batch-settlements/{id}/cancel`. Los cobros, las
+  retenciones y las acreditaciones traen `payment_batch` (`id`, `code`) o `null`.
+* **Permisos:** `payment-batches.index`, `.show` y `.store` (administrador y cajero); `.cancel` y `.approve-cancel`
+  (solo administrador). La acreditación usa los `payment-settlements.*`. Migración `000111` para los talleres
+  existentes; las tablas, en `000110`.
