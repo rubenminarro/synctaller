@@ -35,6 +35,7 @@ la discrepancia se registra en la [deuda técnica](deuda-tecnica.md).
 | [`diseno-con-03.md`](diseno-con-03.md) | Diseño de CON-03: lotes de pago de varias facturas y su acreditación |
 | [`diseno-con-04.md`](diseno-con-04.md) | Diseño de CON-04: conciliación manual de las cuentas del taller contra el extracto |
 | [`diseno-con-05.md`](diseno-con-05.md) | Diseño de CON-05: reportes de pendientes, comisiones y diferencias |
+| [`diseno-cob-saldos.md`](diseno-cob-saldos.md) | Diseño de COB-07 a COB-09 (Fase 2B): saldos a favor, anticipos y notas de crédito sobre lo cobrado |
 
 Fuera de `docs/`: las convenciones del backend y del frontend están en `backend/CLAUDE.md` y `frontend/CLAUDE.md`, y el
 contrato de la API es el código (`backend/routes/api.php`, los Form Requests y los Resources, con el formato común de
