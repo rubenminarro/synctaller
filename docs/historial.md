@@ -2851,6 +2851,38 @@ Verificación:
   contra lo cargado, descarga CSV y "Ver reporte" desde Acreditaciones y Conciliaciones) y recepcionista (sin la
   pestaña, 403 en `/payment-settlements` y en los tres endpoints).
 
+### 2.201 Diseño de los saldos a favor, los anticipos y las notas de crédito sobre lo cobrado (COB-07 a COB-09, 2026-12-21)
+
+Se escribió el [diseño de la Fase 2B](diseno-cob-saldos.md) con las respuestas de la contadora a C-1 y C-2 (2.189). El
+cambio principal respecto del plan: el anticipo **no es un saldo a favor**, porque cobrarlo hace nacer el IVA (C1-D01).
+Se documenta con una factura de anticipo de la OT, y la factura final lleva una línea negativa por cada anticipo, con su
+tasa, para quedar "por la diferencia" (C1-D02). El saldo a favor nace solo de una nota de crédito que supera el saldo de
+una factura ya cobrada (COB-09, sin anular el pago: C2-D01) o del remanente de un lote de pago (C4-D05, lo que CON-03
+dejó pendiente). Se aplica a mano a una factura del mismo cliente, con una constancia `APL-`, o se devuelve con un
+comprobante `DEV-` que pasa por `client_refund` (SEG-04). `Invoice::balance()` suma las aplicaciones recibidas y los
+saldos a favor nacidos de la factura, y sigue siendo la fuente única del saldo. El permiso `client-credits.store` de la
+matriz no se crea: no hay alta manual de saldos. El usuario lo aprobó el 2026-12-21 con las diez preguntas de su
+sección 9 respondidas según la propuesta. Solo documentación: el código llega con cada entrega.
+
+| Decisión | Resolución | Motivo |
+|---|---|---|
+| P-1 Entregas | Dos: primero COB-07 y COB-09, con el remanente del lote; después COB-08 | La primera cambia `balance()` y sus precargas, y conviene asentarla antes de tocar la facturación de la OT. Con C-1, COB-09 es el origen natural de los saldos |
+| P-2 IVA del anticipo | La tasa del taller (10 %), editable en el borrador | Una sola línea, como cualquier factura |
+| P-3 Anticipo sin cobrar entero | Se descuenta igual; lo que falta se sigue debiendo en la factura de anticipo. Un anticipo en borrador frena la factura final | El descuento es fiscal y no depende del cobro |
+| P-4 Devolución en efectivo | Exige siempre una caja abierta, aunque el ajuste del taller no la exija para cobrar | El dinero sale de un cajón y tiene que entrar en el arqueo |
+| P-5 Anticipo antes de la OT | No: cuelga de la OT, que nace al aprobar el presupuesto | La operación del anticipo (C1-D03) es la OT |
+| P-6 Lote sin facturas | Sí: una transferencia que no se sabe imputar queda entera como saldo a favor del pagador | C4-D05: pendiente de imputación |
+| P-7 Cobro suelto de más | No genera saldo a favor: sigue `PAYMENT_EXCEEDS_BALANCE` | El cajero cobra lo que se debe |
+| P-8 Alertas por antigüedad | Sin alertas automáticas; filtros por antigüedad en las listas | Nada vence solo (C1-D05, C2 (6)) |
+| P-9 Baja administrativa | Existe: solo el administrador, con motivo y la política `client_credit_cancel` | La resolución administrativa documentada de C2 (6) |
+| P-10 Forma de la factura final | Se confirma con la contadora antes de la entrega 2 | El formato del documento impreso es fiscal |
+
+Otras decisiones del diseño: los códigos internos `SAF-`, `APL-` y `DEV-` (series nuevas); el saldo a favor que nace de
+una factura de anticipo solo se aplica a la misma OT; mientras un saldo a favor tenga uso, su origen no se anula, y el
+cobro de una factura que dio origen a un saldo a favor vigente tampoco; las facturas de anticipo no cuentan como la
+factura de la OT, pero sí para la entrega y las cuentas por cobrar; el anticipo del dueño nunca se descuenta de la
+factura de la aseguradora (C1-D03).
+
 ---
 
 ## 3. Frontend
