@@ -101,6 +101,7 @@ export const navigation: NavSection[] = [
       { label: 'Cobros', to: '/payments', icon: IconCash, permission: 'payments.index' },
       { label: 'Lotes de pago', to: '/payment-batches', icon: IconStack2, permission: 'payment-batches.index' },
       { label: 'Acreditaciones', to: '/payment-settlements', icon: IconBuildingBank, permission: 'payment-settlements.index' },
+      { label: 'Conciliaciones', to: '/bank-reconciliations', icon: IconListCheck, permission: 'bank-reconciliations.index' },
       { label: 'Cobranza', to: '/collections', icon: IconPhoneCall, permission: 'collection-actions.index' },
       { label: 'Resumen de caja', to: '/cash-summary', icon: IconReportMoney, permission: 'payments.summary' },
       { label: 'Sesiones de caja', to: '/cash-sessions', icon: IconCoins, permission: 'cash-sessions.index' },

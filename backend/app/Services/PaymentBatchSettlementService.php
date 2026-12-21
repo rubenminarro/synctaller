@@ -6,6 +6,7 @@ use App\Enums\CancellationReasonCode;
 use App\Enums\OperationApprovalStatus;
 use App\Enums\PaymentBatchStatus;
 use App\Enums\PaymentSettlementStatus;
+use App\Enums\ReconciliationMovementType;
 use App\Enums\SensitiveOperation;
 use App\Exceptions\PaymentSettlementException;
 use App\Models\Invoice;
@@ -35,7 +36,8 @@ class PaymentBatchSettlementService
     public function __construct(
         protected OperationPolicyService $policies,
         protected PaymentSettlementService $settlements,
-        protected InternalNotificationService $notifications
+        protected InternalNotificationService $notifications,
+        protected BankReconciliationService $reconciliations
     ) {}
 
     /**
@@ -168,6 +170,9 @@ class PaymentBatchSettlementService
                 );
             }
 
+            // CON-04, regla 13: conciliada en una conciliación vigente, primero se desmarca o se anula la conciliación.
+            $this->reconciliations->ensureNotReconciled(ReconciliationMovementType::PAYMENT_BATCH_SETTLEMENT, $settlement->id);
+
             $this->close($settlement, $user->id, $reason, $reasonCode);
 
             return $this->load($settlement);
@@ -215,7 +220,7 @@ class PaymentBatchSettlementService
 
     public function load(PaymentBatchSettlement $settlement): PaymentBatchSettlement
     {
-        return $settlement->load(['batch.client', 'bankAccount', 'creator', 'canceller', 'pendingApproval.requester']);
+        return $settlement->load(['batch.client', 'bankAccount', 'creator', 'canceller', 'pendingApproval.requester', 'reconciliationItem.reconciliation.bankAccount']);
     }
 
     private function close(PaymentBatchSettlement $settlement, int $userId, string $reason, ?CancellationReasonCode $reasonCode): void

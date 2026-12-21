@@ -44,7 +44,7 @@ class CardSettlementController extends Controller implements HasMiddleware
         $search = trim((string) $request->input('search', ''));
 
         $settlements = CardSettlement::query()
-            ->with(['processor', 'bankAccount', 'creator', 'canceller', 'pendingApproval.requester'])
+            ->with(['processor', 'bankAccount', 'creator', 'canceller', 'pendingApproval.requester', 'reconciliationItem.reconciliation.bankAccount'])
             ->withCount('lines')
             ->when($search !== '', fn ($q) => $q->where(fn ($s) => $s
                 ->where('document_number', 'like', "%{$search}%")

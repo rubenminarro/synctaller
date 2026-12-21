@@ -348,6 +348,11 @@ class RolesAndPermissionsSeeder extends Seeder
             'payment-batches.cancel',
             'payment-batches.approve-cancel',
 
+            /* CON-04: conciliación contra el extracto (matriz de permisos, "Fase 3"). En los talleres existentes, migración 000113 */
+            'bank-reconciliations.index',
+            'bank-reconciliations.store',
+            'bank-reconciliations.cancel',
+
             /* COB-02 a COB-04: sesiones y movimientos de caja. En los talleres existentes, migración 000094 */
             'cash-sessions.index',
             'cash-sessions.show',
@@ -651,6 +656,7 @@ class RolesAndPermissionsSeeder extends Seeder
                     'payment-settlements.index', 'payment-settlements.show', 'payment-settlements.confirm', 'payment-settlements.reject',
                     'card-processors.index', 'card-processors.show',
                     'payment-batches.index', 'payment-batches.show', 'payment-batches.store',
+                    'bank-reconciliations.index', 'bank-reconciliations.store',
                     'cash-sessions.index', 'cash-sessions.show', 'cash-sessions.open', 'cash-sessions.close',
                     'cash-movements.store',
                     'purchases.index', 'purchases.show',

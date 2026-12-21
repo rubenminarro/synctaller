@@ -2726,6 +2726,64 @@ existentes: anular una acreditación, una liquidación de tarjeta o una acredita
 `SETTLEMENT_RECONCILED`, y eliminar una cuenta con conciliaciones responde `BANK_ACCOUNT_IN_USE`. El permiso
 `bank-reconciliations.cancel` no estaba en la matriz, y `bank-reconciliations.index` incluye ver el detalle.
 
+### 2.198 Conciliación contra el extracto (CON-04, 2026-12-21)
+
+Entrega única del [diseño de CON-04](diseno-con-04.md) (2.197), autorizada por el usuario el 2026-12-21. Reglas vigentes
+en [reglas de negocio 6.51](reglas-de-negocio.md#651-conciliación-contra-el-extracto).
+
+* **Datos:** tablas `bank_reconciliations`, `bank_reconciliation_items`, `bank_reconciliation_unregistered_lines` y
+  `bank_reconciliation_documents` (migración `000112`; cuatro claves foráneas se nombran a mano por el límite de 64
+  caracteres) y los permisos `bank-reconciliations.index`, `.store` y `.cancel` (`000113`). Enums
+  `BankReconciliationStatus` y `ReconciliationMovementType` (que arma la clave `tipo:id`).
+* **Endpoints existentes que cambian:** `POST payment-settlements/{id}/cancel`, `POST card-settlements/{id}/cancel` y
+  `POST payment-batch-settlements/{id}/cancel` → `SETTLEMENT_RECONCILED` (409) con el movimiento marcado en una
+  conciliación vigente; `DELETE bank-accounts/{id}` → `BANK_ACCOUNT_IN_USE` también por una conciliación (su mensaje
+  ahora nombra las dos causas). Las tres acreditaciones suman la clave `reconciliation`.
+* **Interfaz:** Caja › Conciliaciones (`/bank-reconciliations`, `features/reconciliation/`): lista con filtros de cuenta
+  y estado y el modal "Nueva conciliación"; detalle con los datos del extracto, los totales de la API, los movimientos con
+  una casilla por fila (la fecha en el extracto se anota antes de marcar), las partidas sin registro y el extracto
+  adjunto; "Cerrar conciliación" avisa lo que queda sin conciliar; cerrada, muestra solo lo conciliado. En
+  Acreditaciones, en el detalle de la liquidación y en el del lote, "Conciliado (período)" enlaza a la conciliación y
+  "Anular" no se ofrece.
+
+| Diferencia con el diseño | Resolución | Motivo |
+|---|---|---|
+| Lectura de las marcas al anular un movimiento (sección 4: "sin bloquear la conciliación") | Se leen con `sharedLock()` sobre `bank_reconciliation_items`; la conciliación sigue sin bloquearse | El escenario `conciliacion` en MySQL encontró la carrera: con REPEATABLE READ, la lectura simple veía la foto anterior a una marca ya confirmada y la acreditación quedaba anulada y conciliada (2 de 4 rondas). La lectura con bloqueo ve lo confirmado y espera a la marca en curso; el orden cuenta → conciliación → movimiento no cambia, así que no abre un ciclo |
+| Fecha en el extracto (regla 6) | Igual a `credited_on`, se guarda vacía | Solo informa una diferencia |
+| Marcar varios (sección 5) | Hasta 100 movimientos por pedido | Acota la transacción y los bloqueos, como los lotes (2.196) |
+| Adjunto (sección 4) | Solo mientras está abierta (`BANK_RECONCILIATION_NOT_OPEN`); sin baja; descarga sin el archivo → `BANK_RECONCILIATION_DOCUMENT_FILE_MISSING` (404, código nuevo) | Cerrada no admite cambios (regla 9); un extracto adjunto no se corrige, se anula la conciliación |
+| Anulación | Vacía `open_movement_key` marca por marca | Cada liberación queda en la auditoría (regla 14) |
+| Filtro de fechas del historial | `date_from` y `date_to` buscan los períodos que tocan ese rango | Una conciliación de noviembre aparece al buscar el 15 de noviembre |
+| Totales de una anulada (regla 8: guardados al cerrar) | Anulada abierta, guarda los totales de ese momento; la cerrada conserva los del cierre | La revisión en el navegador mostró que una anulada sin cerrar quedaba en el historial con totales en cero (test agregado) |
+| "Anular" en la fila de un cobro de un lote (error de CON-03, fuera del diseño) | La lista de Acreditaciones ya no lo ofrece y enlaza al lote; el tipo `PaymentSettlement` suma `payment_batch`, que la API ya mandaba | El backend lo rechazaba (`SETTLEMENT_NOT_CANCELLABLE`), pero el botón confundía. Lo encontró la revisión en el navegador; el usuario pidió corregirlo en esta rama (test agregado) |
+
+Verificado:
+
+* Backend: `BankReconciliationTest` (13, 689 aserciones, en SQLite): el ejemplo del diseño con los tres tipos de
+  movimiento y el arrastre, con los cobros de las facturas idénticos antes y después; una abierta por cuenta y
+  períodos superpuestos (también con una anulada); movimientos que no se marcan; un movimiento en una sola conciliación;
+  desmarcar y el límite del período; cambios sobre una cerrada o anulada; totales de una anulada abierta;
+  `SETTLEMENT_RECONCILED` en las tres anulaciones y anulación permitida después de desmarcar o de anular la conciliación;
+  `BANK_ACCOUNT_IN_USE`; el adjunto; auditoría; permisos por rol, y la migración en talleres existentes. Sobre MySQL
+  8.4.3 local (bases descartables), antes del ajuste de los totales: `BankReconciliationTest`, `PaymentSettlementTest`,
+  `CardSettlementTest`, `PaymentBatchTest`, `BankAccountTest` y `CancellationTraceTest` (51, 2463 aserciones). Pint sin
+  pendientes.
+* Migraciones `000112` y `000113` en MySQL 8.4.3 local: subida, `down` y subida, con los nombres de las claves foráneas.
+* Concurrencia: escenario nuevo `conciliacion` en `tests/Manual/billing_concurrency.php`, en MySQL 8.4.3 local con un
+  taller de demostración descartable. Procesos que marcan la misma acreditación a la vez, en las rondas pares uno que la
+  anula, y otros que abren una conciliación en otra cuenta a la vez; cada cuarta ronda las marcas esperan 50 ms, así la
+  anulación gana. Comprueba que haya a lo sumo una marca, que nunca quede una acreditación anulada y conciliada, y una
+  sola conciliación abierta por cuenta. Antes de la corrección falló en 2 de 4 rondas (la carrera de la primera fila de
+  la tabla); después, ok en 6 rondas y en 8 con la espera. `acreditacion`, `liquidacion` y `lote`, ok en 2 rondas cada uno.
+* Frontend: Vitest de los archivos tocados (26, con `BankReconciliations.test.tsx`: totales de la API, arrastre, marcar
+  con la fecha del extracto, desmarcar, el `409` de un movimiento ya conciliado, partidas, cierre, solo lectura,
+  anulación y la lista; y `PaymentSettlementsPage.test.tsx`: la fila del lote y la acreditación conciliada sin
+  "Anular"), ESLint y build.
+* Revisión en el navegador (SQLite) con cajero (abre, puntea los tres tipos con una fecha del extracto distinta, anota
+  una partida y cierra; sin "Anular"), administrador ("Conciliado" en la acreditación, la liquidación y el lote, sin su
+  "Anular"; anula una cerrada y una abierta, y las acreditaciones vuelven a ofrecer "Anular") y recepcionista (403 en la
+  lista y el detalle, sin el ítem en el menú).
+
 ---
 
 ## 3. Frontend

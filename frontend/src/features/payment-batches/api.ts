@@ -3,6 +3,7 @@ import type { WithholdingTax } from '@/features/invoices/api'
 import { postCancellation, type CancellationOutcome, type OperationApproval, type PendingApproval } from '@/features/operation-approvals/api'
 import type { PaymentSettlementRef, PaymentSettlementStatus, SettlementConfirmInput } from '@/features/payment-settlements/api'
 import type { PaymentStatus } from '@/features/payments/api'
+import type { ReconciliationRef } from '@/features/reconciliation/api'
 import type { CashSessionRef } from '@/features/cash-sessions/api'
 import type { CancellationInput, CancellationReasonCodeValue } from '@/lib/cancellation'
 import { getData, getPage, postData, postWithStatus } from '@/services/api'
@@ -84,6 +85,8 @@ export interface PaymentBatchSettlement {
   /** Rechazada con el lote todavía registrado: el administrador tiene que anular el lote. */
   batch_needs_cancel: boolean
   pending_approval: PendingApproval | null
+  /** CON-04: la conciliación vigente que la marcó, o `null`. Mientras esté conciliada no se anula. */
+  reconciliation: ReconciliationRef | null
   created_by: UserRef | null
   created_at: string
   cancelled_at: string | null

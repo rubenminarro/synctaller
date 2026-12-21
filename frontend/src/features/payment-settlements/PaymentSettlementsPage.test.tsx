@@ -76,12 +76,14 @@ const rejected: PaymentSettlement = {
   vat_withholding_amount: '0.00',
   income_withholding_amount: '0.00',
   card_settlement: null,
+  payment_batch: null,
   difference_amount: '0.00',
   difference_reason: null,
   rejection_reason: 'Cheque sin fondos',
   notes: null,
   payment_needs_cancel: true,
   pending_approval: null,
+  reconciliation: null,
   created_by: { id: 2, name: 'Ana Caja' },
   created_at: '2026-12-18T10:00:00-03:00',
   cancelled_at: null,
@@ -205,5 +207,39 @@ describe('PaymentSettlementsPage (CON-02a)', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Anular' }))
 
     expect(cancel).toHaveBeenCalledWith(9, { reason: 'Cargado en la factura equivocada', reason_code: null })
+  })
+
+  it('la fila de un lote y la acreditación conciliada no se anulan desde la lista', async () => {
+    permissions.list.push('payment-settlements.cancel', 'bank-reconciliations.index')
+    const credited = { ...rejected, status: { value: 'confirmed' as const, label: 'Acreditada' }, bank_account: account, credited_on: '2026-12-18', credited_amount: '100000.00', rejection_reason: null, payment_needs_cancel: false }
+    vi.spyOn(paymentSettlementsApi, 'list').mockResolvedValue(
+      page([
+        { ...credited, id: 21, payment: { ...credited.payment, invoice_number: '001-001-0000901' }, payment_batch: { id: 2, code: 'LOT-000002' } },
+        {
+          ...credited,
+          id: 22,
+          payment: { ...credited.payment, invoice_number: '001-001-0000902' },
+          reconciliation: { id: 4, status: { value: 'closed', label: 'Cerrada' }, period_start: '2026-12-01', period_end: '2026-12-31', bank_account_name: 'Itaú corriente' },
+        },
+      ]),
+    )
+    vi.spyOn(paymentSettlementsApi, 'pending').mockResolvedValue(page([]))
+    vi.spyOn(bankAccountsApi, 'list').mockResolvedValue(page([account]))
+    render(
+      <MemoryRouter>
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+          <PaymentSettlementsPage />
+        </QueryClientProvider>
+      </MemoryRouter>,
+    )
+    const user = userEvent.setup()
+
+    await user.click(screen.getByRole('tab', { name: 'Acreditaciones' }))
+    const batchRow = (await screen.findByText('001-001-0000901')).closest('tr')!
+    expect(within(batchRow).getByRole('link', { name: 'Lote LOT-000002' })).toHaveAttribute('href', '/payment-batches/2')
+    expect(within(batchRow).queryByRole('button', { name: /Anular/ })).not.toBeInTheDocument()
+    const reconciledRow = screen.getByText('001-001-0000902').closest('tr')!
+    expect(within(reconciledRow).getByRole('link', { name: 'Conciliado (01/12/2026 al 31/12/2026)' })).toHaveAttribute('href', '/bank-reconciliations/4')
+    expect(within(reconciledRow).queryByRole('button', { name: /Anular/ })).not.toBeInTheDocument()
   })
 })

@@ -1,6 +1,8 @@
 import type { StatusMap } from '@/components/ui/StatusBadge'
 import type { OperationApproval, PendingApproval } from '@/features/operation-approvals/api'
+import type { PaymentBatchRef } from '@/features/payment-batches/api'
 import type { Payment, PaymentMethod, PaymentStatus } from '@/features/payments/api'
+import type { ReconciliationRef } from '@/features/reconciliation/api'
 import type { CancellationInput, CancellationReasonCodeValue } from '@/lib/cancellation'
 import { deleteData, downloadFile, getData, getPage, postData, postWithStatus } from '@/services/api'
 import type { ListParams } from '@/types/api'
@@ -59,6 +61,8 @@ export interface PaymentSettlement {
   income_withholding_amount: string
   /** La liquidación de tarjeta de la línea, o `null`. Una línea solo se anula con su liquidación. */
   card_settlement: { id: number; document_number: string; processor_name: string | null } | null
+  /** CON-03: el lote del cobro, o `null`. Su fila se acredita y se anula con la acreditación del lote. */
+  payment_batch: PaymentBatchRef | null
   /** Acreditado + gastos bancarios − importe del cobro. En una línea de liquidación, 0: la diferencia va en la cabecera. */
   difference_amount: string
   difference_reason: string | null
@@ -67,6 +71,8 @@ export interface PaymentSettlement {
   /** Rechazada con el cobro todavía registrado: el administrador tiene que anular el cobro. */
   payment_needs_cancel: boolean
   pending_approval: PendingApproval | null
+  /** CON-04: la conciliación vigente que la marcó, o `null`. Mientras esté conciliada no se anula. */
+  reconciliation: ReconciliationRef | null
   created_by: UserRef | null
   created_at: string
   cancelled_at: string | null
@@ -155,6 +161,8 @@ export interface CardSettlement {
   notes: string | null
   lines_count: number
   pending_approval: PendingApproval | null
+  /** CON-04: la conciliación vigente que la marcó, o `null`. Mientras esté conciliada no se anula. */
+  reconciliation: ReconciliationRef | null
   created_by: UserRef | null
   created_at: string
   cancelled_at: string | null

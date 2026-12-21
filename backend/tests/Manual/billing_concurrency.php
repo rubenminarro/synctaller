@@ -7,7 +7,7 @@
  *   php tests/Manual/billing_concurrency.php <base del taller> [escenario|todos] [procesos] [rondas]
  *
  * Escenarios: emision, pagos, recibos, responsable, reparto, apertura y cierre (estos dos de caja, COB-02 a COB-04),
- * nota y deducible (SIN-05), acreditacion (CON-02a), liquidacion (CON-02b) y lote (CON-03). Cada ronda arma sus datos, lanza N
+ * nota y deducible (SIN-05), acreditacion (CON-02a), liquidacion (CON-02b), lote (CON-03) y conciliacion (CON-04). Cada ronda arma sus datos, lanza N
  * procesos que arrancan en el mismo instante y verifica el resultado en la base. Una excepción sin `error_code` de negocio (un 500 para el
  * usuario, incluido un deadlock) o un código no previsto es una falla. Después de cada ronda corre las invariantes del
  * reparto (`AllocationIntegrityService`, SIN-05): un hallazgo también es una falla. Sale con 0 si todo pasa.
@@ -38,6 +38,8 @@ use App\Enums\PaymentSettlementStatus;
 use App\Enums\PaymentStatus;
 use App\Exceptions\AppException;
 use App\Models\BankAccount;
+use App\Models\BankReconciliation;
+use App\Models\BankReconciliationItem;
 use App\Models\Budget;
 use App\Models\CardProcessor;
 use App\Models\CardSettlement;
@@ -62,6 +64,7 @@ use App\Multitenancy\TenantRuntime;
 use App\Services\AllocationBillingService;
 use App\Services\AllocationIntegrityService;
 use App\Services\AllocationService;
+use App\Services\BankReconciliationService;
 use App\Services\BudgetService;
 use App\Services\CardSettlementService;
 use App\Services\CashSessionService;
@@ -88,7 +91,7 @@ $app->make(Kernel::class)->bootstrap();
 
 const CASHIER = 'caja1@mail.com.py';
 const ADMIN = 'admin@mail.com.py';
-const SCENARIOS = ['emision', 'pagos', 'recibos', 'responsable', 'reparto', 'apertura', 'cierre', 'nota', 'deducible', 'acreditacion', 'liquidacion', 'lote'];
+const SCENARIOS = ['emision', 'pagos', 'recibos', 'responsable', 'reparto', 'apertura', 'cierre', 'nota', 'deducible', 'acreditacion', 'liquidacion', 'lote', 'conciliacion'];
 
 /**
  * Activa el taller de la base indicada. Solo uno de demostración: el script escribe y anula documentos.
@@ -219,6 +222,15 @@ if (($argv[1] ?? null) === '--child') {
                 'reject' => app(PaymentSettlementService::class)->reject(Payment::findOrFail($op['payment']), 'Prueba de concurrencia (CON-02a)', $cashier)->id,
                 'cancelpay' => cancelPayment(Payment::findOrFail($op['payment']), $admin),
                 'cardsettle' => registerCardSettlement($op, $cashier),
+                'reconmark' => app(BankReconciliationService::class)->mark(BankReconciliation::findOrFail($op['reconciliation']), [
+                    ['type' => 'payment_settlement', 'id' => $op['settlement']],
+                ], $cashier)->id,
+                'reconopen' => app(BankReconciliationService::class)->create([
+                    'bank_account_id' => $op['account'],
+                    'period_start' => $op['period_start'],
+                    'period_end' => $op['period_end'],
+                ], $cashier)->id,
+                'cancelsettle' => app(PaymentSettlementService::class)->cancel(PaymentSettlement::findOrFail($op['settlement']), 'Prueba de concurrencia (CON-04)', $admin)->id,
                 'batch' => app(PaymentBatchService::class)->register([
                     'client_id' => $op['client'],
                     'method' => PaymentMethod::TRANSFER->value,
@@ -1060,6 +1072,67 @@ $scenarios['lote'] = function (int $round) use ($database, $processes, $cashier,
 
     $report = sprintf('lotes %s, sueltos de A %d, códigos: %s', $batches->map(fn (PaymentBatch $b) => "{$b->code} (".Str::before($b->reference, '-').')')->join(', ') ?: 'ninguno',
         $summary['ok']['pay A'] ?? 0, json_encode($summary['codes']));
+
+    return $failures;
+};
+
+/**
+ * Conciliación (CON-04): sobre una acreditación confirmada, procesos que la marcan a la vez en la conciliación abierta de
+ * su cuenta y, en las rondas pares, la anulación de la acreditación; además, procesos que abren a la vez una conciliación
+ * de otra cuenta. La marca queda una sola vez (columna única `open_movement_key`), nunca sobre una acreditación anulada,
+ * y cada cuenta tiene una sola conciliación abierta (`open_bank_account_id`).
+ */
+$scenarios['conciliacion'] = function (int $round) use ($database, $processes, $cashier, &$report): array {
+    $invoice = app(InvoiceService::class)->issue(makeDraft(InvoiceCondition::CREDIT, $cashier), stampId(), $cashier);
+    $payment = app(PaymentService::class)->register($invoice, [
+        'amount' => (int) $invoice->total,
+        'method' => PaymentMethod::TRANSFER->value,
+        'reference' => 'CON-04',
+        'bank' => 'Banco de prueba',
+    ], $cashier);
+    $account = fn () => BankAccount::create([
+        'name' => 'Concurrencia '.Str::lower(Str::random(8)),
+        'bank_name' => 'Banco de prueba',
+        'account_type' => 'checking',
+        'account_number' => 'CON04-'.Str::upper(Str::random(10)),
+    ]);
+    [$marked, $opened] = [$account(), $account()];
+    $settlement = app(PaymentSettlementService::class)->confirm($payment, [
+        'bank_account_id' => $marked->id,
+        'credited_on' => now()->toDateString(),
+        'credited_amount' => (int) $payment->amount,
+    ], $cashier);
+    $period = ['period_start' => now()->startOfMonth()->toDateString(), 'period_end' => now()->toDateString()];
+    $reconciliation = app(BankReconciliationService::class)->create(['bank_account_id' => $marked->id, ...$period], $cashier);
+
+    $ops = collect(range(0, $processes - 1))->map(fn (int $i) => [match (true) {
+        $i === 0 && $round % 2 === 0 => ['op' => 'cancelsettle', 'target' => 'acreditacion', 'settlement' => $settlement->id],
+        $i % 3 === 2 => ['op' => 'reconopen', 'target' => 'cuenta', 'account' => $opened->id, ...$period],
+        // Cada cuatro rondas las marcas llegan un poco después: así también gana la anulación.
+        default => ['op' => 'reconmark', 'target' => 'acreditacion', 'reconciliation' => $reconciliation->id, 'settlement' => $settlement->id,
+            'delay_ms' => $round % 4 === 0 ? 50 : 0],
+    }])->all();
+
+    $summary = classify(launch($database, $ops), [
+        'reconmark' => ['MOVEMENT_ALREADY_RECONCILED', 'MOVEMENT_NOT_RECONCILABLE'],
+        'cancelsettle' => ['SETTLEMENT_RECONCILED'],
+        'reconopen' => ['BANK_RECONCILIATION_OPEN_EXISTS'],
+    ]);
+    $failures = $summary['failures'];
+
+    $items = BankReconciliationItem::where('payment_settlement_id', $settlement->id)->get();
+    $cancelled = $settlement->refresh()->status === PaymentSettlementStatus::CANCELLED;
+    $marks = $summary['ok']['reconmark acreditacion'] ?? 0;
+    $openCount = BankReconciliation::where('bank_account_id', $opened->id)->count();
+
+    $items->count() <= 1 || $failures[] = "La acreditación quedó marcada {$items->count()} veces.";
+    $items->count() === $marks || $failures[] = "Marcas guardadas: {$items->count()}; aceptadas: {$marks}.";
+    ! ($cancelled && $items->isNotEmpty()) || $failures[] = 'La acreditación quedó anulada y conciliada.';
+    $cancelled || $marks === 1 || $failures[] = 'La acreditación sigue vigente y ninguna marca se aceptó.';
+    $openCount === 1 || $failures[] = "La cuenta tiene {$openCount} conciliaciones abiertas.";
+
+    $report = sprintf('marcas %d, acreditación %s, conciliaciones abiertas de la otra cuenta %d, códigos: %s', $items->count(),
+        $cancelled ? 'anulada' : 'confirmada', $openCount, json_encode($summary['codes']));
 
     return $failures;
 };
