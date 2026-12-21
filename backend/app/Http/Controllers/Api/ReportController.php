@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\ClaimsReportRequest;
 use App\Http\Requests\ReceivablesReportRequest;
 use App\Http\Requests\ReportRequest;
+use App\Http\Requests\SettlementReportRequest;
 use App\Services\ClaimSummaryService;
 use App\Services\ReportExportService;
 use App\Services\ReportService;
+use App\Services\SettlementReportService;
 use App\Traits\ApiResponse;
 use App\Traits\FileResponse;
 use Illuminate\Http\Request;
@@ -39,7 +41,8 @@ class ReportController extends Controller implements HasMiddleware
     public function __construct(
         protected ReportService $reportService,
         protected ReportExportService $reportExportService,
-        protected ClaimSummaryService $claimSummaryService
+        protected ClaimSummaryService $claimSummaryService,
+        protected SettlementReportService $settlementReportService
     ) {}
 
     public static function middleware(): array
@@ -55,6 +58,7 @@ class ReportController extends Controller implements HasMiddleware
             new Middleware('permission:reports.receivables', only: ['receivables']),
             new Middleware('permission:reports.claims', only: ['claims']),
             new Middleware('permission:reports.issuer-snapshots', only: ['issuerSnapshots']),
+            new Middleware('permission:reports.settlements', only: ['settlementsPending', 'settlementsFees', 'settlementsDifferences']),
         ];
     }
 
@@ -136,6 +140,43 @@ class ReportController extends Controller implements HasMiddleware
     public function issuerSnapshots(ReportRequest $request)
     {
         return $this->report($request, 'documentos-sin-copia-del-emisor', 'Documentos sin copia del emisor', $this->reportService->issuerSnapshots());
+    }
+
+    /**
+     * Pendientes de acreditar, en aprobación, rechazados, sin conciliar y partidas sin registro, a hoy (CON-05).
+     */
+    public function settlementsPending(SettlementReportRequest $request)
+    {
+        return $this->report($request, 'acreditaciones-pendientes', 'Reporte de acreditaciones pendientes', $this->settlementReportService->pending(
+            $request->bankAccountId(),
+            $request->paymentMethod()
+        ));
+    }
+
+    /**
+     * Comisiones y retenciones de las liquidaciones de tarjeta y gastos bancarios del período (CON-05).
+     */
+    public function settlementsFees(SettlementReportRequest $request)
+    {
+        return $this->report($request, 'comisiones-y-gastos', 'Reporte de comisiones y gastos', $this->settlementReportService->fees(
+            $request->from(),
+            $request->to(),
+            $request->cardProcessorId(),
+            $request->bankAccountId()
+        ));
+    }
+
+    /**
+     * Diferencias entre lo cobrado y lo acreditado del período (CON-05).
+     */
+    public function settlementsDifferences(SettlementReportRequest $request)
+    {
+        return $this->report($request, 'diferencias-de-acreditacion', 'Reporte de diferencias de acreditación', $this->settlementReportService->differences(
+            $request->from(),
+            $request->to(),
+            $request->bankAccountId(),
+            $request->input('sign')
+        ));
     }
 
     private function report(ReportRequest $request, string $name, string $title, array $data)

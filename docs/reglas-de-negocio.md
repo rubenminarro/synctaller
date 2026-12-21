@@ -361,8 +361,9 @@ Cada cambio de regla actualiza este documento en la misma rama.
 
 * Solo lectura, JSON. Período por defecto: mes en curso. Ventas y clientes por fecha de emisión (con IVA);
   rentabilidad y productividad por cierre de la OT (sin IVA).
-* Permiso por reporte (`reports.sales|budgets|profitability|productivity|inventory|clients|receivables|claims|issuer-snapshots`); el
-  dashboard (`dashboard.view`) muestra solo los bloques permitidos. Cuentas por cobrar y siniestros: 6.30.
+* Permiso por reporte (`reports.sales|budgets|profitability|productivity|inventory|clients|receivables|claims|issuer-snapshots|settlements`); el
+  dashboard (`dashboard.view`) muestra solo los bloques permitidos. Cuentas por cobrar y siniestros: 6.30. Pendientes,
+  comisiones y diferencias de la acreditación de los cobros: 6.52.
 * **Documentos sin copia del emisor** (`GET reports/issuer-snapshots`, permiso `reports.issuer-snapshots`, solo
   administrador; FAC-01, historial 2.162): sin período, lista las facturas emitidas o anuladas y las notas de crédito sin
   copia de los datos del emisor (6.10, 6.28), con sus totales; se exporta con `?format=csv|pdf`.
@@ -1858,3 +1859,40 @@ historial 2.197). Implementado el 2026-12-21 (historial 2.198; `BankReconciliati
 * **Permisos:** `bank-reconciliations.index` (incluye el detalle y la descarga) y `.store` (abrir, editar, puntear,
   adjuntar y cerrar) para administrador y cajero; `.cancel`, solo administrador. Migración `000113` para los talleres
   existentes; las tablas, en `000112`.
+
+## 6.52 Reportes de pendientes, comisiones y diferencias
+
+Tarea CON-05 de la línea FCS, Fase 3 ([`diseno-con-05.md`](diseno-con-05.md), aprobado por el usuario el 2026-12-21,
+historial 2.199). Implementado el 2026-12-21 (historial 2.200; `SettlementReportService`).
+
+* **Qué es:** tres reportes **de solo lectura** sobre lo que registran 6.49 a 6.51. No crean, cambian ni anulan nada y
+  no tienen `error_code` propios: un filtro inválido responde `422 VALIDATION_ERROR`. Los totales los calcula el backend
+  con BCMath. Lo anulado no cuenta. Se descargan con `?format=csv|pdf`, como los demás reportes (6.14).
+* **Pendientes** (`GET reports/settlements/pending`, sin período, al día de hoy): cinco bloques con cantidad e importe.
+  * **Sin acreditar:** cobros sueltos pendientes (6.49, los de `GET payment-settlements/pending`) y lotes registrados sin
+    acreditación vigente (una fila por lote, por el importe de la transferencia), con los días desde el cobro o el lote,
+    la antigüedad en tramos (hasta 7 días, de 8 a 15, de 16 a 30 y más de 30) y los subtotales por medio.
+  * **En aprobación:** acreditaciones sueltas, liquidaciones y acreditaciones de lote `awaiting_approval`, con su
+    diferencia y quién la pidió.
+  * **Rechazadas a anular:** acreditaciones `rejected` cuyo cobro sigue registrado y acreditaciones de lote `rejected`
+    cuyo lote sigue registrado, con el motivo, la fecha y quién rechazó.
+  * **Acreditado sin conciliar:** los movimientos del sistema de 6.51 sin marca en una conciliación vigente, por cuenta y
+    sin el límite de un período, con la fecha de la última conciliación cerrada de la cuenta.
+  * **Partidas del extracto sin registro:** las de las conciliaciones vigentes, abiertas y cerradas, con su estado.
+  * Filtros: `method` (`transfer`, `check` o `card`; sin acreditar, en aprobación y rechazadas) y `bank_account_id` (lo
+    que tiene cuenta).
+* **Comisiones y gastos** (`GET reports/settlements/fees`, período `date_from`/`date_to`, por defecto el mes en curso):
+  liquidaciones de tarjeta `registered` por la **fecha del documento** (la factura-liquidación), una fila por
+  liquidación (procesadora, número, timbrado, fechas, cuenta, cobros, bruto, comisión, IVA de la comisión, retenciones
+  de IVA e IRE, neto esperado, acreditado y diferencia) y los subtotales por procesadora; y los **gastos bancarios** de
+  las acreditaciones sueltas y de lote `confirmed`, por la fecha de acreditación, con el subtotal por cuenta. Las
+  retenciones se informan aparte de la comisión: son un crédito tributario (C3-D02). Filtros: `card_processor_id` y
+  `bank_account_id`.
+* **Diferencias** (`GET reports/settlements/differences`, mismo período, por la fecha de acreditación): toda acreditación
+  suelta, liquidación o acreditación de lote con diferencia distinta de 0, vigente o en aprobación. Las filas de detalle
+  de una liquidación o de un lote no se repiten. Por fila: lo esperado (el cobro, el neto esperado o la transferencia),
+  lo acreditado, los gastos, la **diferencia con signo** (positiva: llegó de más), el motivo, el estado y, si pasó por
+  SEG-04, quién la pidió y quién la aprobó. Totales de más, de menos y neto, y por tipo. Una diferencia en contra no se
+  imputa (C4-D02). Filtros: `bank_account_id` y `sign` (`positive` o `negative`).
+* **Permisos:** `reports.settlements` (administrador y cajero), los tres reportes y sus descargas. Migración `000114`
+  para los talleres existentes. Sin tablas ni columnas nuevas.

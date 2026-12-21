@@ -248,6 +248,197 @@ export interface IssuerSnapshotsReport {
   }[]
 }
 
+/** Medios que se acreditan (el efectivo va a la caja). */
+export type SettlementMethod = 'transfer' | 'check' | 'card'
+
+/** Tipo de entrada de dinero de una cuenta (CON-04): acreditación suelta, liquidación de tarjeta o lote. */
+export type SettlementMovementType = 'payment_settlement' | 'card_settlement' | 'payment_batch_settlement'
+
+/** Vista del reporte de acreditaciones (CON-05): pendientes a hoy, comisiones y gastos, o diferencias. */
+export type SettlementView = 'pending' | 'fees' | 'differences'
+
+interface CountAndAmount {
+  count: number
+  amount: string
+}
+
+/** Pendientes a hoy (CON-05, reporte 1): sin acreditar, en aprobación, rechazados, sin conciliar y partidas sin registro. */
+export interface SettlementsPendingReport {
+  as_of: string
+  totals: {
+    unsettled_count: number
+    unsettled_amount: string
+    awaiting_approval_count: number
+    awaiting_approval_amount: string
+    rejected_count: number
+    rejected_amount: string
+    unreconciled_count: number
+    unreconciled_amount: string
+    unregistered_count: number
+    unregistered_amount: string
+  }
+  unsettled_by_age: (CountAndAmount & { age: string; age_label: string })[]
+  unsettled_by_method: (CountAndAmount & { method: SettlementMethod; method_label: string })[]
+  /** Un cobro suelto o un lote entero (por el importe de la transferencia). */
+  unsettled: {
+    type: 'payment' | 'payment_batch'
+    type_label: string
+    id: number
+    method: SettlementMethod
+    method_label: string
+    code: string | null
+    reference: string | null
+    payer: string | null
+    invoice_id: number | null
+    invoice_number: string | null
+    invoices_count: number
+    date: string
+    amount: string
+    pending_days: number
+  }[]
+  awaiting_approval: {
+    type: SettlementMovementType
+    type_label: string
+    id: number
+    code: string | null
+    payer: string | null
+    bank_account_name: string | null
+    credited_on: string | null
+    credited_amount: string
+    difference_amount: string
+    requested_at: string | null
+    requested_by: string | null
+  }[]
+  /** Rechazados con el cobro o el lote todavía registrado: el administrador lo anula. */
+  rejected: {
+    type: 'payment' | 'payment_batch'
+    type_label: string
+    id: number
+    payment_id: number | null
+    payment_batch_id: number | null
+    code: string | null
+    payer: string | null
+    bank_account_name: string | null
+    amount: string
+    rejected_on: string
+    rejected_by: string | null
+    rejection_reason: string | null
+    days_since_rejection: number
+  }[]
+  unreconciled_by_account: (CountAndAmount & {
+    bank_account_id: number
+    bank_account_name: string
+    oldest_credited_on: string
+    last_reconciled_until: string | null
+  })[]
+  unreconciled: {
+    type: SettlementMovementType
+    type_label: string
+    id: number
+    code: string | null
+    reference: string | null
+    payer: string | null
+    payment_batch_id: number | null
+    bank_account_id: number
+    bank_account_name: string
+    credited_on: string
+    amount: string
+    days_unreconciled: number
+  }[]
+  unregistered_lines: {
+    id: number
+    bank_reconciliation_id: number
+    bank_account_name: string | null
+    reconciliation_period: string
+    reconciliation_status: 'open' | 'closed'
+    reconciliation_status_label: string
+    statement_date: string
+    description: string
+    amount: string
+  }[]
+}
+
+interface CardSettlementAmounts {
+  gross_amount: string
+  commission_amount: string
+  commission_vat_amount: string
+  vat_withholding_amount: string
+  income_withholding_amount: string
+  expected_net_amount: string
+  credited_amount: string
+  difference_amount: string
+}
+
+/** Comisiones, retenciones y gastos del período (CON-05, reporte 2). Las liquidaciones, por la fecha del documento. */
+export interface SettlementsFeesReport {
+  period: Period
+  totals: {
+    card_settlements_count: number
+    gross_amount: string
+    commission_amount: string
+    commission_vat_amount: string
+    vat_withholding_amount: string
+    income_withholding_amount: string
+    bank_charges_count: number
+    bank_charges: string
+  }
+  by_processor: (CardSettlementAmounts & { processor_name: string; card_settlements_count: number })[]
+  card_settlements: (CardSettlementAmounts & {
+    card_settlement_id: number
+    processor_name: string | null
+    document_number: string
+    stamp_number: string
+    document_date: string
+    credited_on: string
+    bank_account_name: string | null
+    payments_count: number
+  })[]
+  bank_charges_by_account: { bank_account_name: string; settlements_count: number; bank_charges: string }[]
+  bank_charges_detail: {
+    type: SettlementMovementType
+    type_label: string
+    id: number
+    credited_on: string
+    bank_account_name: string | null
+    code: string | null
+    payer: string | null
+    bank_charges: string
+  }[]
+}
+
+/** Diferencias del período por la fecha de acreditación (CON-05, reporte 3). Positiva: llegó de más. */
+export interface SettlementsDifferencesReport {
+  period: Period
+  totals: {
+    differences_count: number
+    positive_count: number
+    positive_amount: string
+    negative_count: number
+    negative_amount: string
+    net_amount: string
+  }
+  by_type: { type: SettlementMovementType; type_label: string; differences_count: number; difference_amount: string }[]
+  differences: {
+    id: number
+    credited_on: string
+    type: SettlementMovementType
+    type_label: string
+    code: string | null
+    reference: string | null
+    payer: string | null
+    bank_account_name: string | null
+    expected_amount: string
+    credited_amount: string
+    bank_charges: string
+    difference_amount: string
+    difference_reason: string | null
+    status: string
+    status_label: string
+    requested_by: string | null
+    approved_by: string | null
+  }[]
+}
+
 export type ReportKey =
   | 'sales'
   | 'budgets'
@@ -258,9 +449,21 @@ export type ReportKey =
   | 'receivables'
   | 'claims'
   | 'issuer-snapshots'
+  | 'settlements'
 
 /** Reportes sin período: cuentas por cobrar es a hoy y los documentos sin copia del emisor, todos. */
 export const UNDATED_REPORTS: ReportKey[] = ['receivables', 'issuer-snapshots']
+
+/** ¿El reporte activo es sin período? Las acreditaciones dependen de la vista: los pendientes son a hoy (CON-05). */
+export function isUndated(report: ReportKey, filters: Pick<ReportFilters, 'settlement_view'>): boolean {
+  if (report === 'settlements') return filters.settlement_view === 'pending'
+  return UNDATED_REPORTS.includes(report)
+}
+
+/** Ruta del reporte bajo `/reports`: las acreditaciones, una por vista. */
+export function reportPath(report: ReportKey, filters: Pick<ReportFilters, 'settlement_view'>): string {
+  return report === 'settlements' ? `settlements/${filters.settlement_view}` : report
+}
 
 /** Sin fechas, el backend toma el mes en curso. Cada reporte acepta solo sus filtros (`reportParams`). */
 export interface ReportParams {
@@ -271,6 +474,10 @@ export interface ReportParams {
   client_id?: number
   insurer_id?: number
   status?: 'open' | 'closed' | 'cancelled'
+  bank_account_id?: number
+  card_processor_id?: number
+  method?: SettlementMethod
+  sign?: 'positive' | 'negative'
 }
 
 /** Estado de los filtros de la pantalla de reportes ('' = sin filtro). */
@@ -282,15 +489,21 @@ export interface ReportFilters {
   client_id: number | null
   insurer_id: string
   status: '' | 'open' | 'closed' | 'cancelled'
+  settlement_view: SettlementView
+  bank_account_id: string
+  card_processor_id: string
+  method: SettlementMethod | ''
+  sign: '' | 'positive' | 'negative'
 }
 
 /**
  * Parámetros del reporte activo, sin los filtros vacíos ni los de otros reportes: cuentas por cobrar es a hoy (sin
- * fechas) y filtra por destinatario y cliente; siniestros, por aseguradora y estado; ventas agrupa por día o mes.
+ * fechas) y filtra por destinatario y cliente; siniestros, por aseguradora y estado; ventas agrupa por día o mes; las
+ * acreditaciones, por cuenta y, según la vista, por medio (pendientes), procesadora (comisiones) o signo (diferencias).
  */
 export function reportParams(report: ReportKey, filters: ReportFilters): ReportParams {
   const params: ReportParams = {}
-  if (!UNDATED_REPORTS.includes(report)) {
+  if (!isUndated(report, filters)) {
     if (filters.date_from) params.date_from = filters.date_from
     if (filters.date_to) params.date_to = filters.date_to
   }
@@ -302,6 +515,12 @@ export function reportParams(report: ReportKey, filters: ReportFilters): ReportP
   if (report === 'claims') {
     if (filters.insurer_id) params.insurer_id = Number(filters.insurer_id)
     if (filters.status) params.status = filters.status
+  }
+  if (report === 'settlements') {
+    if (filters.bank_account_id) params.bank_account_id = Number(filters.bank_account_id)
+    if (filters.settlement_view === 'pending' && filters.method) params.method = filters.method
+    if (filters.settlement_view === 'fees' && filters.card_processor_id) params.card_processor_id = Number(filters.card_processor_id)
+    if (filters.settlement_view === 'differences' && filters.sign) params.sign = filters.sign
   }
   return params
 }
@@ -317,6 +536,11 @@ export const reportsApi = {
   receivables: (params: ReportParams) => getData<ReceivablesReport>('/reports/receivables', { ...params }),
   claims: (params: ReportParams) => getData<ClaimsReport>('/reports/claims', { ...params }),
   'issuer-snapshots': (params: ReportParams) => getData<IssuerSnapshotsReport>('/reports/issuer-snapshots', { ...params }),
-  download: (report: ReportKey, format: 'csv' | 'pdf', params: ReportParams) =>
-    downloadFile(`/reports/${report}`, `reporte-${report}.${format}`, { ...params, format }),
+  settlementsPending: (params: ReportParams) => getData<SettlementsPendingReport>('/reports/settlements/pending', { ...params }),
+  settlementsFees: (params: ReportParams) => getData<SettlementsFeesReport>('/reports/settlements/fees', { ...params }),
+  settlementsDifferences: (params: ReportParams) =>
+    getData<SettlementsDifferencesReport>('/reports/settlements/differences', { ...params }),
+  /** `path` sale de `reportPath`: la clave del reporte o `settlements/<vista>`. */
+  download: (path: string, format: 'csv' | 'pdf', params: ReportParams) =>
+    downloadFile(`/reports/${path}`, `reporte-${path.replace('/', '-')}.${format}`, { ...params, format }),
 }

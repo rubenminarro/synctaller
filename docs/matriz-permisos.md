@@ -199,7 +199,8 @@ de `payment-settlements.*` (registrar y adjuntar con `.confirm`, anular con `.ca
 cinco `payment-batches.*`, incluido `.approve-cancel`, que la matriz no preveía (migración `000111`); la acreditación del
 lote usa los de `payment-settlements.*`. CON-04 (historial 2.198) crea los tres
 `bank-reconciliations.*`, incluido `.cancel`, que la matriz no preveía (migración `000113`); `.index` incluye el detalle
-y la descarga del extracto. Los demás permisos de esta fase todavía no existen.
+y la descarga del extracto. CON-05 (historial 2.200) crea `reports.settlements` (migración `000114`), con los tres
+reportes y sus descargas: con él existen todos los permisos de esta fase.
 
 ### Fase 4: siniestros
 

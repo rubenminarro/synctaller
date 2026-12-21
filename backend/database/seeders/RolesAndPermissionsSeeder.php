@@ -392,6 +392,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'reports.receivables',
             'reports.claims',
             'reports.issuer-snapshots',
+            'reports.settlements',
 
             /* inventory permissions */
             'inventory.index',
@@ -674,6 +675,7 @@ class RolesAndPermissionsSeeder extends Seeder
                     'work-order-allocations.index', 'work-order-allocations.store', 'work-order-allocations.show',
                     'work-order-allocations.update', 'work-order-allocations.confirm', 'work-order-allocations.destroy',
                     'dashboard.view', 'reports.sales', 'reports.clients', 'reports.receivables', 'reports.claims',
+                    'reports.settlements',
                 ],
             ],
             'deposito' => [

@@ -5,7 +5,16 @@ import { DownloadButton } from '@/components/ui/DownloadButton'
 import { PageBody, PageHeader } from '@/components/ui/Page'
 import { useAuth } from '@/features/auth/useAuth'
 import { insurersApi } from '@/features/insurers/api'
-import { reportParams, reportsApi, UNDATED_REPORTS, type ReportFilters, type ReportKey, type ReportParams } from '@/features/reports/api'
+import {
+  isUndated,
+  reportParams,
+  reportPath,
+  reportsApi,
+  type ReportFilters,
+  type ReportKey,
+  type ReportParams,
+  type SettlementView,
+} from '@/features/reports/api'
 import { BudgetsReportView } from '@/features/reports/BudgetsReportView'
 import { ClaimsReportView } from '@/features/reports/ClaimsReportView'
 import { ClientsReportView } from '@/features/reports/ClientsReportView'
@@ -15,6 +24,7 @@ import { ProductivityReportView } from '@/features/reports/ProductivityReportVie
 import { ProfitabilityReportView } from '@/features/reports/ProfitabilityReportView'
 import { ReceivablesReportView } from '@/features/reports/ReceivablesReportView'
 import { SalesReportView } from '@/features/reports/SalesReportView'
+import { SettlementsReportView } from '@/features/reports/SettlementsReportView'
 import { cx } from '@/lib/cx'
 
 export interface ReportViewProps {
@@ -34,6 +44,7 @@ const REPORTS: { key: ReportKey; label: string; view: ComponentType<ReportViewPr
   { key: 'receivables', label: 'Cuentas por cobrar', view: ReceivablesReportView },
   { key: 'claims', label: 'Siniestros', view: ClaimsReportView },
   { key: 'issuer-snapshots', label: 'Sin copia del emisor', view: IssuerSnapshotsReportView },
+  { key: 'settlements', label: 'Acreditaciones', view: SettlementsReportView },
 ]
 
 const INITIAL_FILTERS: ReportFilters = {
@@ -44,13 +55,24 @@ const INITIAL_FILTERS: ReportFilters = {
   client_id: null,
   insurer_id: '',
   status: '',
+  settlement_view: 'pending',
+  bank_account_id: '',
+  card_processor_id: '',
+  method: '',
+  sign: '',
 }
+
+const SETTLEMENT_VIEWS: SettlementView[] = ['pending', 'fees', 'differences']
 
 /** Reportes de solo lectura por período (sin fechas, el mes en curso), con exportación a CSV y PDF. */
 export function ReportsPage() {
   const { can } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
-  const [filters, setFilterState] = useState<ReportFilters>(INITIAL_FILTERS)
+  // La vista de las acreditaciones puede llegar en la URL (`?report=settlements&view=differences`, CON-05).
+  const [filters, setFilterState] = useState<ReportFilters>(() => {
+    const view = searchParams.get('view') as SettlementView | null
+    return view && SETTLEMENT_VIEWS.includes(view) ? { ...INITIAL_FILTERS, settlement_view: view } : INITIAL_FILTERS
+  })
   const setFilters = (change: Partial<ReportFilters>) => setFilterState((current) => ({ ...current, ...change }))
 
   const allowed = REPORTS.filter((report) => can(`reports.${report.key}`))
@@ -73,8 +95,8 @@ export function ReportsPage() {
         title="Reportes"
         actions={
           <div className="d-flex flex-wrap gap-2">
-            {/* Cuentas por cobrar es a hoy y los documentos sin copia del emisor, todos: sin período. */}
-            {!UNDATED_REPORTS.includes(active.key) && (
+            {/* Cuentas por cobrar y los pendientes de acreditar son a hoy y los documentos sin copia del emisor, todos: sin período. */}
+            {!isUndated(active.key, filters) && (
               <>
                 <input
                   type="date"
@@ -137,8 +159,8 @@ export function ReportsPage() {
                 </select>
               </>
             )}
-            <DownloadButton label="CSV" onDownload={() => reportsApi.download(active.key, 'csv', params)} />
-            <DownloadButton label="PDF" onDownload={() => reportsApi.download(active.key, 'pdf', params)} />
+            <DownloadButton label="CSV" onDownload={() => reportsApi.download(reportPath(active.key, filters), 'csv', params)} />
+            <DownloadButton label="PDF" onDownload={() => reportsApi.download(reportPath(active.key, filters), 'pdf', params)} />
           </div>
         }
       />

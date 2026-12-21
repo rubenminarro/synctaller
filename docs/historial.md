@@ -2809,6 +2809,48 @@ comisión (C3-D02); una diferencia en contra se muestra y no se imputa (C4-D02);
 se filtran por la fecha de acreditación (C3-D04); CSV y PDF con el mecanismo de los demás reportes; una entrega, con la
 que la Fase 3 queda completa (sin el excedente de CON-03, que llega con la Fase 2B).
 
+### 2.200 Reportes de pendientes, comisiones y diferencias (CON-05, 2026-12-21)
+
+Entrega única del [diseño de CON-05](diseno-con-05.md) (2.199), autorizada por el usuario el 2026-12-21. Reglas vigentes
+en 6.52. Con ella la Fase 3 queda completa, sin el excedente de CON-03, que llega con la Fase 2B.
+
+* **Backend:** `SettlementReportService`, con tres reportes de solo lectura en `ReportController`
+  (`GET reports/settlements/pending|fees|differences`, un `SettlementReportRequest` para los tres y el mecanismo de
+  descarga de los demás reportes, con las etiquetas nuevas en `ReportExportService`). "Acreditado sin conciliar" reutiliza
+  `BankReconciliationService::movementsQuery()` y `describe()` (6.51), así que la regla es la misma que la de la
+  conciliación, sin el límite de un período. Permiso `reports.settlements` (administrador y cajero) en
+  `RolesAndPermissionsSeeder` y en la migración `000114`. Sin tablas, columnas ni `error_code` nuevos, y sin cambios en
+  los endpoints existentes.
+* **Frontend:** pestaña "Acreditaciones" en `/reports` (`SettlementsReportView`), con tres vistas (Pendientes, Comisiones
+  y gastos, Diferencias), los filtros de cuenta, medio, procesadora y signo, el período solo en las dos últimas
+  (`isUndated`) y la descarga por la ruta de la vista (`reportPath`). La vista puede llegar en la URL
+  (`?report=settlements&view=…`): la usan los botones "Ver reporte" de `/payment-settlements` y `/bank-reconciliations`.
+  Las filas enlazan a la factura, al lote, a las aprobaciones y a las conciliaciones según el permiso del usuario.
+
+Diferencias con el diseño:
+
+* "Quién rechazó" es quien cargó la acreditación rechazada (`created_by`): el rechazo crea la fila y no hay columna
+  aparte. Los usuarios se muestran por `name`, como en el resto de la API.
+* El filtro `method` de los pendientes también se aplica a lo que está en aprobación y a lo rechazado; `bank_account_id`,
+  a todo lo que tiene cuenta (en aprobación, rechazado, sin conciliar y partidas sin registro). Lo sin acreditar todavía
+  no tiene cuenta.
+* El reporte de diferencias trae `by_type` (cantidad y neto por tipo de entrada), que el diseño no detallaba.
+
+Verificación:
+
+* Backend: `SettlementReportTest` (8 nuevos, 735 aserciones en SQLite y 771 en MySQL 8.4.3 local, en bases temporales
+  borradas al terminar): los cinco bloques de los pendientes con su antigüedad, lo anulado y lo resuelto que sale
+  (anular el cobro rechazado, conciliar, acreditar el lote), lo que está en aprobación, comisiones y retenciones por la
+  fecha del documento con subtotales por procesadora y gastos bancarios de sueltas y lotes, diferencias con signo, por
+  tipo y con quién las aprobó (sin repetir las líneas de una liquidación), filtros inválidos, CSV y PDF, permisos por
+  rol y la migración (subida, `down` y subida). `tests/Feature/Reports`, `Seeders`, `Roles` y `Access` en verde (54,
+  1712 aserciones). Pint sin pendientes.
+* Frontend: Vitest de los archivos tocados (`features/reports`: 11, con `SettlementsReport.test.tsx` nuevo y los casos de
+  las acreditaciones en `api.test.ts`; `payment-settlements` y `reconciliation`: 18), ESLint y build.
+* Revisión en el navegador (SQLite) con administrador y cajero (las tres vistas con datos cargados por la API, montos
+  contra lo cargado, descarga CSV y "Ver reporte" desde Acreditaciones y Conciliaciones) y recepcionista (sin la
+  pestaña, 403 en `/payment-settlements` y en los tres endpoints).
+
 ---
 
 ## 3. Frontend

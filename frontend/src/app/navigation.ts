@@ -131,6 +131,7 @@ export const navigation: NavSection[] = [
           'reports.receivables',
           'reports.claims',
           'reports.issuer-snapshots',
+          'reports.settlements',
         ],
       },
       { label: 'Comisiones', to: '/commissions', icon: IconCoin, permission: 'mechanic-commissions.index' },
