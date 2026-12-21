@@ -539,6 +539,13 @@ Route::middleware('auth:sanctum')->scopeBindings()->group(function () {
     // Documentos sin copia de los datos del emisor (FAC-01).
     Route::get('reports/issuer-snapshots', [ReportController::class, 'issuerSnapshots'])->name('reports.issuer-snapshots');
 
+    // Pendientes, comisiones y diferencias de la acreditación de los cobros (CON-05).
+    Route::get('reports/settlements/pending', [ReportController::class, 'settlementsPending'])->name('reports.settlements.pending');
+
+    Route::get('reports/settlements/fees', [ReportController::class, 'settlementsFees'])->name('reports.settlements.fees');
+
+    Route::get('reports/settlements/differences', [ReportController::class, 'settlementsDifferences'])->name('reports.settlements.differences');
+
     Route::get('service-categories', [ServiceCategoryController::class, 'index'])->name('service-categories.index');
 
     Route::apiResource('services', ServiceController::class)->except(['update']);

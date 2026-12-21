@@ -6,8 +6,9 @@ diferencias"). Reúne en tres reportes de solo lectura lo que registraron [CON-0
 [CON-03](diseno-con-03.md) y [CON-04](diseno-con-04.md): qué dinero falta acreditar o conciliar, cuánto se llevaron la
 procesadora y el banco, y dónde lo acreditado no coincidió con lo cobrado.
 
-**Estado:** APROBADO por el usuario el 2026-12-21, con las ocho preguntas de la sección 9 respondidas según la
-propuesta (historial 2.199). Pendiente de implementar.
+**Estado:** IMPLEMENTADO el 2026-12-21 en una entrega (historial 2.200; reglas 6.52). Aprobado por el usuario el
+2026-12-21, con las ocho preguntas de la sección 9 respondidas según la propuesta (historial 2.199). Las diferencias
+con este diseño están en el historial 2.200.
 
 ## 1. Punto de partida
 

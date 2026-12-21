@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { IconPlus } from '@tabler/icons-react'
+import { IconPlus, IconReportAnalytics } from '@tabler/icons-react'
 import { DataTable, type Column } from '@/components/ui/DataTable'
 import { FormModal } from '@/components/ui/FormModal'
 import { SelectField, TextareaField, TextField } from '@/components/ui/FormField'
@@ -114,12 +114,20 @@ export function BankReconciliationsPage() {
         pretitle="Caja"
         title="Conciliaciones bancarias"
         actions={
-          can('bank-reconciliations.store') && (
-            <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
-              <IconPlus size={18} className="me-1" aria-hidden="true" />
-              Nueva conciliación
-            </button>
-          )
+          <div className="d-flex flex-wrap gap-2">
+            {can('reports.settlements') && (
+              <Link to="/reports?report=settlements&view=pending" className="btn btn-outline-primary">
+                <IconReportAnalytics size={18} className="me-1" aria-hidden="true" />
+                Ver reporte
+              </Link>
+            )}
+            {can('bank-reconciliations.store') && (
+              <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
+                <IconPlus size={18} className="me-1" aria-hidden="true" />
+                Nueva conciliación
+              </button>
+            )}
+          </div>
         }
       />
       <PageBody>

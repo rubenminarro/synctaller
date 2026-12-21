@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { IconBan, IconCheck, IconCreditCardPay, IconX } from '@tabler/icons-react'
+import { IconBan, IconCheck, IconCreditCardPay, IconReportAnalytics, IconX } from '@tabler/icons-react'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { DataTable, type Column } from '@/components/ui/DataTable'
 import { SelectField, TextareaField, TextField } from '@/components/ui/FormField'
@@ -46,7 +46,18 @@ export function PaymentSettlementsPage() {
 
   return (
     <>
-      <PageHeader pretitle="Caja" title="Acreditaciones" />
+      <PageHeader
+        pretitle="Caja"
+        title="Acreditaciones"
+        actions={
+          can('reports.settlements') && (
+            <Link to="/reports?report=settlements&view=pending" className="btn btn-outline-primary">
+              <IconReportAnalytics size={18} className="me-1" aria-hidden="true" />
+              Ver reporte
+            </Link>
+          )
+        }
+      />
       <PageBody>
         <ul className="nav nav-tabs mb-3" role="tablist">
           {(

@@ -161,7 +161,7 @@ su carpeta.
 
 ### Cobertura por carpeta
 
-Contado el 2026-12-21: 924 tests (sin el `ExampleTest` de la plantilla, que se quitó al crear el monorepo). Las cifras
+Contado el 2026-12-21: 932 tests (sin el `ExampleTest` de la plantilla, que se quitó al crear el monorepo). Las cifras
 son métodos de test: PHPUnit informó 774 corridas para 772 métodos (CI de FAC-02, `a8a67ce`), porque un test con data provider corre una vez por caso
 (`TenantStorageTest`, desde T4). La relación con cada módulo está en [Módulos](modulos.md).
 
@@ -175,7 +175,7 @@ son métodos de test: PHPUnit informó 774 corridas para 772 métodos (CI de FAC
 | `Clients` | 27 | `Preferences` | 7 |
 | `Deliveries` | 14 | `Purchases` | 16 |
 | `Documents` | 11 | `Receptions` | 48 |
-| `Http` | 15 | `Reports` | 11 |
+| `Http` | 15 | `Reports` | 19 |
 | `Insurers` | 7 | `Roles` | 2 |
 | `Inventory` | 25 | `Seeders` | 12 |
 | `Invoices` | 79 | `Services` | 23 |
