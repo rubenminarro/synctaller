@@ -9,6 +9,7 @@ use App\Traits\HasPendingApproval;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Acreditación de un cobro (CON-02a y CON-02b, reglas de negocio 6.49): si el dinero llegó a una cuenta del taller,
@@ -92,6 +93,14 @@ class PaymentSettlement extends Model
     public function bankAccount(): BelongsTo
     {
         return $this->belongsTo(BankAccount::class);
+    }
+
+    /**
+     * La marca de la conciliación vigente (abierta o cerrada) que concilió este movimiento, o null (CON-04, regla 5).
+     */
+    public function reconciliationItem(): HasOne
+    {
+        return $this->hasOne(BankReconciliationItem::class)->whereNotNull('open_movement_key');
     }
 
     public function creator(): BelongsTo

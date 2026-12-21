@@ -187,6 +187,7 @@ de SEG-04 (migración `000094`). COB-05 (historial 2.173) crea `clients.statemen
 | `payment-batches.index`, `.show`, `.store` | Lotes de pago | ✓ | | | ✓ | | |
 | `payment-batches.cancel` | Anular un lote | ✓ | | | | | |
 | `bank-reconciliations.index`, `.store` | Conciliación contra el extracto | ✓ | | | ✓ | | |
+| `bank-reconciliations.cancel` | Anular una conciliación (CON-04) | ✓ | | | | | |
 | `reports.settlements` | Pendientes, comisiones y diferencias | ✓ | | | ✓ | | |
 
 Rechazar una acreditación no anula el pago: el pago lo anula después el administrador, con motivo (CON-02).
@@ -196,7 +197,9 @@ CON-01 (historial 2.188) crea los cinco `bank-accounts.*` (migración `000104`).
 CON-02b (historial 2.194) crea los cinco `card-processors.*` (migración `000109`); las liquidaciones de tarjeta usan los
 de `payment-settlements.*` (registrar y adjuntar con `.confirm`, anular con `.cancel`). CON-03 (historial 2.196) crea los
 cinco `payment-batches.*`, incluido `.approve-cancel`, que la matriz no preveía (migración `000111`); la acreditación del
-lote usa los de `payment-settlements.*`. Los demás permisos de esta fase todavía no existen.
+lote usa los de `payment-settlements.*`. CON-04 (historial 2.198) crea los tres
+`bank-reconciliations.*`, incluido `.cancel`, que la matriz no preveía (migración `000113`); `.index` incluye el detalle
+y la descarga del extracto. Los demás permisos de esta fase todavía no existen.
 
 ### Fase 4: siniestros
 

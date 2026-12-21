@@ -21,6 +21,7 @@ import { CardSettlementModal } from '@/features/payment-settlements/CardSettleme
 import { CardSettlementsTable } from '@/features/payment-settlements/CardSettlements'
 import { PendingBatchesTable } from '@/features/payment-batches/PaymentBatchesPage'
 import { settlementConfirmInput } from '@/features/payment-settlements/settlementInput'
+import { ReconciledBadge } from '@/features/reconciliation/ReconciledBadge'
 import { cancellationReasonText, type CancellationInput } from '@/lib/cancellation'
 import { cx } from '@/lib/cx'
 import { formatDate, formatGuarani, todayInput } from '@/lib/format'
@@ -433,6 +434,11 @@ function SettlementsTable() {
                 Liquidación {settlement.card_settlement.document_number} · {settlement.card_settlement.processor_name}
               </div>
             )}
+            {settlement.payment_batch && (
+              <div className="small">
+                <Link to={`/payment-batches/${settlement.payment_batch.id}`}>Lote {settlement.payment_batch.code}</Link>
+              </div>
+            )}
           </>
         ) : (
           <span className="text-secondary">No llegó</span>
@@ -484,6 +490,7 @@ function SettlementsTable() {
         <>
           <StatusBadge value={settlement.status.value} map={PAYMENT_SETTLEMENT_STATUS} />
           {settlement.payment_needs_cancel && <span className="badge bg-red-lt ms-1">Cobro a anular</span>}
+          <ReconciledBadge reconciliation={settlement.reconciliation} />
           <div className="small text-secondary text-truncate" style={{ maxWidth: '18rem' }}>
             {settlement.status.value === 'cancelled'
               ? cancellationReasonText(settlement.cancellation_reason, settlement.cancellation_reason_code)
@@ -499,9 +506,13 @@ function SettlementsTable() {
             header: <span className="visually-hidden">Acciones</span>,
             className: 'w-1 text-nowrap',
             render: (settlement: PaymentSettlement) =>
-              // Q-3: la línea de una liquidación de tarjeta se anula con toda la liquidación.
+              // Q-3: la línea de una liquidación de tarjeta se anula con toda la liquidación; CON-03: la fila de un
+              // cobro de un lote, con la acreditación del lote (desde su detalle).
               (settlement.status.value === 'confirmed' || settlement.status.value === 'rejected') &&
-              !settlement.card_settlement && (
+              !settlement.card_settlement &&
+              !settlement.payment_batch &&
+              // CON-04: conciliada, no se anula hasta desmarcarla o anular la conciliación.
+              !settlement.reconciliation && (
                 <IconButton label={`Anular la acreditación del cobro de ${formatGuarani(settlement.payment.amount)}`} icon={IconBan} variant="danger" onClick={() => setCancelling(settlement)} />
               ),
           },

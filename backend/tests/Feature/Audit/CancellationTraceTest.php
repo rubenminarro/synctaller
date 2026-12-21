@@ -16,6 +16,7 @@ class CancellationTraceTest extends TestCase
     use RefreshDatabase;
 
     private const CANCELLABLE = [
+        'bank_reconciliations',
         'card_settlements',
         'cash_movements',
         'claims',

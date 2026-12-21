@@ -495,7 +495,7 @@ Cada cambio de regla actualiza este documento en la misma rama.
   * Modelos auditados: `Part`, `Service`, `Budget`, `BudgetItem`, `BudgetClientAcceptance`, `PartSupplier`, `Invoice`, `InvoiceItem`, `Payment`,
     `SupplierPayment`, `Purchase`, `PurchaseItem`, `User`, `Role`, `Permission`, `Client`, `Vehicle`, `Mechanic`,
     `InvoiceStamp`, `MaintenancePlan`, `DiagnosticItemTemplate`, `BankAccount` (6.48), `Insurer`, `InsurerContact`, `Claim`, `ClaimDocument` (sin su ruta interna),
-    `InsurerAuthorization`, `InsurerAuthorizationItem`, `InternalException`, `WorkOrderAllocation`, `WorkOrderAllocationLine`, `InvoiceCreditNote`, `InvoiceCreditNoteItem`, `PaymentSettlement` (6.49), `PaymentBatch` y `PaymentBatchSettlement` (6.50).
+    `InsurerAuthorization`, `InsurerAuthorizationItem`, `InternalException`, `WorkOrderAllocation`, `WorkOrderAllocationLine`, `InvoiceCreditNote`, `InvoiceCreditNoteItem`, `PaymentSettlement` (6.49), `PaymentBatch` y `PaymentBatchSettlement` (6.50), `BankReconciliation`, `BankReconciliationItem`, `BankReconciliationUnregisteredLine` y `BankReconciliationDocument` (sin su ruta interna) (6.51).
   * **Un modelo nuevo con precios, dinero, seguridad o datos maestros debe usar el trait.**
   * El stock ya se audita en `inventory_movements`.
 * **Exclusiones:** `password`, `remember_token` y `token` se guardan como `********`. Los timestamps no se registran.
@@ -1629,7 +1629,8 @@ historial 2.187). Implementado el 2026-12-18 (historial 2.188; `BankAccountServi
 * **Inactiva:** sigue visible en lo que ya la usa y, desde CON-02a, no se elige en una acreditación nueva →
   `BANK_ACCOUNT_INACTIVE` (422, 6.49).
 * **Baja:** desde CON-02a, una cuenta usada en una acreditación (también anulada) no se elimina →
-  `BANK_ACCOUNT_IN_USE` (409): se desactiva en su lugar. Sin acreditaciones se puede eliminar.
+  `BANK_ACCOUNT_IN_USE` (409): se desactiva en su lugar; desde CON-04, tampoco con una conciliación (6.51). Sin
+  acreditaciones ni conciliaciones se puede eliminar.
 * **Auditoría:** `BankAccount` usa `Auditable` (`bank_account`: alta, modificación y baja).
 * **API:** `GET bank-accounts` (paginado; `search` por nombre, banco o número, `is_active`, `per_page` hasta 100; activas
   primero y después por nombre), `GET bank-accounts/{id}`, `POST bank-accounts` (201), `PATCH bank-accounts/{id}` (todos
@@ -1669,7 +1670,7 @@ Tareas CON-02a y CON-02b de la línea FCS, Fase 3 ([`diseno-con-02.md`](diseno-c
   `PAYMENT_ALREADY_SETTLED` (409).
 * **Anular** una acreditación `confirmed` o `rejected` (solo administrador, con motivo y tipo de motivo): pasa a
   `cancelled` y el cobro vuelve a pendientes. Nada se edita: se anula y se carga de nuevo. En aprobación o ya anulada →
-  `SETTLEMENT_NOT_CANCELLABLE` (409).
+  `SETTLEMENT_NOT_CANCELLABLE` (409). Marcada en una conciliación vigente → `SETTLEMENT_RECONCILED` (409, 6.51).
 * **Cobro acreditado:** con la acreditación `confirmed` o `awaiting_approval`, el cobro no se anula →
   `PAYMENT_SETTLED` (409, 6.11); primero se anula la acreditación. Con la acreditación rechazada, sí.
 * **Concurrencia:** se bloquea la factura, después el cobro y después la acreditación.
@@ -1713,7 +1714,8 @@ Tareas CON-02a y CON-02b de la línea FCS, Fase 3 ([`diseno-con-02.md`](diseno-c
   política, `registered` (`201`).
 * **Anular (Q-3)** una liquidación `registered` (solo administrador, con motivo y tipo de motivo): ella y sus líneas
   pasan a `cancelled`, sus cobros vuelven a pendientes y el número queda libre. Una línea no se anula sola
-  (`SETTLEMENT_NOT_CANCELLABLE`, 409, también en aprobación o ya anulada).
+  (`SETTLEMENT_NOT_CANCELLABLE`, 409, también en aprobación o ya anulada). Marcada en una conciliación vigente →
+  `SETTLEMENT_RECONCILED` (409, 6.51).
 * **Adjunto (Q-2):** la factura-liquidación (PDF, XML, JPG, PNG o WEBP, hasta 10 MB, con antivirus) se sube después de
   registrar, mientras la liquidación no esté anulada (`CARD_SETTLEMENT_DOCUMENTS_LOCKED`, 422), con
   `payment-settlements.confirm`; la baja es lógica, con motivo, y conserva el archivo. Se descarga solo por la API
@@ -1783,7 +1785,7 @@ la opción B, historial 2.195). Implementado el 2026-12-19 (historial 2.196; `Pa
   los administradores y a quienes tengan `payment-batches.cancel`, menos a quien rechazó.
 * **Anular la acreditación** del lote (`confirmed` o `rejected`, solo administrador): ella y sus filas pasan a
   `cancelled` y el lote vuelve a pendientes. La fila de un cobro de un lote no se anula sola
-  (`SETTLEMENT_NOT_CANCELLABLE`, 409).
+  (`SETTLEMENT_NOT_CANCELLABLE`, 409). Marcada en una conciliación vigente → `SETTLEMENT_RECONCILED` (409, 6.51).
 * **Auditoría:** `PaymentBatch` y `PaymentBatchSettlement` usan `Auditable` (`payment_batch`,
   `payment_batch_settlement`).
 * **API:** `GET payment-batches` (filtros `search`, `client_id`, `status`, `method`, `settlement_status` —`pending`,
@@ -1795,3 +1797,64 @@ la opción B, historial 2.195). Implementado el 2026-12-19 (historial 2.196; `Pa
 * **Permisos:** `payment-batches.index`, `.show` y `.store` (administrador y cajero); `.cancel` y `.approve-cancel`
   (solo administrador). La acreditación usa los `payment-settlements.*`. Migración `000111` para los talleres
   existentes; las tablas, en `000110`.
+
+## 6.51 Conciliación contra el extracto
+
+Tarea CON-04 de la línea FCS, Fase 3 ([`diseno-con-04.md`](diseno-con-04.md), aprobado por el usuario el 2026-12-20,
+historial 2.197). Implementado el 2026-12-21 (historial 2.198; `BankReconciliationService` y
+`BankReconciliationDocumentService`).
+
+* **Qué es:** la revisión de **una cuenta** del taller contra **un extracto**: cuenta (también inactiva), período (desde
+  y hasta, las fechas del extracto; hasta ≥ desde), referencia del extracto (hasta 100 caracteres, opcional) y notas.
+  **Sin saldos:** el sistema no registra los débitos de la cuenta, así que compara entradas.
+* **Movimientos del sistema:** las entradas vigentes de la cuenta, cada una por su `credited_amount` y su `credited_on`:
+  la acreditación suelta `confirmed` (6.49, sin liquidación ni lote), la liquidación de tarjeta `registered` y la
+  acreditación de lote `confirmed` (6.50). En aprobación, rechazadas o anuladas no cuentan. Las filas de una liquidación
+  o de un lote son su detalle, no movimientos aparte.
+* **Abrir:** nace **abierta**. Por cuenta, una sola abierta (columna única `open_bank_account_id`) →
+  `BANK_RECONCILIATION_OPEN_EXISTS` (409), y los períodos de las conciliaciones vigentes (abiertas o cerradas) no se
+  superponen → `BANK_RECONCILIATION_PERIOD_OVERLAP` (409). Una anulada no cuenta. Puede haber huecos entre períodos.
+* **Editar** (abierta): período, referencia y notas. El nuevo fin del período no puede dejar afuera un movimiento ya
+  marcado (422 en `period_end`).
+* **Marcar** (hasta 100 por pedido, `type` e `id`, con la **fecha en el extracto** opcional, informativa; igual a
+  `credited_on` se guarda vacía): movimientos de la cuenta vigentes con `credited_on` dentro del período o **anteriores
+  sin conciliar** (arrastre, rotulados "De un período anterior"). Posterior al fin del período, de otra cuenta o no
+  vigente → `MOVEMENT_NOT_RECONCILABLE` (422). El importe no admite diferencia: si el extracto muestra otro, la
+  acreditación está mal cargada y se anula (C4-D03).
+* **Un movimiento, una conciliación vigente:** `MOVEMENT_ALREADY_RECONCILED` (409); la columna única
+  `open_movement_key` (`payment_settlement:12`, `card_settlement:3`, `payment_batch_settlement:5`) es la segunda barrera.
+  **Desmarcar** borra la marca.
+* **Partidas del extracto sin registro:** créditos que el extracto muestra y el sistema no tiene, con fecha, importe
+  entero (al menos 1) y descripción. Informativas: no crean cobros ni saldos a favor. Se anotan y se quitan mientras
+  está abierta.
+* **Totales** (los calcula el backend; guardados al cerrar): conciliado (importe y cantidad), sin conciliar (movimientos
+  de la cuenta hasta el fin del período no marcados en ninguna conciliación vigente), partidas sin registro y **total de
+  créditos** (conciliado + partidas), para compararlo con el extracto.
+* **Cerrar** guarda los totales, quién y cuándo, y no admite más cambios; se puede cerrar con movimientos sin conciliar,
+  que pasan a la siguiente conciliación de la cuenta. Cambios sobre una cerrada o anulada →
+  `BANK_RECONCILIATION_NOT_OPEN` (409).
+* **Anular** (abierta o cerrada, solo administrador, `bank-reconciliations.cancel`, con motivo y tipo de motivo,
+  SEG-03, sin política de aprobación): libera todos sus movimientos (`open_movement_key` vacía). Anulada abierta, guarda
+  los totales que tenía en ese momento. Ya anulada →
+  `BANK_RECONCILIATION_NOT_CANCELLABLE` (409). Nada se reabre: se anula y se hace de nuevo.
+* **Una acreditación conciliada no se anula:** la acreditación suelta, la liquidación de tarjeta o la acreditación de
+  lote marcada en una conciliación vigente → `SETTLEMENT_RECONCILED` (409): primero se desmarca o se anula la
+  conciliación. Los tres recursos traen `reconciliation` (`id`, `status`, período y cuenta) o `null`.
+* **Cuenta bancaria:** con una conciliación, también anulada, no se elimina (`BANK_ACCOUNT_IN_USE`, 409, 6.48).
+* **Extracto adjunto:** opcional, uno o varios, PDF o imagen hasta 10 MB, sobre `SecureFileStorage` (FAC-03), solo
+  mientras está abierta. El archivo que falta en el almacenamiento → `BANK_RECONCILIATION_DOCUMENT_FILE_MISSING` (404).
+* **Concurrencia:** cuenta → conciliación → movimiento. Anular un movimiento lo bloquea y lee sus marcas con bloqueo
+  compartido (sin bloquear la conciliación): una lectura simple en MySQL veía la foto de la transacción y dejaba anular
+  un movimiento marcado al mismo tiempo (historial 2.198).
+* **Auditoría:** `BankReconciliation`, sus marcas, sus partidas y sus adjuntos usan `Auditable`: alta, cambios, marcas y
+  desmarcas, partidas, adjunto, cierre y anulación.
+* **API:** `GET bank-reconciliations` (filtros `bank_account_id`, `status`, `date_from`, `date_to`; `per_page` hasta
+  100), `POST bank-reconciliations` (201), `GET|PATCH bank-reconciliations/{id}`, `GET bank-reconciliations/{id}/movements`
+  (los marcados aquí y los sin conciliar hasta el fin del período, paginados), `POST bank-reconciliations/{id}/items`,
+  `DELETE bank-reconciliations/{id}/items/{item}`, `POST bank-reconciliations/{id}/unregistered-lines`,
+  `DELETE bank-reconciliations/{id}/unregistered-lines/{line}`, `POST bank-reconciliations/{id}/documents`,
+  `GET bank-reconciliations/{id}/documents/{document}` (descarga), `POST bank-reconciliations/{id}/close` y
+  `POST bank-reconciliations/{id}/cancel`. Marcar, desmarcar y las partidas devuelven la conciliación con sus totales.
+* **Permisos:** `bank-reconciliations.index` (incluye el detalle y la descarga) y `.store` (abrir, editar, puntear,
+  adjuntar y cerrar) para administrador y cajero; `.cancel`, solo administrador. Migración `000113` para los talleres
+  existentes; las tablas, en `000112`.

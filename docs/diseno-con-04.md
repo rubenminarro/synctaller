@@ -6,8 +6,9 @@ historial"). Permite comparar, cuenta por cuenta y período por período, el din
 ([CON-02](diseno-con-02.md) y [CON-03](diseno-con-03.md)) con el extracto del banco. Deja constancia de qué se encontró,
 qué falta y quién lo revisó.
 
-**Estado:** APROBADO. Propuesto y aprobado por el usuario el 2026-12-20, con las diez preguntas de la sección 9
-respondidas según la propuesta (historial 2.197). Se implementa en una entrega (sección 8).
+**Estado:** IMPLEMENTADO el 2026-12-21 en una entrega (historial 2.198; reglas 6.51). Propuesto y aprobado por el usuario
+el 2026-12-20, con las diez preguntas de la sección 9 respondidas según la propuesta (historial 2.197). Las diferencias
+con este diseño están en el historial 2.198.
 
 ## 1. Punto de partida
 

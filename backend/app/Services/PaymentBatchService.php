@@ -192,6 +192,7 @@ class PaymentBatchService
             'settlement.bankAccount',
             'settlement.creator',
             'settlement.pendingApproval.requester',
+            'settlement.reconciliationItem.reconciliation.bankAccount',
             'creator',
             'canceller',
             'pendingApproval.requester',

@@ -22,6 +22,7 @@ import {
 } from '@/features/payment-settlements/api'
 import { cancellationReasonText, type CancellationInput } from '@/lib/cancellation'
 import { formatDate, formatGuarani } from '@/lib/format'
+import { ReconciledBadge } from '@/features/reconciliation/ReconciledBadge'
 import { toast } from '@/lib/toast'
 import { useApiMutation } from '@/lib/useApiMutation'
 import { useListParams } from '@/lib/useListParams'
@@ -88,6 +89,7 @@ export function CardSettlementsTable() {
       render: (settlement) => (
         <>
           <StatusBadge value={settlement.status.value} map={CARD_SETTLEMENT_STATUS} />
+          <ReconciledBadge reconciliation={settlement.reconciliation} />
           <div className="small text-secondary text-truncate" style={{ maxWidth: '18rem' }}>
             {settlement.status.value === 'cancelled'
               ? cancellationReasonText(settlement.cancellation_reason, settlement.cancellation_reason_code)
@@ -169,10 +171,11 @@ function CardSettlementDetailModal({ id, onClose }: { id: number; onClose: () =>
         <>
           <div className="d-flex flex-wrap gap-2 align-items-center mb-3">
             <StatusBadge value={settlement.status.value} map={CARD_SETTLEMENT_STATUS} />
+            <ReconciledBadge reconciliation={settlement.reconciliation} />
             {settlement.pending_approval && (
               <span className="small text-secondary">Espera la aprobación de su diferencia (pidió {settlement.pending_approval.requested_by?.name}).</span>
             )}
-            {settlement.status.value === 'registered' && can('payment-settlements.cancel') && (
+            {settlement.status.value === 'registered' && !settlement.reconciliation && can('payment-settlements.cancel') && (
               <button type="button" className="btn btn-sm btn-outline-danger ms-auto" onClick={() => setCancelling(true)}>
                 <IconBan size={16} className="me-1" aria-hidden="true" />
                 Anular

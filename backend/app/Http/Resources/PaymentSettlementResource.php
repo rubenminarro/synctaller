@@ -65,6 +65,8 @@ class PaymentSettlementResource extends JsonResource
             // Rechazada con el cobro todavía registrado: el administrador tiene que anular el cobro (regla 7).
             'payment_needs_cancel' => $this->status === PaymentSettlementStatus::REJECTED && $payment->status === PaymentStatus::REGISTERED,
             // SEG-04: la solicitud de aprobación de la diferencia, mientras espera.
+            // CON-04: la conciliación vigente que marcó la acreditación, o null. Mientras esté conciliada no se anula.
+            'reconciliation' => BankReconciliationResource::brief($this->reconciliationItem?->reconciliation),
             'pending_approval' => OperationApprovalResource::pending($this->pendingApproval),
             'created_by' => self::user($this->creator),
             'created_at' => $this->created_at,

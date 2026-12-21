@@ -14,6 +14,7 @@ import { BATCH_INVALIDATE, PAYMENT_BATCH_STATUS, paymentBatchesApi, type Payment
 import { BatchSettlementModal } from '@/features/payment-batches/BatchSettlementModal'
 import { PAYMENT_SETTLEMENT_STATUS } from '@/features/payment-settlements/api'
 import { PAYMENT_STATUS } from '@/features/payments/api'
+import { ReconciledBadge } from '@/features/reconciliation/ReconciledBadge'
 import { cancellationReasonText, type CancellationInput } from '@/lib/cancellation'
 import { formatDate, formatDateTime, formatGuarani } from '@/lib/format'
 import { toast } from '@/lib/toast'
@@ -152,7 +153,7 @@ function BatchDetail({ batch }: { batch: PaymentBatchDetail }) {
                     Rechazar
                   </button>
                 )}
-                {registered && settlement && (settlement.status.value === 'confirmed' || settlement.status.value === 'rejected') && can('payment-settlements.cancel') && (
+                {registered && settlement && (settlement.status.value === 'confirmed' || settlement.status.value === 'rejected') && !settlement.reconciliation && can('payment-settlements.cancel') && (
                   <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => setCancellingSettlement(true)}>
                     <IconBan size={16} className="me-1" aria-hidden="true" />
                     Anular acreditación
@@ -171,6 +172,7 @@ function BatchDetail({ batch }: { batch: PaymentBatchDetail }) {
                   <dd className="col-7">
                     <StatusBadge value={settlement.status.value} map={PAYMENT_SETTLEMENT_STATUS} />
                     {settlement.batch_needs_cancel && <span className="badge bg-red-lt ms-1">Lote a anular</span>}
+                    <ReconciledBadge reconciliation={settlement.reconciliation} />
                   </dd>
                   {settlement.bank_account && (
                     <>

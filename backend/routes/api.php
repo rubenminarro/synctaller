@@ -4,6 +4,9 @@ use App\Enums\SensitiveOperation;
 use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BankAccountController;
+use App\Http\Controllers\Api\BankReconciliationController;
+use App\Http\Controllers\Api\BankReconciliationDocumentController;
+use App\Http\Controllers\Api\BankReconciliationItemController;
 use App\Http\Controllers\Api\BrandController;
 use App\Http\Controllers\Api\BudgetClientAcceptanceController;
 use App\Http\Controllers\Api\BudgetController;
@@ -441,6 +444,33 @@ Route::middleware('auth:sanctum')->scopeBindings()->group(function () {
     Route::get('card-settlements/{cardSettlement}/documents/{document}/download', [CardSettlementDocumentController::class, 'download'])->name('card-settlements.documents.download');
 
     Route::delete('card-settlements/{cardSettlement}/documents/{document}', [CardSettlementDocumentController::class, 'destroy'])->name('card-settlements.documents.destroy');
+
+    // CON-04: conciliación contra el extracto (docs/diseno-con-04.md).
+    Route::get('bank-reconciliations', [BankReconciliationController::class, 'index'])->name('bank-reconciliations.index');
+
+    Route::post('bank-reconciliations', [BankReconciliationController::class, 'store'])->name('bank-reconciliations.store');
+
+    Route::get('bank-reconciliations/{bankReconciliation}', [BankReconciliationController::class, 'show'])->name('bank-reconciliations.show');
+
+    Route::patch('bank-reconciliations/{bankReconciliation}', [BankReconciliationController::class, 'update'])->name('bank-reconciliations.update');
+
+    Route::get('bank-reconciliations/{bankReconciliation}/movements', [BankReconciliationController::class, 'movements'])->name('bank-reconciliations.movements');
+
+    Route::post('bank-reconciliations/{bankReconciliation}/close', [BankReconciliationController::class, 'close'])->name('bank-reconciliations.close');
+
+    Route::post('bank-reconciliations/{bankReconciliation}/cancel', [BankReconciliationController::class, 'cancel'])->name('bank-reconciliations.cancel');
+
+    Route::post('bank-reconciliations/{bankReconciliation}/items', [BankReconciliationItemController::class, 'store'])->name('bank-reconciliations.items.store');
+
+    Route::delete('bank-reconciliations/{bankReconciliation}/items/{item}', [BankReconciliationItemController::class, 'destroy'])->name('bank-reconciliations.items.destroy');
+
+    Route::post('bank-reconciliations/{bankReconciliation}/unregistered-lines', [BankReconciliationItemController::class, 'storeUnregisteredLine'])->name('bank-reconciliations.unregistered-lines.store');
+
+    Route::delete('bank-reconciliations/{bankReconciliation}/unregistered-lines/{unregisteredLine}', [BankReconciliationItemController::class, 'destroyUnregisteredLine'])->name('bank-reconciliations.unregistered-lines.destroy');
+
+    Route::post('bank-reconciliations/{bankReconciliation}/documents', [BankReconciliationDocumentController::class, 'store'])->name('bank-reconciliations.documents.store');
+
+    Route::get('bank-reconciliations/{bankReconciliation}/documents/{document}', [BankReconciliationDocumentController::class, 'download'])->name('bank-reconciliations.documents.download');
 
     // SEG-04: autorización adicional de operaciones sensibles.
     Route::get('operation-policies', [OperationPolicyController::class, 'index'])->name('operation-policies.index');

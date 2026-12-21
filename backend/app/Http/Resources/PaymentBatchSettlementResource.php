@@ -48,6 +48,8 @@ class PaymentBatchSettlementResource extends JsonResource
             // Rechazada con el lote todavía registrado: el administrador tiene que anular el lote (regla 13).
             'batch_needs_cancel' => $batch !== null && $this->status === PaymentSettlementStatus::REJECTED && $batch->status === PaymentBatchStatus::REGISTERED,
             // SEG-04: la solicitud de aprobación de la diferencia, mientras espera.
+            // CON-04: la conciliación vigente que marcó la acreditación, o null. Mientras esté conciliada no se anula.
+            'reconciliation' => BankReconciliationResource::brief($this->reconciliationItem?->reconciliation),
             'pending_approval' => OperationApprovalResource::pending($this->pendingApproval),
             'created_by' => self::user($this->creator),
             'created_at' => $this->created_at,

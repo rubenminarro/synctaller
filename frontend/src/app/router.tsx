@@ -38,6 +38,8 @@ import { PartDetailPage } from '@/features/parts/PartDetailPage'
 import { PartsPage } from '@/features/parts/PartsPage'
 import { CashRegistersPage } from '@/features/cash-registers/CashRegistersPage'
 import { BankAccountsPage } from '@/features/bank-accounts/BankAccountsPage'
+import { BankReconciliationsPage } from '@/features/reconciliation/BankReconciliationsPage'
+import { BankReconciliationDetailPage } from '@/features/reconciliation/BankReconciliationDetailPage'
 import { CardProcessorsPage } from '@/features/card-processors/CardProcessorsPage'
 import { PaymentSettlementsPage } from '@/features/payment-settlements/PaymentSettlementsPage'
 import { PaymentBatchesPage } from '@/features/payment-batches/PaymentBatchesPage'
@@ -92,6 +94,8 @@ const moduleRoutes: RouteObject[] = [
   // COB-01: cajas o puestos de cobro.
   guarded('cash-registers', 'cash-registers.index', <CashRegistersPage />),
   guarded('bank-accounts', 'bank-accounts.index', <BankAccountsPage />),
+  guarded('bank-reconciliations', 'bank-reconciliations.index', <BankReconciliationsPage />),
+  guarded('bank-reconciliations/:id', 'bank-reconciliations.index', <BankReconciliationDetailPage />),
   // CON-02b: procesadoras de tarjeta.
   guarded('card-processors', 'card-processors.index', <CardProcessorsPage />),
   // CON-02a: acreditación de los cobros.

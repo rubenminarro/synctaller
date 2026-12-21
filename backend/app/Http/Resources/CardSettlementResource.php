@@ -48,6 +48,8 @@ class CardSettlementResource extends JsonResource
             'notes' => $this->notes,
             'lines_count' => $this->lines_count ?? ($this->relationLoaded('lines') ? $this->lines->count() : $this->lines()->count()),
             // SEG-04: la solicitud de aprobación de la diferencia, mientras espera.
+            // CON-04: la conciliación vigente que marcó la acreditación, o null. Mientras esté conciliada no se anula.
+            'reconciliation' => BankReconciliationResource::brief($this->reconciliationItem?->reconciliation),
             'pending_approval' => OperationApprovalResource::pending($this->pendingApproval),
             'created_by' => self::user($this->creator),
             'created_at' => $this->created_at,

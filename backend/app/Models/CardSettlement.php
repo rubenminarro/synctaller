@@ -9,6 +9,7 @@ use App\Traits\HasPendingApproval;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Liquidación de tarjeta de una procesadora (CON-02b, reglas 6.49, reglas 9 a 12 del diseño de CON-02): su
@@ -86,6 +87,14 @@ class CardSettlement extends Model
     public function documents(): HasMany
     {
         return $this->hasMany(CardSettlementDocument::class);
+    }
+
+    /**
+     * La marca de la conciliación vigente (abierta o cerrada) que concilió este movimiento, o null (CON-04, regla 5).
+     */
+    public function reconciliationItem(): HasOne
+    {
+        return $this->hasOne(BankReconciliationItem::class)->whereNotNull('open_movement_key');
     }
 
     public function creator(): BelongsTo
