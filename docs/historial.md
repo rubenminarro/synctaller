@@ -2697,6 +2697,35 @@ Verificado:
   "Lote a anular" (la acreditación no tenía cargado su lote; test agregado) y se ofrecía anular la acreditación de un
   lote ya anulado.
 
+### 2.197 Diseño de la conciliación contra el extracto (CON-04, 2026-12-20)
+
+Se escribió el [diseño de CON-04](diseno-con-04.md). El sistema solo registra las entradas de dinero a las cuentas del
+taller (acreditaciones sueltas, liquidaciones de tarjeta y acreditaciones de lote), no sus débitos ni su saldo, y la
+importación de extractos está fuera del plan (6.5): la conciliación es un **punteo manual** de esas entradas contra el
+extracto, por cuenta y período, que se abre, se puntea y se cierra, y queda como historial. El usuario lo aprobó el
+2026-12-20 con las diez preguntas de su sección 9 respondidas según la propuesta. Solo documentación: el código llega
+con la entrega.
+
+| Decisión | Resolución | Motivo |
+|---|---|---|
+| P-1 Unidad | Un documento por cuenta y período de extracto, con su punteo | Deja historial de quién revisó qué y cuándo |
+| P-2 Saldos | No se cargan ni se comparan | El sistema no conoce los débitos de la cuenta: un saldo no se puede comparar |
+| P-3 Partidas sin registro | Se anotan con fecha, importe y descripción, informativas, sin crear cobros | Dejan a la vista el dinero sin identificar para CON-05 y la Fase 2B (C4-D05) |
+| P-4 Borrador y cierre | Abierta mientras se puntea, cerrada al terminar; una abierta por cuenta (`409 BANK_RECONCILIATION_OPEN_EXISTS`) y períodos vigentes sin superponerse (`409 BANK_RECONCILIATION_PERIOD_OVERLAP`) | El punteo puede llevar más de una sesión |
+| P-5 Arrastre | Se marcan también los movimientos anteriores al período que quedaron sin conciliar | Un movimiento no conciliado no se pierde al cerrar |
+| P-6 Bloqueo | Una acreditación, liquidación o acreditación de lote marcada no se anula (`409 SETTLEMENT_RECONCILED`) hasta desmarcarla o anular la conciliación | Una conciliación cerrada nunca queda con un movimiento que ya no existe |
+| P-7 Anulación | Solo el administrador (`bank-reconciliations.cancel`, nuevo), con motivo (SEG-03), sin política de aprobación | No mueve dinero ni saldos (SEG-02) |
+| P-8 Adjunto | El extracto, opcional, uno o varios archivos (PDF o imagen) | Respaldo sin frenar el cierre |
+| P-9 Fecha distinta | Se marca igual y se anota la fecha del extracto, sin cambiar la acreditación; un importe distinto no se marca | La fecha puede diferir por el canje bancario; un importe distinto es un error de carga (C4-D03) |
+| P-10 Movimientos anteriores | Todos los acreditados desde CON-02a (2026-12-18) quedan pendientes de conciliar | Sin fecha de corte |
+
+Otras decisiones del diseño: los movimientos son los vigentes (`confirmed` o `registered`) por su `credited_amount` y su
+`credited_on`; un movimiento está en una sola conciliación vigente (`409 MOVEMENT_ALREADY_RECONCILED`); los totales los
+calcula el backend y se guardan al cerrar; nada se reabre: se anula y se hace de nuevo. Cambian cuatro endpoints
+existentes: anular una acreditación, una liquidación de tarjeta o una acreditación de lote responde
+`SETTLEMENT_RECONCILED`, y eliminar una cuenta con conciliaciones responde `BANK_ACCOUNT_IN_USE`. El permiso
+`bank-reconciliations.cancel` no estaba en la matriz, y `bank-reconciliations.index` incluye ver el detalle.
+
 ---
 
 ## 3. Frontend
