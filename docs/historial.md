@@ -2784,6 +2784,31 @@ Verificado:
   "Anular"; anula una cerrada y una abierta, y las acreditaciones vuelven a ofrecer "Anular") y recepcionista (403 en la
   lista y el detalle, sin el ítem en el menú).
 
+### 2.199 Diseño de los reportes de pendientes, comisiones y diferencias (CON-05, 2026-12-21)
+
+Se escribió el [diseño de CON-05](diseno-con-05.md), la última tarea de la Fase 3. Son tres reportes **de solo lectura**
+sobre lo que registraron CON-02, CON-03 y CON-04: lo pendiente (sin acreditar, en aprobación, rechazado y todavía no
+anulado, acreditado sin conciliar y partidas del extracto sin registro), las comisiones, retenciones y gastos bancarios,
+y las diferencias entre lo cobrado y lo acreditado. No hay tablas ni columnas nuevas ni `error_code` propios: solo el
+permiso `reports.settlements`, que la matriz ya preveía. El usuario lo aprobó el 2026-12-21 con las ocho preguntas de
+su sección 9 respondidas según la propuesta. Solo documentación: el código llega con la entrega.
+
+| Decisión | Resolución | Motivo |
+|---|---|---|
+| P-1 Reportes | Tres (pendientes, comisiones y gastos, diferencias) en una pestaña "Acreditaciones" de Reportes, con un solo permiso (`reports.settlements`) | Responden a preguntas distintas con filtros distintos, y los usa la misma gente |
+| P-2 Pendientes | Muestran el estado de hoy, sin fecha pasada | Reconstruir el estado de una fecha pasada exige leer la auditoría, y para trabajar no hace falta |
+| P-3 Antigüedad | Hasta 7 días, de 8 a 15, de 16 a 30 y más de 30 | Una transferencia o un cheque se acreditan en días, no en meses |
+| P-4 Fecha de las comisiones | La del documento (la factura-liquidación) | Es la que usa la contadora para el IVA y las retenciones (C3-D02) |
+| P-5 Partidas sin registro | Las de conciliaciones vigentes, abiertas y cerradas, con el estado a la vista | Dinero sin identificar todavía, a la espera de la Fase 2B (C4-D05) |
+| P-6 Diferencias en aprobación | Entran en el reporte, con su estado | Ya están cargadas y esperan una decisión |
+| P-7 Acceso | Administrador y cajero | Como prevé la matriz y como las bandejas de acreditación |
+| P-8 Dashboard | Sin bloque nuevo en esta entrega | El reporte de pendientes ya lo resume |
+
+Otras decisiones del diseño: lo anulado no cuenta; las retenciones de la procesadora se informan aparte de la
+comisión (C3-D02); una diferencia en contra se muestra y no se imputa (C4-D02); los gastos bancarios y las diferencias
+se filtran por la fecha de acreditación (C3-D04); CSV y PDF con el mecanismo de los demás reportes; una entrega, con la
+que la Fase 3 queda completa (sin el excedente de CON-03, que llega con la Fase 2B).
+
 ---
 
 ## 3. Frontend
