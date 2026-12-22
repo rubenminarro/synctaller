@@ -43,6 +43,8 @@ import { BankReconciliationDetailPage } from '@/features/reconciliation/BankReco
 import { CardProcessorsPage } from '@/features/card-processors/CardProcessorsPage'
 import { PaymentSettlementsPage } from '@/features/payment-settlements/PaymentSettlementsPage'
 import { PaymentBatchesPage } from '@/features/payment-batches/PaymentBatchesPage'
+import { ClientCreditsPage } from '@/features/client-credits/ClientCreditsPage'
+import { ClientCreditDetailPage } from '@/features/client-credits/ClientCreditDetailPage'
 import { PaymentBatchDetailPage } from '@/features/payment-batches/PaymentBatchDetailPage'
 import { PaymentBatchFormPage } from '@/features/payment-batches/PaymentBatchFormPage'
 import { CashSessionsPage } from '@/features/cash-sessions/CashSessionsPage'
@@ -104,6 +106,9 @@ const moduleRoutes: RouteObject[] = [
   guarded('payment-batches', 'payment-batches.index', <PaymentBatchesPage />),
   guarded('payment-batches/new', 'payment-batches.store', <PaymentBatchFormPage />),
   guarded('payment-batches/:id', 'payment-batches.show', <PaymentBatchDetailPage />),
+  // COB-07 y COB-09: saldos a favor del cliente.
+  guarded('client-credits', 'client-credits.index', <ClientCreditsPage />),
+  guarded('client-credits/:id', 'client-credits.show', <ClientCreditDetailPage />),
   // COB-02 a COB-04: sesiones de caja, movimientos y cierre con arqueo.
   guarded('cash-sessions', 'cash-sessions.index', <CashSessionsPage />),
   guarded('collections', 'collection-actions.index', <CollectionsPage />),

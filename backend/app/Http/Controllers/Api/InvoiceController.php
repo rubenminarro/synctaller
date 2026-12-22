@@ -49,9 +49,7 @@ class InvoiceController extends Controller implements HasMiddleware
 
         $invoices = Invoice::query()
             ->with('workOrder')
-            ->withSum(['payments as paid_total' => fn ($q) => $q->registered()], 'amount')
-            ->withSum(['creditNotes as credited_total' => fn ($q) => $q->registered()], 'total')
-            ->withSum(['withholdings as withheld_total' => fn ($q) => $q->registered()], 'amount')
+            ->tap(fn ($q) => Invoice::balanceSums($q))
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->status))
             ->when($request->filled('client_id'), fn ($q) => $q->where('client_id', $request->client_id))
             ->when($request->filled('work_order_id'), fn ($q) => $q->where('work_order_id', $request->work_order_id))
@@ -86,7 +84,7 @@ class InvoiceController extends Controller implements HasMiddleware
     {
         return $this->successResponse(
             'Factura obtenida correctamente.',
-            new ShowInvoiceResource($invoice->load(['items', 'workOrder', 'payments.settlement.bankAccount', 'creditNotes.items', 'creditNotes.registrar', 'creditNotes.verifier', 'creditNotes.canceller', 'creditNotes.documents.uploader', 'withholdings.registrar', 'withholdings.canceller'])),
+            new ShowInvoiceResource($invoice->load(['items', 'workOrder', 'payments.settlement.bankAccount', 'creditNotes.items', 'creditNotes.registrar', 'creditNotes.verifier', 'creditNotes.canceller', 'creditNotes.documents.uploader', 'withholdings.registrar', 'withholdings.canceller', 'creditNotes.clientCredit', 'creditApplications.credit', 'creditApplications.creator', 'creditApplications.canceller', 'generatedCredits.client', 'generatedCredits.creditNote', 'generatedCredits.sourceInvoice'])),
             200
         );
     }

@@ -35,12 +35,17 @@ export interface CashSessionSummary {
     payments_cancelled: string
     supplier_payments: string
     supplier_payments_cancelled: string
+    /** COB-07: devoluciones de saldos a favor en efectivo y sus anulaciones. */
+    client_refunds?: string
+    client_refunds_cancelled?: string
     income: string
     expense: string
     withdrawal: string
   }
   payments_by_method: MethodTotals[]
   supplier_payments_by_method: MethodTotals[]
+  /** COB-07: devoluciones de saldos a favor por medio. */
+  client_refunds_by_method?: MethodTotals[]
   checks: {
     id: number
     amount: string

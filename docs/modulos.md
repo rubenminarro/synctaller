@@ -39,7 +39,8 @@ la pantalla del módulo y que su suite pasa, no cada flujo.
 | Facturación | FASE 15 | COMPLETADO | 6.10 | [Facturación y cobros](#facturación-y-cobros) |
 | Pagos | FASE 16 | COMPLETADO | 6.11 | [Facturación y cobros](#facturación-y-cobros) |
 | Caja | FCS Fase 2A (COB-01 a COB-04) | COMPLETADO | 6.41 | [Facturación y cobros](#facturación-y-cobros) |
-| Conciliación financiera | FCS Fase 3 (CON-01 a CON-05) | COMPLETADO (sin el excedente de CON-03, que llega con la Fase 2B) | 6.48 a 6.52 | [Facturación y cobros](#facturación-y-cobros) |
+| Saldos a favor | FCS Fase 2B (COB-07 y COB-09) | COMPLETADO (los anticipos, COB-08, son la entrega 2) | 6.53 | [Facturación y cobros](#facturación-y-cobros) |
+| Conciliación financiera | FCS Fase 3 (CON-01 a CON-05) | COMPLETADO (el excedente de CON-03 llegó con COB-07) | 6.48 a 6.52 | [Facturación y cobros](#facturación-y-cobros) |
 | Entrega del vehículo | FASE 17 | COMPLETADO | 6.12 | [Postventa y reportes](#postventa-reportes-y-avisos) |
 | Historial del vehículo | FASE 18 | COMPLETADO | 6.13 | [Postventa y reportes](#postventa-reportes-y-avisos) |
 | Mantenimiento preventivo | FASE 19 | COMPLETADO | 6.13 | [Postventa y reportes](#postventa-reportes-y-avisos) |
@@ -267,16 +268,27 @@ Todos **COMPLETADOS** según el [criterio](#criterio), salvo la caja (**EN DESAR
 | Depende de | Pagos, pagos a proveedores, autorización adicional (SEG-04); el estado de cuenta, de `FinancialLedgerQuery` (FAC-07) y del reporte de cuentas por cobrar |
 | Tests | `CashRegister` 6, `CashSession` 8, `CashOperations` 4, `ClientStatement` 6, `CollectionAction` 9; escenarios `apertura` y `cierre` de `billing_concurrency.php` |
 
+### Saldos a favor (FCS Fase 2B, COB-07 y COB-09)
+
+| Campo | Detalle |
+|---|---|
+| Objetivo | Lo que el taller le debe al cliente: nace de una nota de crédito sobre lo cobrado o del remanente de un lote, y se aplica a otra factura o se devuelve ([diseño](diseno-cob-saldos.md)) |
+| Implementado | COB-07 y COB-09 (2026-12-22, historial 2.202): saldos a favor `SAF-` (nota de crédito que supera el saldo de la factura, sin anular el pago; remanente de un lote de pago, con una factura o ninguna), aplicación `APL-` a una factura del mismo cliente, devolución `DEV-` en efectivo (siempre con caja), transferencia o cheque, con comprobante para la firma y la política `client_refund` (SEG-04), baja administrativa del disponible (`client_credit_cancel`), anulación de aplicaciones y devoluciones, `balance()` con lo aplicado y lo generado, y el disponible en el estado de cuenta; pantallas `/client-credits` (lista con antigüedad y detalle), saldos a favor en la factura, el lote y la caja, y aviso del excedente al registrar la nota |
+| Pendiente | COB-08 (anticipos con factura de anticipo y factura final por la diferencia), entrega 2: espera la confirmación de la contadora sobre el formato de la factura final (P-10) |
+| Reglas | `reglas-de-negocio.md` 6.53 (y 6.28, 6.40 y 6.50) |
+| Depende de | Facturación, notas de crédito, lotes de pago, caja (COB-03) y autorización adicional (SEG-04) |
+| Tests | `ClientCredit` 8; `PaymentBatch` 13 (con el remanente); escenario `saldo` de `billing_concurrency.php` |
+
 ### Conciliación financiera (FCS Fase 3, CON-01 a CON-05)
 
 | Campo | Detalle |
 |---|---|
 | Objetivo | Confirmar acreditaciones y registrar comisiones, diferencias y pagos en lote ([plan](plan-facturacion-cobros-siniestros.md), Fase 3) |
 | Implementado | CON-01 (2026-12-18, historial 2.188, [diseño](diseno-con-01.md)): cuentas bancarias del taller con nombre, banco, tipo, número, titular, estado y notas; banco y número únicos; pantalla `/bank-accounts`. CON-02a (2026-12-18, historial 2.192, [diseño](diseno-con-02.md)): acreditación de los cobros por transferencia y cheque (confirmar con cuenta, fecha, importe y gastos; rechazar; anular), diferencia con aprobación (`settlement_difference`, SEG-04), cobro acreditado sin anulación (`PAYMENT_SETTLED`); pantalla `/payment-settlements` y estado de acreditación en la factura y el cobro. CON-02b (2026-12-18, historial 2.194): procesadoras de tarjeta (pantalla `/card-processors`) y liquidaciones de tarjeta con una línea por cobro (comisión con IVA incluido y retenciones de IVA e IRE), totales y vista previa del backend, diferencia con la misma aprobación, factura-liquidación adjunta y anulación de la liquidación entera; pestaña "Liquidaciones de tarjeta" en `/payment-settlements`. CON-03 (2026-12-19, historial 2.196, [diseño](diseno-con-03.md)): lotes de pago `LOT-` de un pagador sobre 2 a 100 facturas, con sus retenciones, imputados enteros a las facturas (sin excedente hasta la Fase 2B), vista previa del backend, anulación del lote entero (`payment_batch_cancel`, SEG-04) y una acreditación por lote; pantallas `/payment-batches` (lista, registro y detalle) y la fila del lote en Pendientes de `/payment-settlements`. CON-04 (2026-12-21, historial 2.198, [diseño](diseno-con-04.md)): conciliación manual contra el extracto por cuenta y período, que se abre, se puntea (con arrastre de lo no conciliado y la fecha en el extracto), anota las partidas del extracto sin registro, adjunta el extracto y se cierra con sus totales; anulación solo del administrador; una acreditación, liquidación o acreditación de lote conciliada no se anula (`SETTLEMENT_RECONCILED`); pantallas `/bank-reconciliations` (historial y detalle) y "Conciliado" en las acreditaciones. CON-05 (2026-12-21, historial 2.200, [diseño](diseno-con-05.md)): tres reportes de solo lectura (`reports.settlements`): pendientes a hoy (sin acreditar por antigüedad, en aprobación, rechazadas a anular, acreditado sin conciliar por cuenta y partidas del extracto sin registro), comisiones, retenciones y gastos bancarios del período, y diferencias del período con quién las aprobó; pestaña "Acreditaciones" en `/reports`, con CSV y PDF, y "Ver reporte" en las acreditaciones y las conciliaciones |
-| Pendiente | El excedente de una transferencia como saldo a favor (CON-03, Fase 2B), con el [diseño de la Fase 2B](diseno-cob-saldos.md) aprobado el 2026-12-21 (historial 2.201) |
+| Pendiente | — (el excedente de una transferencia como saldo a favor llegó con COB-07 el 2026-12-22, historial 2.202) |
 | Reglas | `reglas-de-negocio.md` 6.48 a 6.52 |
 | Depende de | Caja (Fase 2A) y autorización adicional (SEG-04) |
-| Tests | `BankAccount` 7, `PaymentBatch` 12, `BankReconciliation` 13, `SettlementReport` 8; escenarios `acreditacion`, `liquidacion`, `lote` y `conciliacion` de `billing_concurrency.php` |
+| Tests | `BankAccount` 7, `PaymentBatch` 13, `BankReconciliation` 13, `SettlementReport` 8; escenarios `acreditacion`, `liquidacion`, `lote` y `conciliacion` de `billing_concurrency.php` |
 
 ## Postventa, reportes y avisos
 
@@ -402,7 +414,7 @@ Todos **COMPLETADOS** según el [criterio](#criterio).
 |---|---|
 | Objetivo | Que una anulación sensible la apruebe otro usuario |
 | Implementado | Política por operación (`none` o `second_user`, con umbrales opcionales de monto y antigüedad) para anular factura, pago, nota de crédito y retención; solicitudes pendientes, bandeja para aprobar o rechazar, retiro por el solicitante y avisos internos |
-| Pendiente | Cierre de caja con diferencia, devolución de dinero y anulación de un saldo a favor: llegan con las Fases 2A y 2B |
+| Pendiente | — (todo el catálogo se configura desde COB-07: el cierre de caja con diferencia llegó con COB-04, la devolución de dinero y la baja de un saldo a favor con COB-07) |
 | Reglas | `reglas-de-negocio.md` 6.40 |
 | Depende de | Facturación, pagos, notificaciones internas |
 | Tests | `OperationApproval` 12 |

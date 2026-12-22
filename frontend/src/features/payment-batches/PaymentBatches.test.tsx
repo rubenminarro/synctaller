@@ -46,6 +46,7 @@ const preview = (difference: string): PaymentBatchPreview => ({
   payments_total: '1500000.00',
   withholdings_total: '0.00',
   difference_amount: difference,
+  credit_remainder_amount: '0.00',
   invoices: [
     { invoice_id: 11, number: '001-001-0000011', issue_date: '2026-12-01', condition: 'credit', balance: '1000000.00', payment_amount: '1000000.00', withholding_amount: '0.00', balance_after: '0.00' },
     { invoice_id: 12, number: '001-001-0000012', issue_date: '2026-12-01', condition: 'credit', balance: '800000.00', payment_amount: '500000.00', withholding_amount: '0.00', balance_after: '300000.00' },

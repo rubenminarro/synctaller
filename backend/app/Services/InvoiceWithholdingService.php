@@ -100,12 +100,15 @@ class InvoiceWithholdingService
         ?OperationApproval $approved = null
     ): InvoiceWithholding|OperationApproval {
         return DB::transaction(function () use ($withholding, $reason, $user, $reasonCode, $approved) {
-            Invoice::whereKey($withholding->invoice_id)->lockForUpdate()->first();
+            $invoice = Invoice::whereKey($withholding->invoice_id)->lockForUpdate()->firstOrFail();
             $withholding = InvoiceWithholding::whereKey($withholding->id)->lockForUpdate()->firstOrFail();
 
             if ($withholding->status !== WithholdingStatus::REGISTERED) {
                 throw new InvoiceException('La retención ya está anulada.', 422, 'INVOICE_WITHHOLDING_NOT_CANCELLABLE');
             }
+
+            // COB-07, regla 14: lo cobrado de más ya pasó a un saldo a favor.
+            ClientCreditService::ensureNoGeneratedCredit($invoice);
 
             // CON-03, regla 10: la retención de un lote de pago se anula con el lote.
             if ($withholding->payment_batch_id !== null) {

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Client;
+use App\Models\ClientCredit;
 use App\Support\Format;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -49,6 +50,8 @@ class ClientStatementService
                 'pending_invoices_count' => $receivables['totals']['invoices_count'],
                 'oldest_due_date' => $row['oldest_due_date'] ?? null,
                 'max_days_overdue' => $row['max_days_overdue'] ?? 0,
+                // COB-07: lo que el taller le debe al cliente, aparte de lo que el cliente debe (no se compensa solo).
+                'credit_available' => $this->creditAvailable($client),
             ],
             'opening_balance' => $ledger['opening_balance'],
             'movements' => $ledger['movements'],
@@ -57,6 +60,18 @@ class ClientStatementService
             'closing_balance' => $ledger['closing_balance'],
             'pending_invoices' => collect($receivables['invoices'] ?? [])->values()->all(),
         ];
+    }
+
+    /**
+     * Lo disponible de los saldos a favor vigentes del cliente (COB-07, regla 5).
+     */
+    private function creditAvailable(Client $client): string
+    {
+        return ClientCredit::registered()
+            ->where('client_id', $client->id)
+            ->with(['applications', 'refunds'])
+            ->get()
+            ->reduce(fn (string $sum, ClientCredit $credit) => bcadd($sum, $credit->available(), 2), '0.00');
     }
 
     /**
@@ -80,6 +95,7 @@ class ClientStatementService
         $put(['Vencido', $statement['summary']['overdue']]);
         $put(['Facturas pendientes', $statement['summary']['pending_invoices_count']]);
         $put(['Máximo atraso (días)', $statement['summary']['max_days_overdue']]);
+        $put(['Saldo a favor disponible', $statement['summary']['credit_available']]);
         $put([]);
         $put(['Movimientos']);
         $put(['Fecha', 'Documento', 'Factura', 'Descripción', 'Debe', 'Haber', 'Saldo']);

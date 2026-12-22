@@ -87,6 +87,18 @@ export function ClientStatementCard({ clientId }: { clientId: number }) {
   )
 }
 
+/** COB-07: el saldo a favor disponible del cliente, aparte de lo que debe: se aplica o se devuelve, no se compensa solo. */
+function CreditAvailable({ statement }: { statement: ClientStatement }) {
+  const { can } = useAuth()
+
+  return (
+    <div className="alert alert-info mt-3 mb-0 py-2" role="status">
+      Tiene <strong>{formatGuarani(statement.summary.credit_available ?? 0)}</strong> de saldo a favor disponible.{' '}
+      {can('client-credits.index') && <Link to={`/client-credits?client_id=${statement.client.id}`}>Ver los saldos a favor</Link>}
+    </div>
+  )
+}
+
 function Summary({ statement }: { statement: ClientStatement }) {
   const { summary } = statement
 
@@ -115,6 +127,7 @@ function Summary({ statement }: { statement: ClientStatement }) {
           )}
         </div>
       </div>
+      {Number(summary.credit_available ?? 0) > 0 && <CreditAvailable statement={statement} />}
       <p className="small text-secondary mt-3 mb-0">
         Importes en guaraníes, con IVA incluido. Los movimientos son del período elegido; el resumen y las facturas
         pendientes, al {formatDate(statement.as_of)}. Sin fecha desde, toda la historia del cliente.

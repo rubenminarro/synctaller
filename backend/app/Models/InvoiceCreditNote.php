@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Nota de crédito emitida fuera del sistema y registrada sobre una factura
@@ -127,6 +128,14 @@ class InvoiceCreditNote extends Model
     public function documents(): HasMany
     {
         return $this->hasMany(CreditNoteDocument::class)->orderBy('id');
+    }
+
+    /**
+     * El saldo a favor que nació de la nota porque superó el saldo de la factura (COB-09), o null.
+     */
+    public function clientCredit(): HasOne
+    {
+        return $this->hasOne(ClientCredit::class)->latestOfMany();
     }
 
     public function canceller(): BelongsTo

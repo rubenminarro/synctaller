@@ -200,6 +200,8 @@ function SummaryData({ summary }: { summary: CashSessionSummary }) {
     ['Cobros anulados', breakdown.payments_cancelled, '-'],
     ['Pagos a proveedores en efectivo', breakdown.supplier_payments, '-'],
     ['Pagos a proveedores anulados', breakdown.supplier_payments_cancelled, '+'],
+    ['Devoluciones de saldos a favor', breakdown.client_refunds ?? '0', '-'],
+    ['Devoluciones anuladas', breakdown.client_refunds_cancelled ?? '0', '+'],
     ['Ingresos', breakdown.income, '+'],
     ['Egresos', breakdown.expense, '-'],
     ['Retiros', breakdown.withdrawal, '-'],
@@ -228,6 +230,9 @@ function SummaryData({ summary }: { summary: CashSessionSummary }) {
 
       <MethodTable title="Cobros por medio de pago" rows={summary.payments_by_method} />
       <MethodTable title="Pagos a proveedores por medio de pago" rows={summary.supplier_payments_by_method} />
+      {(summary.client_refunds_by_method?.length ?? 0) > 0 && (
+        <MethodTable title="Devoluciones de saldos a favor por medio" rows={summary.client_refunds_by_method ?? []} />
+      )}
 
       <h4 className="mt-3">Cheques recibidos</h4>
       {summary.checks.length === 0 ? (

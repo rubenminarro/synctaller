@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\CancellationReasonCode;
+use App\Enums\ClientCreditStatus;
 use App\Enums\CreditNoteStatus;
 use App\Enums\InvoiceCondition;
 use App\Enums\InvoicePaymentStatus;
@@ -253,11 +254,78 @@ class Invoice extends Model
     }
 
     /**
-     * Saldo: total menos lo cobrado, lo acreditado (P10) y lo retenido (M12).
+     * Aplicaciones de saldos a favor recibidas (COB-07), también las anuladas.
+     */
+    public function creditApplications(): HasMany
+    {
+        return $this->hasMany(ClientCreditApplication::class)->orderBy('id');
+    }
+
+    /**
+     * Total aplicado de saldos a favor (aplicaciones vigentes, COB-07). Usa applied_credit_total si vino de withSum o
+     * la relación si está cargada.
+     */
+    public function appliedCreditTotal(): string
+    {
+        if (array_key_exists('applied_credit_total', $this->attributes)) {
+            return bcadd((string) ($this->attributes['applied_credit_total'] ?? '0'), '0', 2);
+        }
+
+        $applications = $this->relationLoaded('creditApplications')
+            ? $this->creditApplications->where('status', PaymentStatus::REGISTERED)
+            : $this->creditApplications()->registered()->get();
+
+        return $applications->reduce(fn (string $sum, ClientCreditApplication $a) => bcadd($sum, (string) $a->amount, 2), '0.00');
+    }
+
+    /**
+     * Saldos a favor nacidos de una nota de crédito de esta factura que superó su saldo (COB-09), también los anulados.
+     */
+    public function generatedCredits(): HasMany
+    {
+        return $this->hasMany(ClientCredit::class, 'source_invoice_id')->orderBy('id');
+    }
+
+    /**
+     * Total pasado a saldo a favor (vigentes, COB-09). Usa generated_credit_total si vino de withSum o la relación si
+     * está cargada.
+     */
+    public function generatedCreditTotal(): string
+    {
+        if (array_key_exists('generated_credit_total', $this->attributes)) {
+            return bcadd((string) ($this->attributes['generated_credit_total'] ?? '0'), '0', 2);
+        }
+
+        $credits = $this->relationLoaded('generatedCredits')
+            ? $this->generatedCredits->where('status', ClientCreditStatus::REGISTERED)
+            : $this->generatedCredits()->registered()->get();
+
+        return $credits->reduce(fn (string $sum, ClientCredit $c) => bcadd($sum, (string) $c->amount, 2), '0.00');
+    }
+
+    /**
+     * Saldo: total menos lo cobrado, lo acreditado (P10), lo retenido (M12) y lo aplicado de saldos a favor (COB-07),
+     * más lo que una nota de crédito pasó a saldo a favor (COB-09): así la factura de origen no queda negativa.
      */
     public function balance(): string
     {
-        return bcsub(bcsub(bcsub((string) $this->total, $this->paidTotal(), 2), $this->creditedTotal(), 2), $this->withheldTotal(), 2);
+        $balance = bcsub(bcsub(bcsub((string) $this->total, $this->paidTotal(), 2), $this->creditedTotal(), 2), $this->withheldTotal(), 2);
+
+        return bcadd(bcsub($balance, $this->appliedCreditTotal(), 2), $this->generatedCreditTotal(), 2);
+    }
+
+    /**
+     * Las sumas que usa balance(), para precargar en una consulta de facturas (withSum): sin ellas, cada factura
+     * consulta sus documentos.
+     */
+    public static function balanceSums(Builder $query): Builder
+    {
+        return $query
+            ->withSum(['payments as paid_total' => fn ($q) => $q->registered()], 'amount')
+            ->withSum(['creditNotes as credited_total' => fn ($q) => $q->registered()], 'total')
+            ->withSum(['withholdings as withheld_total' => fn ($q) => $q->registered()], 'amount')
+            ->withSum(['creditApplications as applied_credit_total' => fn ($q) => $q->registered()], 'amount')
+            ->withSum(['generatedCredits as generated_credit_total' => fn ($q) => $q->registered()], 'amount');
     }
 
     /**
@@ -271,7 +339,8 @@ class Invoice extends Model
             return null;
         }
 
-        $collected = bcadd($this->paidTotal(), $this->withheldTotal(), 2);
+        // La aplicación de un saldo a favor cuenta como cobrada (COB-07, regla 3).
+        $collected = bcadd(bcadd($this->paidTotal(), $this->withheldTotal(), 2), $this->appliedCreditTotal(), 2);
 
         return match (true) {
             bccomp($this->balance(), '0', 2) <= 0 && bccomp($collected, '0', 2) === 0 && bccomp($this->creditedTotal(), '0', 2) > 0 => InvoicePaymentStatus::CREDITED,

@@ -39,6 +39,8 @@ export interface OperationApproval {
     customer_name: string | null
     /** CON-03: el lote de pago que se anula, o cuya acreditación tiene diferencia. */
     payment_batch_id?: number | null
+    /** COB-07: el saldo a favor que se devuelve o se da de baja. */
+    client_credit_id?: number | null
   }
   amount: string
   document_date: string | null
@@ -98,7 +100,7 @@ export const SENSITIVE_OPERATIONS: Record<SensitiveOperation, string> = {
   settlement_difference: 'Acreditar un cobro con diferencia',
   payment_batch_cancel: 'Anular un lote de pago',
   client_refund: 'Devolver dinero',
-  client_credit_cancel: 'Anular un saldo a favor',
+  client_credit_cancel: 'Dar de baja un saldo a favor',
 }
 
 /** Resultado de `POST …/cancel`: el documento anulado o, con `202`, la solicitud pendiente. */

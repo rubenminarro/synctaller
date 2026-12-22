@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\BudgetStatus;
+use App\Enums\ClientRefundStatus;
 use App\Enums\InvoiceStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\TaxRate;
@@ -12,6 +13,7 @@ use App\Exceptions\PaymentException;
 use App\Models\Budget;
 use App\Models\Claim;
 use App\Models\Client;
+use App\Models\ClientRefund;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Vehicle;
@@ -133,6 +135,31 @@ class DocumentPdfService
             // Siniestro de la factura (V11): número, póliza y aseguradora.
             'claim' => $claim,
             'insurerName' => $claim?->insurer()->withTrashed()->first()?->client?->display_name,
+        ]);
+    }
+
+    /**
+     * Comprobante de una devolución de dinero (COB-07, regla 11; C2-D04): titular, saldo a favor y su origen, importe,
+     * medio, motivo, quién autorizó, quién ejecutó y la firma del cliente. Una devolución no registrada lleva la marca de
+     * su estado.
+     *
+     * @return array{filename: string, content: string}
+     */
+    public function clientRefund(ClientRefund $refund): array
+    {
+        $refund->loadMissing(['credit.client', 'credit.creditNote', 'credit.sourceInvoice', 'credit.paymentBatch', 'bankAccount', 'approver', 'creator', 'canceller']);
+
+        return $this->render('pdf.client-refund', "devolucion-{$refund->code}.pdf", [
+            'title' => "Devolución {$refund->code}",
+            'watermark' => match ($refund->status) {
+                ClientRefundStatus::CANCELLED => 'ANULADA',
+                ClientRefundStatus::REJECTED => 'NO APROBADA',
+                ClientRefundStatus::AWAITING_APPROVAL => 'EN APROBACIÓN',
+                default => null,
+            },
+            'refund' => $refund,
+            'credit' => $refund->credit,
+            'client' => $refund->credit->client,
         ]);
     }
 

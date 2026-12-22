@@ -408,7 +408,7 @@ class ReportService
 
         $insurerClients = $this->insurerClientIds();
 
-        $receivables = Invoice::where('status', InvoiceStatus::ISSUED)->with(['client', 'payments', 'creditNotes', 'withholdings'])->get()
+        $receivables = Invoice::where('status', InvoiceStatus::ISSUED)->with(['client', 'payments', 'creditNotes', 'withholdings', 'creditApplications', 'generatedCredits'])->get()
             ->map(fn (Invoice $i) => ['invoice' => $i, 'balance' => $i->balance()])
             ->filter(fn ($row) => bccomp($row['balance'], '0', 2) > 0)
             ->groupBy(fn ($row) => $row['invoice']->client_id)
@@ -517,7 +517,7 @@ class ReportService
 
         $rows = Invoice::where('status', InvoiceStatus::ISSUED)
             ->when($clientId, fn ($q) => $q->where('client_id', $clientId))
-            ->with(['client', 'payments', 'creditNotes', 'withholdings', 'workOrder', 'allocation.claim'])
+            ->with(['client', 'payments', 'creditNotes', 'withholdings', 'creditApplications', 'generatedCredits', 'workOrder', 'allocation.claim'])
             ->orderBy('id')
             ->get()
             ->map(function (Invoice $invoice) use ($today, $insurerClients) {
@@ -625,7 +625,7 @@ class ReportService
 
     private function receivablesTotal(): string
     {
-        return Invoice::where('status', InvoiceStatus::ISSUED)->with(['payments', 'creditNotes', 'withholdings'])->get()
+        return Invoice::where('status', InvoiceStatus::ISSUED)->with(['payments', 'creditNotes', 'withholdings', 'creditApplications', 'generatedCredits'])->get()
             ->reduce(fn (string $sum, Invoice $i) => bcadd($sum, $i->balance(), 2), '0.00');
     }
 

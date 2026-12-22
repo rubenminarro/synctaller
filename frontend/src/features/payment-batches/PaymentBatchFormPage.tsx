@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { IconCalculator, IconCheck, IconPlus, IconTrash } from '@tabler/icons-react'
-import { SelectField, TextareaField, TextField } from '@/components/ui/FormField'
+import { SelectField, SwitchField, TextareaField, TextField } from '@/components/ui/FormField'
 import { PageBody, PageHeader } from '@/components/ui/Page'
 import { ErrorState, LoadingState } from '@/components/ui/States'
 import { CashSessionPicker } from '@/features/cash-sessions/CashSessionPicker'
@@ -34,6 +34,7 @@ export function PaymentBatchFormPage() {
   const [bank, setBank] = useState('')
   const [transferAmount, setTransferAmount] = useState('')
   const [notes, setNotes] = useState('')
+  const [creditRemainder, setCreditRemainder] = useState(false)
   const [amounts, setAmounts] = useState<Record<number, string>>({})
   const [withholdings, setWithholdings] = useState<BatchWithholdingForm[]>([])
   const [cashSessionId, setCashSessionId] = useState<number | null>(null)
@@ -58,6 +59,7 @@ export function PaymentBatchFormPage() {
     amounts,
     invoiceOrder: invoices.map((invoice) => invoice.invoice_id),
     withholdings,
+    creditRemainder,
   }
   const lineInvoiceIds = batchInvoiceIds(form)
 
@@ -76,7 +78,8 @@ export function PaymentBatchFormPage() {
     const index = lineInvoiceIds.indexOf(invoiceId)
     return index === -1 ? undefined : errors[`payments.${index}.${field}`]
   }
-  const ready = preview !== null && preview.difference_amount === '0.00'
+  // Imputada entera o, con la marca del remanente, con sobrante (COB-07, regla 4).
+  const ready = preview !== null && (preview.difference_amount === '0.00' || Number(preview.credit_remainder_amount) > 0)
 
   const touch = <T,>(setter: (value: T) => void) => (value: T) => {
     setter(value)
@@ -181,6 +184,14 @@ export function PaymentBatchFormPage() {
                 </div>
               </div>
               <TextareaField label="Notas" name="notes" rows={2} maxLength={1000} value={notes} onChange={(event) => setNotes(event.target.value)} errors={errors} />
+              <SwitchField
+                label="Lo que sobre queda como saldo a favor del pagador"
+                name="credit_remainder"
+                checked={creditRemainder}
+                onChange={touch(setCreditRemainder)}
+                errors={errors}
+                hint="Para un pago de más o una transferencia que no se sabe imputar todavía: con la marca, el lote puede tener una sola factura o ninguna."
+              />
               <CashSessionPicker cash={false} value={cashSessionId} onChange={setCashSessionId} errors={errors} />
             </div>
           </div>
@@ -301,7 +312,7 @@ export function PaymentBatchFormPage() {
             <button
               type="button"
               className="btn btn-outline-primary"
-              disabled={client === null || lineInvoiceIds.length === 0 || previewMutation.isPending}
+              disabled={client === null || (lineInvoiceIds.length === 0 && !creditRemainder) || previewMutation.isPending}
               onClick={() => {
                 register.reset()
                 previewMutation.mutate()
@@ -317,7 +328,8 @@ export function PaymentBatchFormPage() {
           </div>
           {!ready && (
             <div className="small text-secondary text-end mt-2">
-              Registrar se habilita cuando la vista previa imputa la transferencia entera a las facturas.
+              Registrar se habilita cuando la vista previa imputa la transferencia entera a las facturas, o con sobrante si está
+              marcado que quede como saldo a favor.
             </div>
           )}
         </form>
@@ -330,13 +342,18 @@ function PreviewSummary({ preview }: { preview: PaymentBatchPreview }) {
   const difference = preview.difference_amount === null ? null : Number(preview.difference_amount)
 
   return (
-    <div className={`alert ${difference === 0 ? 'alert-success' : 'alert-warning'}`} role="status" aria-label="Vista previa del lote">
+    <div className={`alert ${difference === 0 || Number(preview.credit_remainder_amount) > 0 ? 'alert-success' : 'alert-warning'}`} role="status" aria-label="Vista previa del lote">
       <div>
         Cobros: <strong>{formatGuarani(preview.payments_total)}</strong>
         {Number(preview.withholdings_total) > 0 && <> · Retenciones: {formatGuarani(preview.withholdings_total)}</>}
         {preview.transfer_amount !== null && <> · Transferencia: {formatGuarani(preview.transfer_amount)}</>}
       </div>
-      {difference === null ? (
+      {Number(preview.credit_remainder_amount) > 0 ? (
+        <div>
+          Sobran <strong>{formatGuarani(preview.credit_remainder_amount)}</strong>: quedan como saldo a favor del pagador, para
+          aplicar a otra factura o devolver.
+        </div>
+      ) : difference === null ? (
         <div>Cargue el importe de la transferencia para compararla con los cobros.</div>
       ) : difference === 0 ? (
         <div>La transferencia queda imputada entera.</div>

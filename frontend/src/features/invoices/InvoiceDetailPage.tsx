@@ -17,6 +17,7 @@ import { InvoiceHistoryCard } from '@/features/invoices/InvoiceHistory'
 import { cancellationMessage } from '@/features/operation-approvals/api'
 import { PendingApprovalNotice } from '@/features/operation-approvals/PendingApprovalNotice'
 import { WithholdingsCard } from '@/features/invoices/Withholdings'
+import { InvoiceCreditsCard } from '@/features/client-credits/InvoiceCreditsCard'
 import { EditInvoiceModal, InvoiceItemModal, IssueInvoiceModal } from '@/features/invoices/InvoiceModals'
 import { PAYMENT_STATUS, type Payment } from '@/features/payments/api'
 import { SettlementBadge } from '@/features/payment-settlements/SettlementBadge'
@@ -163,6 +164,18 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
                         <dd className="col-6 text-end">{formatGuarani(invoice.payment_summary.withheld_total)}</dd>
                       </>
                     )}
+                    {Number(invoice.payment_summary.applied_credit_total ?? 0) > 0 && (
+                      <>
+                        <dt className="col-6 fw-normal">Saldos a favor aplicados</dt>
+                        <dd className="col-6 text-end">{formatGuarani(invoice.payment_summary.applied_credit_total)}</dd>
+                      </>
+                    )}
+                    {Number(invoice.payment_summary.generated_credit_total ?? 0) > 0 && (
+                      <>
+                        <dt className="col-6 fw-normal">Pasado a saldo a favor</dt>
+                        <dd className="col-6 text-end">+ {formatGuarani(invoice.payment_summary.generated_credit_total)}</dd>
+                      </>
+                    )}
                     <dt className="col-6 h3 mb-0">Saldo</dt>
                     <dd className="col-6 text-end h3 mb-0">{formatGuarani(invoice.payment_summary.balance)}</dd>
                   </dl>
@@ -185,6 +198,7 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
             )}
             <CreditNotesCard invoice={invoice} />
             <WithholdingsCard invoice={invoice} />
+            <InvoiceCreditsCard invoice={invoice} />
             <InvoiceHistoryCard invoice={invoice} />
           </div>
         </div>

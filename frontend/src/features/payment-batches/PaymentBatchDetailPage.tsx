@@ -112,6 +112,16 @@ function BatchDetail({ batch }: { batch: PaymentBatchDetail }) {
                 <dd className="col-7">{formatDate(batch.batch_date)}</dd>
                 <dt className="col-5">Importe</dt>
                 <dd className="col-7 fw-bold">{formatGuarani(batch.transfer_amount)}</dd>
+                {batch.client_credit && (
+                  <>
+                    <dt className="col-5">Saldo a favor</dt>
+                    <dd className="col-7">
+                      {can('client-credits.show') ? <Link to={`/client-credits/${batch.client_credit.id}`}>{batch.client_credit.code}</Link> : batch.client_credit.code}{' '}
+                      por {formatGuarani(batch.client_credit.amount)}
+                      <div className="small text-secondary">El sobrante de la transferencia, disponible {formatGuarani(batch.client_credit.available)}.</div>
+                    </dd>
+                  </>
+                )}
                 <dt className="col-5">Registrado</dt>
                 <dd className="col-7">
                   {formatDateTime(batch.created_at)}

@@ -28,7 +28,8 @@ class OperationApprovalService
         protected PaymentSettlementService $settlements,
         protected CardSettlementService $cardSettlements,
         protected PaymentBatchService $paymentBatches,
-        protected PaymentBatchSettlementService $batchSettlements
+        protected PaymentBatchSettlementService $batchSettlements,
+        protected ClientCreditService $clientCredits
     ) {}
 
     public function load(OperationApproval $approval): OperationApproval
@@ -45,7 +46,7 @@ class OperationApprovalService
         return DB::transaction(function () use ($approval, $approver) {
             $approval = $this->lockPendingForDecision($approval, $approver);
 
-            $this->execute($approval);
+            $this->execute($approval, $approver);
 
             $approval->update([
                 'status' => OperationApprovalStatus::APPROVED,
@@ -146,7 +147,7 @@ class OperationApprovalService
      * La traza del documento queda a nombre del solicitante, que es quien decidió anular (P-2); el aprobador queda
      * en la solicitud.
      */
-    private function execute(OperationApproval $approval): Model
+    private function execute(OperationApproval $approval, User $approver): Model
     {
         $document = $approval->approvable()->firstOrFail();
         $requester = $approval->requester()->firstOrFail();
@@ -165,24 +166,24 @@ class OperationApprovalService
                 default => $this->settlements->completeApproved($document),
             },
             SensitiveOperation::PAYMENT_BATCH_CANCEL => $this->paymentBatches->cancel($document, $approval->reason, $requester, $approval->reason_code, $approval),
-            default => throw new OperationApprovalException(
-                'Esta operación todavía no existe en el sistema.',
-                422,
-                'OPERATION_NOT_AVAILABLE'
-            ),
+            // COB-07: la devolución queda registrada con el aprobador como quien la autorizó (C2-D04); la baja, a nombre
+            // de quien la pidió.
+            SensitiveOperation::CLIENT_REFUND => $this->clientCredits->completeApprovedRefund($document, $approver),
+            SensitiveOperation::CLIENT_CREDIT_CANCEL => $this->clientCredits->writeOff($document, $approval->reason, $requester, $approval),
         };
     }
 
     /**
      * Rechazado o retirado el cierre con diferencia, la sesión de caja vuelve a abrirse para contar de nuevo (COB-04,
-     * P-2); la acreditación con diferencia se anula y el cobro vuelve a pendientes (CON-02a). Las demás operaciones no
-     * tocan el documento.
+     * P-2); la acreditación con diferencia se anula y el cobro vuelve a pendientes (CON-02a); la devolución queda no
+     * aprobada y su importe vuelve al saldo a favor (COB-07). Las demás operaciones no tocan el documento.
      */
     private function undoPendingDocument(OperationApproval $approval): void
     {
         match ($approval->operation) {
             SensitiveOperation::CASH_SESSION_DIFFERENCE => $this->cashSessions->reopenAfterDecision($approval->approvable()->firstOrFail()),
             SensitiveOperation::SETTLEMENT_DIFFERENCE => $this->dropSettlement($approval->approvable()->firstOrFail(), $approval),
+            SensitiveOperation::CLIENT_REFUND => $this->clientCredits->dropRefundAfterDecision($approval->approvable()->firstOrFail(), $approval),
             default => null,
         };
     }

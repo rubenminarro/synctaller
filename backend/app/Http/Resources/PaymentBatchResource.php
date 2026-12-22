@@ -33,6 +33,8 @@ class PaymentBatchResource extends JsonResource
             'reference' => $this->reference,
             'bank' => $this->bank,
             'transfer_amount' => $this->transfer_amount,
+            // COB-07, regla 4: lo que pasó a saldo a favor del pagador.
+            'credit_remainder_amount' => $this->credit_remainder_amount,
             'notes' => $this->notes,
             'invoices_count' => $this->payments_count ?? ($this->relationLoaded('payments') ? $this->payments->count() : $this->payments()->count()),
             // La acreditación vigente, o null: pendiente de acreditar (o anulado sin acreditar).

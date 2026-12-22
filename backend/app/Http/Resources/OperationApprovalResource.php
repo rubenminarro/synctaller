@@ -5,6 +5,8 @@ namespace App\Http\Resources;
 use App\Enums\CancellationReasonCode;
 use App\Models\CardSettlement;
 use App\Models\CashSession;
+use App\Models\ClientCredit;
+use App\Models\ClientRefund;
 use App\Models\OperationApproval;
 use App\Models\PaymentBatch;
 use App\Models\PaymentBatchSettlement;
@@ -42,6 +44,12 @@ class OperationApprovalResource extends JsonResource
                 'payment_batch_id' => match (true) {
                     $this->approvable instanceof PaymentBatch => $this->approvable_id,
                     $this->approvable instanceof PaymentBatchSettlement => $this->approvable->payment_batch_id,
+                    default => null,
+                },
+                // COB-07: el saldo a favor que se da de baja, o el de la devolución, para el enlace del detalle.
+                'client_credit_id' => match (true) {
+                    $this->approvable instanceof ClientCredit => $this->approvable_id,
+                    $this->approvable instanceof ClientRefund => $this->approvable->client_credit_id,
                     default => null,
                 },
             ],

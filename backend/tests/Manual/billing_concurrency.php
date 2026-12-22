@@ -7,7 +7,7 @@
  *   php tests/Manual/billing_concurrency.php <base del taller> [escenario|todos] [procesos] [rondas]
  *
  * Escenarios: emision, pagos, recibos, responsable, reparto, apertura y cierre (estos dos de caja, COB-02 a COB-04),
- * nota y deducible (SIN-05), acreditacion (CON-02a), liquidacion (CON-02b), lote (CON-03) y conciliacion (CON-04). Cada ronda arma sus datos, lanza N
+ * nota y deducible (SIN-05), acreditacion (CON-02a), liquidacion (CON-02b), lote (CON-03), conciliacion (CON-04) y saldo (COB-07). Cada ronda arma sus datos, lanza N
  * procesos que arrancan en el mismo instante y verifica el resultado en la base. Una excepción sin `error_code` de negocio (un 500 para el
  * usuario, incluido un deadlock) o un código no previsto es una falla. Después de cada ronda corre las invariantes del
  * reparto (`AllocationIntegrityService`, SIN-05): un hallazgo también es una falla. Sale con 0 si todo pasa.
@@ -46,6 +46,8 @@ use App\Models\CardSettlement;
 use App\Models\CashRegister;
 use App\Models\CashSession;
 use App\Models\Claim;
+use App\Models\ClientCredit;
+use App\Models\ClientRefund;
 use App\Models\Invoice;
 use App\Models\InvoiceCreditNote;
 use App\Models\InvoiceItem;
@@ -69,6 +71,7 @@ use App\Services\BudgetService;
 use App\Services\CardSettlementService;
 use App\Services\CashSessionService;
 use App\Services\ClaimService;
+use App\Services\ClientCreditService;
 use App\Services\CreditNoteService;
 use App\Services\InsurerAuthorizationService;
 use App\Services\InvoiceService;
@@ -91,7 +94,7 @@ $app->make(Kernel::class)->bootstrap();
 
 const CASHIER = 'caja1@mail.com.py';
 const ADMIN = 'admin@mail.com.py';
-const SCENARIOS = ['emision', 'pagos', 'recibos', 'responsable', 'reparto', 'apertura', 'cierre', 'nota', 'deducible', 'acreditacion', 'liquidacion', 'lote', 'conciliacion'];
+const SCENARIOS = ['emision', 'pagos', 'recibos', 'responsable', 'reparto', 'apertura', 'cierre', 'nota', 'deducible', 'acreditacion', 'liquidacion', 'lote', 'conciliacion', 'saldo'];
 
 /**
  * Activa el taller de la base indicada. Solo uno de demostración: el script escribe y anula documentos.
@@ -174,6 +177,22 @@ function registerCardSettlement(array $op, User $user): int
     return $result instanceof CardSettlement ? $result->id : fail('La liquidación quedó pendiente de aprobación (SEG-04): la prueba no tiene diferencias.');
 }
 
+/**
+ * Devolución por transferencia (COB-07): con la política de SEG-04 activa quedaría pendiente y la prueba no sirve.
+ */
+function refundCredit(array $op, User $user): string
+{
+    $result = app(ClientCreditService::class)->refund(ClientCredit::findOrFail($op['credit']), [
+        'amount' => $op['amount'],
+        'method' => PaymentMethod::TRANSFER->value,
+        'bank_account_id' => $op['account'],
+        'reference' => 'COB-07',
+        'reason' => 'Prueba de concurrencia (COB-07)',
+    ], $user);
+
+    return $result instanceof ClientRefund ? $result->code : fail('La devolución quedó pendiente de aprobación (SEG-04): la prueba necesita la política «none».');
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Proceso hijo: espera el instante de arranque y ejecuta sus operaciones en orden; una línea JSON por operación.
 // ---------------------------------------------------------------------------------------------------------------------
@@ -240,6 +259,11 @@ if (($argv[1] ?? null) === '--child') {
                     'payments' => $op['lines'],
                     'withholdings' => [],
                 ], $cashier)->code,
+                'apply' => app(ClientCreditService::class)->apply(ClientCredit::findOrFail($op['credit']), [
+                    'invoice_id' => $op['invoice'],
+                    'amount' => $op['amount'],
+                ], $cashier)->code,
+                'refund' => refundCredit($op, $cashier),
             };
         } catch (AppException $e) {
             $result['code'] = $e->getErrorCode() ?? 'SIN_CODIGO';
@@ -1133,6 +1157,75 @@ $scenarios['conciliacion'] = function (int $round) use ($database, $processes, $
 
     $report = sprintf('marcas %d, acreditación %s, conciliaciones abiertas de la otra cuenta %d, códigos: %s', $items->count(),
         $cancelled ? 'anulada' : 'confirmada', $openCount, json_encode($summary['codes']));
+
+    return $failures;
+};
+
+/**
+ * Saldo a favor (COB-07 y COB-09): una nota de crédito sobre una factura cobrada entera deja un saldo a favor; procesos
+ * que lo aplican a la vez a dos facturas del mismo cliente y que lo devuelven, cada uno por más de la mitad, y en las
+ * rondas pares la anulación de la nota. A lo sumo gana uno: lo aplicado más lo devuelto nunca supera el saldo, y si la
+ * nota se anuló no queda nada vigente sobre su saldo.
+ */
+$scenarios['saldo'] = function (int $round) use ($database, $processes, $cashier, $admin, &$report): array {
+    $source = app(InvoiceService::class)->issue(makeDraft(InvoiceCondition::CREDIT, $cashier), stampId(), $cashier);
+    app(PaymentService::class)->register($source, ['amount' => (int) $source->total, 'method' => PaymentMethod::TRANSFER->value, 'reference' => 'COB-07', 'bank' => 'Banco de prueba'], $cashier);
+    $note = app(CreditNoteService::class)->register($source, [
+        'number' => sprintf('001-009-%07d', random_int(1, 9999999)),
+        'stamp_number' => '12345678',
+        'issue_date' => now()->toDateString(),
+        'reason' => 'Prueba de concurrencia (COB-09)',
+        'reason_code' => 'discount',
+        'items' => $source->items()->get()->map(fn (InvoiceItem $item) => ['invoice_item_id' => $item->id, 'amount' => (int) $item->total])->all(),
+    ], $admin);
+    $credit = ClientCredit::where('invoice_credit_note_id', $note->id)->first() ?? fail('La nota sobre lo cobrado no dejó saldo a favor.');
+    $targets = [app(InvoiceService::class)->issue(makeDraft(InvoiceCondition::CREDIT, $cashier), stampId(), $cashier), app(InvoiceService::class)->issue(makeDraft(InvoiceCondition::CREDIT, $cashier), stampId(), $cashier)];
+    $account = BankAccount::create([
+        'name' => 'Concurrencia '.Str::lower(Str::random(8)),
+        'bank_name' => 'Banco de prueba',
+        'account_type' => 'checking',
+        'account_number' => 'COB07-'.Str::upper(Str::random(10)),
+    ]);
+    $amount = (int) floor((float) $credit->amount * 0.6);
+
+    $ops = collect(range(0, $processes - 1))->map(fn (int $i) => [match (true) {
+        $round % 2 === 0 && $i === $processes - 1 => ['op' => 'cancelnote', 'target' => 'nota', 'note' => $note->id, 'delay_ms' => 2],
+        $i % 3 === 0 => ['op' => 'apply', 'target' => 'T1', 'credit' => $credit->id, 'invoice' => $targets[0]->id, 'amount' => $amount],
+        $i % 3 === 1 => ['op' => 'apply', 'target' => 'T2', 'credit' => $credit->id, 'invoice' => $targets[1]->id, 'amount' => $amount],
+        default => ['op' => 'refund', 'target' => 'saldo', 'credit' => $credit->id, 'account' => $account->id, 'amount' => $amount],
+    }])->all();
+
+    $summary = classify(launch($database, $ops), [
+        'apply' => ['CLIENT_CREDIT_EXCEEDS_AVAILABLE', 'CLIENT_CREDIT_NOT_AVAILABLE'],
+        'refund' => ['CLIENT_CREDIT_EXCEEDS_AVAILABLE', 'CLIENT_CREDIT_NOT_AVAILABLE'],
+        'cancelnote' => ['CREDIT_NOTE_CREDIT_USED'],
+    ]);
+    $failures = $summary['failures'];
+
+    $credit = ClientCredit::with(['applications', 'refunds'])->findOrFail($credit->id);
+    $applied = (int) $credit->applications->where('status', PaymentStatus::REGISTERED)->sum(fn ($a) => (int) $a->amount);
+    $refunded = (int) $credit->refunds->filter(fn (ClientRefund $r) => $r->status->holdsCredit())->sum(fn (ClientRefund $r) => (int) $r->amount);
+    $wins = ($summary['ok']['apply T1'] ?? 0) + ($summary['ok']['apply T2'] ?? 0) + ($summary['ok']['refund saldo'] ?? 0);
+
+    $applied + $refunded <= (int) $credit->amount || $failures[] = "Aplicado {$applied} más devuelto {$refunded} supera el saldo {$credit->amount}.";
+    $wins <= 1 || $failures[] = "Se aceptaron {$wins} usos del mismo saldo, cada uno por más de la mitad.";
+    $applied + $refunded === $wins * $amount || $failures[] = "Lo guardado ({$applied} + {$refunded}) no coincide con lo aceptado ({$wins}).";
+    bccomp($credit->available(), '0', 2) >= 0 || $failures[] = "El disponible quedó negativo: {$credit->available()}.";
+
+    $cancelled = ($summary['ok']['cancelnote nota'] ?? 0) === 1;
+    if ($cancelled) {
+        $credit->status->value === 'cancelled' || $failures[] = 'Se anuló la nota y su saldo a favor sigue vigente.';
+        $wins === 0 || $failures[] = 'Se anuló la nota con su saldo a favor ya usado.';
+    } elseif ($round % 2 === 0) {
+        $wins === 1 || $failures[] = 'La nota no se anuló y ningún uso ganó.';
+    }
+
+    foreach ($targets as $i => $target) {
+        bccomp((string) $target->refresh()->balance(), '0', 2) >= 0 || $failures[] = 'La factura T'.($i + 1).' quedó con saldo negativo.';
+    }
+    bccomp((string) $source->refresh()->balance(), '0', 2) >= 0 || $failures[] = 'La factura de origen quedó con saldo negativo.';
+
+    $report = sprintf('saldo %s de %s, usos %d, nota %s, códigos: %s', $credit->code, $credit->amount, $wins, $cancelled ? 'anulada' : 'vigente', json_encode($summary['codes']));
 
     return $failures;
 };

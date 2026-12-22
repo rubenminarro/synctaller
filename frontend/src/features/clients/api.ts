@@ -133,6 +133,8 @@ export interface ClientStatement {
     pending_invoices_count: number
     oldest_due_date: string | null
     max_days_overdue: number
+    /** COB-07: lo disponible de sus saldos a favor (lo que el taller le debe). No se resta del saldo. */
+    credit_available?: string
   }
   opening_balance: string
   movements: StatementMovement[]

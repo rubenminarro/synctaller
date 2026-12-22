@@ -66,6 +66,9 @@ class ShowInvoiceResource extends JsonResource
                 'credited_total' => $this->creditedTotal(),
                 // Retenciones de IVA o renta vigentes (M12): cancelan saldo sin movimiento de caja.
                 'withheld_total' => $this->withheldTotal(),
+                // COB-07: saldos a favor aplicados a la factura; COB-09: lo que sus notas de crédito pasaron a saldo a favor.
+                'applied_credit_total' => $this->appliedCreditTotal(),
+                'generated_credit_total' => $this->generatedCreditTotal(),
                 'balance' => $this->balance(),
                 'status' => $this->paymentStatus()?->value,
                 // Retención de IVA sugerida (M12); null si la factura no admite retenciones.
@@ -76,6 +79,9 @@ class ShowInvoiceResource extends JsonResource
             'credit_notes' => InvoiceCreditNoteResource::collection($this->whenLoaded('creditNotes')),
             // Retenciones registradas (M12), también las anuladas.
             'withholdings' => InvoiceWithholdingResource::collection($this->whenLoaded('withholdings')),
+            // COB-07: aplicaciones de saldos a favor recibidas y saldos a favor nacidos de la factura, también los anulados.
+            'credit_applications' => ClientCreditApplicationResource::collection($this->whenLoaded('creditApplications')),
+            'generated_credits' => ClientCreditResource::collection($this->whenLoaded('generatedCredits')),
             'issued_at' => $this->issued_at,
             'issued_by' => $this->issued_by,
             'cancelled_at' => $this->cancelled_at,

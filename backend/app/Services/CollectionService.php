@@ -154,7 +154,7 @@ class CollectionService
     {
         return Invoice::where('client_id', $clientId)
             ->where('status', InvoiceStatus::ISSUED)
-            ->with(['payments', 'creditNotes', 'withholdings'])
+            ->with(['payments', 'creditNotes', 'withholdings', 'creditApplications', 'generatedCredits'])
             ->get()
             ->reduce(fn (string $sum, Invoice $invoice) => bcadd($sum, $invoice->balance(), 2), '0.00');
     }

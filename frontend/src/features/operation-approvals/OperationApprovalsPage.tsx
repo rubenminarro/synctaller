@@ -128,6 +128,8 @@ export function OperationApprovalsPage() {
               <Link to={`/invoices/${approval.document.invoice_id}`}>{approval.document.label}</Link>
             ) : approval.document.payment_batch_id ? (
               <Link to={`/payment-batches/${approval.document.payment_batch_id}`}>{approval.document.label}</Link>
+            ) : approval.document.client_credit_id ? (
+              <Link to={`/client-credits/${approval.document.client_credit_id}`}>{approval.document.label}</Link>
             ) : (
               approval.document.label
             )}

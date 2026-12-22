@@ -96,6 +96,8 @@ class OperationApproval extends Model
             $document instanceof CashSession, $document instanceof CardSettlement, $document === null => null,
             // El lote de pago (CON-03) y su acreditación agrupan cobros de varias facturas: no tienen una.
             $document instanceof PaymentBatch, $document instanceof PaymentBatchSettlement => null,
+            // El saldo a favor (COB-07) y su devolución no son de una factura.
+            $document instanceof ClientCredit, $document instanceof ClientRefund => null,
             $document instanceof PaymentSettlement => $document->payment?->invoice,
             default => $document->invoice,
         };
@@ -117,6 +119,8 @@ class OperationApproval extends Model
             SensitiveOperation::WITHHOLDING_CANCEL => "la retención {$document?->certificate_number} de la factura {$invoiceNumber}",
             SensitiveOperation::CASH_SESSION_DIFFERENCE => "la sesión de {$document?->label()}",
             SensitiveOperation::PAYMENT_BATCH_CANCEL => "el lote de pago {$document?->code}",
+            SensitiveOperation::CLIENT_REFUND => "la devolución {$document?->code} del saldo a favor {$document?->credit?->code}",
+            SensitiveOperation::CLIENT_CREDIT_CANCEL => "el saldo a favor {$document?->code}",
             SensitiveOperation::SETTLEMENT_DIFFERENCE => $document instanceof PaymentBatchSettlement
                 ? "el lote de pago {$document->batch?->code}"
                 : ($document instanceof CardSettlement
@@ -136,6 +140,8 @@ class OperationApproval extends Model
         return match ($this->operation) {
             SensitiveOperation::CASH_SESSION_DIFFERENCE => "cerrar con diferencia {$this->documentLabel()}",
             SensitiveOperation::SETTLEMENT_DIFFERENCE => "acreditar con diferencia {$this->documentLabel()}",
+            SensitiveOperation::CLIENT_REFUND => "registrar {$this->documentLabel()}",
+            SensitiveOperation::CLIENT_CREDIT_CANCEL => "dar de baja {$this->documentLabel()}",
             default => "anular {$this->documentLabel()}",
         };
     }

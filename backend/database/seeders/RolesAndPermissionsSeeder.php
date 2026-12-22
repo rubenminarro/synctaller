@@ -348,6 +348,15 @@ class RolesAndPermissionsSeeder extends Seeder
             'payment-batches.cancel',
             'payment-batches.approve-cancel',
 
+            /* COB-07 y COB-09: saldos a favor, aplicaciones y devoluciones (matriz de permisos, "Fase 2B"). En los talleres existentes, migración 000116 */
+            'client-credits.index',
+            'client-credits.show',
+            'client-credits.apply',
+            'client-credits.refund',
+            'client-credits.cancel',
+            'client-credits.approve-cancel',
+            'client-refunds.approve',
+
             /* CON-04: conciliación contra el extracto (matriz de permisos, "Fase 3"). En los talleres existentes, migración 000113 */
             'bank-reconciliations.index',
             'bank-reconciliations.store',
@@ -432,8 +441,8 @@ class RolesAndPermissionsSeeder extends Seeder
 
             /*
              * SEG-04, autorización adicional (solo administrador, matriz de permisos). Los de la Fase 2B
-             * (client-refunds.approve, client-credits.approve-cancel) llegan con su fase. En los talleres existentes
-             * los crea la migración 000081; cash-sessions.approve-difference, la 000094 (COB-04).
+             * (client-refunds.approve, client-credits.approve-cancel) están con los saldos a favor, más arriba. En los
+             * talleres existentes los crea la migración 000081; cash-sessions.approve-difference, la 000094 (COB-04).
              */
             'operation-policies.index',
             'operation-policies.update',
@@ -657,6 +666,7 @@ class RolesAndPermissionsSeeder extends Seeder
                     'payment-settlements.index', 'payment-settlements.show', 'payment-settlements.confirm', 'payment-settlements.reject',
                     'card-processors.index', 'card-processors.show',
                     'payment-batches.index', 'payment-batches.show', 'payment-batches.store',
+                    'client-credits.index', 'client-credits.show', 'client-credits.apply', 'client-credits.refund',
                     'bank-reconciliations.index', 'bank-reconciliations.store',
                     'cash-sessions.index', 'cash-sessions.show', 'cash-sessions.open', 'cash-sessions.close',
                     'cash-movements.store',

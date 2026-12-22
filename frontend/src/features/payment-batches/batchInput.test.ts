@@ -46,6 +46,11 @@ describe('paymentBatchInput', () => {
     ])
   })
 
+  it('con la marca del remanente manda credit_remainder; sin la marca, no la manda (COB-07)', () => {
+    expect(paymentBatchInput(form({ creditRemainder: true, amounts: {} }))).toMatchObject({ payments: [], credit_remainder: true })
+    expect(paymentBatchInput(form())).not.toHaveProperty('credit_remainder')
+  })
+
   it('el índice de cada cobro es el de los errores payments.N', () => {
     expect(batchInvoiceIds(form())).toEqual([13, 11])
     expect(batchInvoiceIds(form({ amounts: { 12: ' ' } }))).toEqual([])
