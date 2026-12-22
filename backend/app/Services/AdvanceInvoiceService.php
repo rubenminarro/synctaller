@@ -215,7 +215,7 @@ class AdvanceInvoiceService
             $allocation = $workOrder->confirmedAllocation()->first();
 
             if ($allocation !== null) {
-                $ids = [...$ids, ...$allocation->lines()->distinct()->pluck('client_id')->map(fn ($id) => (int) $id)->all()];
+                $ids = [...$ids, ...$allocation->lines()->pluck('client_id')->map(fn ($id) => (int) $id)->all()];
             }
         }
 

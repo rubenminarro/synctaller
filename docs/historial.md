@@ -2991,7 +2991,10 @@ Verificación:
 * Backend: `AdvanceInvoiceTest` (5 nuevos) y `AdvanceAllocationTest` (1 nuevo, siniestro con anticipo del dueño y entrega);
   las carpetas afectadas (`Invoices`, `Deliveries`, `Claims`, `ClientCredits`, `WorkOrders`, `Audit`, `Access`, `Roles`,
   `Seeders`, `Reports` y `Vehicles`) en verde (287, 9461 aserciones), en SQLite, y `AdvanceInvoiceTest` otra vez después
-  de la corrección de `advance_clients`. Migración `000117` en MySQL 8.4.3 local (subida, `down` y subida). Concurrencia en MySQL 8.4.3, en
+  de la corrección de `advance_clients`. La CI sobre MySQL encontró que `advance_clients` usaba `distinct()` sobre una
+  relación ordenada por `id`, que MySQL rechaza y SQLite no; se quitó (los repetidos ya se descartan en PHP) y `Claims`,
+  `Invoices`, `Deliveries`, `WorkOrders`, `ClientCredits` y `Vehicles` pasaron en MySQL 8.4.3 local (225 tests, 7636
+  aserciones). Migración `000117` en MySQL 8.4.3 local (subida, `down` y subida). Concurrencia en MySQL 8.4.3, en
   bases temporales borradas al terminar: el escenario nuevo `anticipo` (generar la factura final contra notas de crédito
   y la anulación del anticipo) falló antes de las correcciones y pasó 8 de 8 rondas después, con los tres resultados
   (gana la anulación, gana la nota o gana la factura final); `emision`, `nota` y `saldo` en verde. Pint sin pendientes.
