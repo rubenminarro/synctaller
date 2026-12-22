@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\CancellationReasonCode;
 use App\Enums\CashMovementType;
 use App\Enums\CashSessionStatus;
+use App\Enums\ClientRefundStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\SensitiveOperation;
@@ -12,6 +13,7 @@ use App\Exceptions\CashException;
 use App\Models\CashMovement;
 use App\Models\CashRegister;
 use App\Models\CashSession;
+use App\Models\ClientRefund;
 use App\Models\OperationApproval;
 use App\Models\Payment;
 use App\Models\SupplierPayment;
@@ -320,6 +322,11 @@ class CashSessionService
         $cashInCancelled = $this->sum(Payment::query()->where('cancel_cash_session_id', $session->id)->where('method', PaymentMethod::CASH));
         $cashOut = $this->sum(SupplierPayment::query()->where('cash_session_id', $session->id)->where('method', PaymentMethod::CASH));
         $cashOutCancelled = $this->sum(SupplierPayment::query()->where('cancel_cash_session_id', $session->id)->where('method', PaymentMethod::CASH));
+        // COB-07, regla 10: las devoluciones de dinero en efectivo salen de la caja. La que espera su aprobación o no se
+        // aprobó nunca salió; la anulada salió en su sesión y vuelve en la de la anulación.
+        $refunds = $this->sum(ClientRefund::query()->where('cash_session_id', $session->id)->where('method', PaymentMethod::CASH)
+            ->whereIn('status', [ClientRefundStatus::REGISTERED, ClientRefundStatus::CANCELLED]));
+        $refundsCancelled = $this->sum(ClientRefund::query()->where('cancel_cash_session_id', $session->id)->where('method', PaymentMethod::CASH));
 
         $movements = CashMovement::query()
             ->where('cash_session_id', $session->id)
@@ -337,6 +344,8 @@ class CashSessionService
             'payments_cancelled' => $cashInCancelled,
             'supplier_payments' => $cashOut,
             'supplier_payments_cancelled' => $cashOutCancelled,
+            'client_refunds' => $refunds,
+            'client_refunds_cancelled' => $refundsCancelled,
             'income' => $movement(CashMovementType::INCOME),
             'expense' => $movement(CashMovementType::EXPENSE),
             'withdrawal' => $movement(CashMovementType::WITHDRAWAL),
@@ -346,6 +355,8 @@ class CashSessionService
         $expected = bcsub($expected, $cashInCancelled, 2);
         $expected = bcsub($expected, $cashOut, 2);
         $expected = bcadd($expected, $cashOutCancelled, 2);
+        $expected = bcsub($expected, $refunds, 2);
+        $expected = bcadd($expected, $refundsCancelled, 2);
         $expected = bcadd($expected, $breakdown['income'], 2);
         $expected = bcsub($expected, $breakdown['expense'], 2);
         $expected = bcsub($expected, $breakdown['withdrawal'], 2);
@@ -355,6 +366,7 @@ class CashSessionService
             'breakdown' => $breakdown,
             'payments_by_method' => $this->byMethod(Payment::class, $session),
             'supplier_payments_by_method' => $this->byMethod(SupplierPayment::class, $session),
+            'client_refunds_by_method' => $this->byMethod(ClientRefund::class, $session),
             'checks' => Payment::query()
                 ->with('invoice')
                 ->where('cash_session_id', $session->id)
@@ -435,13 +447,16 @@ class CashSessionService
     /**
      * Por medio de pago: lo registrado en la sesión y lo anulado en ella (cantidad y total).
      *
-     * @param  class-string<Payment|SupplierPayment>  $model
+     * @param  class-string<Payment|SupplierPayment|ClientRefund>  $model
      * @return array<int, array<string, mixed>>
      */
     private function byMethod(string $model, CashSession $session): array
     {
         $group = fn (string $column) => $model::query()
             ->where($column, $session->id)
+            // Una devolución en aprobación o no aprobada nunca salió (COB-07).
+            ->when($model === ClientRefund::class && $column === 'cash_session_id', fn ($q) => $q
+                ->whereIn('status', [ClientRefundStatus::REGISTERED, ClientRefundStatus::CANCELLED]))
             ->selectRaw('method, COUNT(*) as items, SUM(amount) as total')
             ->groupBy('method')
             ->get()

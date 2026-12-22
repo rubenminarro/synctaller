@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\ClaimDocumentController;
 use App\Http\Controllers\Api\ClaimRequirementController;
 use App\Http\Controllers\Api\ClaimStageController;
 use App\Http\Controllers\Api\ClientController;
+use App\Http\Controllers\Api\ClientCreditController;
 use App\Http\Controllers\Api\ClientNotificationController;
 use App\Http\Controllers\Api\ClientStatementController;
 use App\Http\Controllers\Api\ClientVehicleController;
@@ -438,6 +439,23 @@ Route::middleware('auth:sanctum')->scopeBindings()->group(function () {
     Route::post('payment-batches/{paymentBatch}/settlement/reject', [PaymentBatchSettlementController::class, 'reject'])->name('payment-batch-settlements.reject');
 
     Route::post('payment-batch-settlements/{paymentBatchSettlement}/cancel', [PaymentBatchSettlementController::class, 'cancel'])->name('payment-batch-settlements.cancel');
+
+    // COB-07 y COB-09: saldos a favor, aplicaciones y devoluciones (docs/diseno-cob-saldos.md).
+    Route::get('client-credits', [ClientCreditController::class, 'index'])->name('client-credits.index');
+
+    Route::get('client-credits/{clientCredit}', [ClientCreditController::class, 'show'])->name('client-credits.show');
+
+    Route::post('client-credits/{clientCredit}/applications', [ClientCreditController::class, 'apply'])->name('client-credits.apply');
+
+    Route::post('client-credits/{clientCredit}/refunds', [ClientCreditController::class, 'refund'])->name('client-credits.refund');
+
+    Route::post('client-credits/{clientCredit}/write-off', [ClientCreditController::class, 'writeOff'])->name('client-credits.write-off');
+
+    Route::post('client-credit-applications/{clientCreditApplication}/cancel', [ClientCreditController::class, 'cancelApplication'])->name('client-credit-applications.cancel');
+
+    Route::get('client-refunds/{clientRefund}/pdf', [ClientCreditController::class, 'refundPdf'])->name('client-refunds.pdf');
+
+    Route::post('client-refunds/{clientRefund}/cancel', [ClientCreditController::class, 'cancelRefund'])->name('client-refunds.cancel');
 
     Route::post('card-settlements/{cardSettlement}/documents', [CardSettlementDocumentController::class, 'store'])->name('card-settlements.documents.store');
 

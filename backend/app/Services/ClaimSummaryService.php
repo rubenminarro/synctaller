@@ -254,7 +254,7 @@ class ClaimSummaryService
         $insurerClientId = $claim->insurer?->client_id;
         $invoices = Invoice::whereIn('work_order_id', $workOrders->pluck('id'))
             ->whereIn('status', InvoiceStatus::currentStatuses())
-            ->with(['payments', 'creditNotes', 'withholdings', 'workOrder'])
+            ->with(['payments', 'creditNotes', 'withholdings', 'creditApplications', 'generatedCredits', 'workOrder'])
             ->orderBy('id')
             ->get()
             ->map(function (Invoice $invoice) use ($insurerClientId) {

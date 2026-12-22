@@ -17,8 +17,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 /**
  * Lote de pago (CON-03, reglas de negocio 6.50, docs/diseno-con-03.md): una transferencia o un cheque de un pagador que
  * paga dos o más de sus facturas. Cada línea es un cobro común y cada retención, una retención común, marcados con el
- * lote. La transferencia es un solo movimiento del banco: se acredita una vez, por el lote. No se edita: se anula entero
- * y se carga de nuevo.
+ * lote. Desde COB-07, lo que sobra o no se sabe imputar puede quedar como saldo a favor del pagador (y entonces el lote
+ * puede tener menos facturas, incluso ninguna). La transferencia es un solo movimiento del banco: se acredita una vez,
+ * por el lote. No se edita: se anula entero y se carga de nuevo.
  */
 class PaymentBatch extends Model
 {
@@ -34,6 +35,7 @@ class PaymentBatch extends Model
         'reference',
         'bank',
         'transfer_amount',
+        'credit_remainder_amount',
         'notes',
         'status',
         'created_by',
@@ -50,6 +52,7 @@ class PaymentBatch extends Model
             'status' => PaymentBatchStatus::class,
             'batch_date' => 'date',
             'transfer_amount' => 'decimal:2',
+            'credit_remainder_amount' => 'decimal:2',
             'cancelled_at' => 'datetime',
             'cancellation_reason_code' => CancellationReasonCode::class,
         ];
@@ -109,6 +112,14 @@ class PaymentBatch extends Model
         return $this->hasOne(PaymentBatchSettlement::class)
             ->where('status', '!=', PaymentSettlementStatus::CANCELLED)
             ->latestOfMany();
+    }
+
+    /**
+     * El saldo a favor del remanente de la transferencia (COB-07, regla 4), o null.
+     */
+    public function clientCredit(): HasOne
+    {
+        return $this->hasOne(ClientCredit::class)->latestOfMany();
     }
 
     public function creator(): BelongsTo

@@ -136,12 +136,15 @@ class PaymentService
     ): Payment|OperationApproval {
         return DB::transaction(function () use ($payment, $reason, $user, $reasonCode, $approved, $cashSessionId) {
 
-            Invoice::whereKey($payment->invoice_id)->lockForUpdate()->firstOrFail();
+            $invoice = Invoice::whereKey($payment->invoice_id)->lockForUpdate()->firstOrFail();
             $payment = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
 
             if ($payment->status !== PaymentStatus::REGISTERED) {
                 throw $this->notCancellable();
             }
+
+            // COB-07, regla 14: lo cobrado de más ya pasó a un saldo a favor.
+            ClientCreditService::ensureNoGeneratedCredit($invoice);
 
             // CON-03, regla 10: la transferencia se concilia completa; el cobro de un lote se anula con el lote.
             if ($payment->payment_batch_id !== null) {

@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Notas de crédito emitidas fuera del sistema y registradas sobre una factura
- * (P10): por línea y parcial, hasta el saldo, con su efecto en el saldo, el
+ * (P10): por línea y parcial, con su efecto en el saldo, el
  * estado de cobro, la anulación de la factura y el reporte de ventas.
  */
 class CreditNoteTest extends InvoiceTestCase
@@ -86,17 +86,16 @@ class CreditNoteTest extends InvoiceTestCase
         $this->getJson("/api/invoices/{$other['id']}/credit-notes/{$first['id']}")->assertNotFound();
     }
 
-    public function test_it_never_exceeds_the_balance_and_paid_or_credited_status(): void
+    public function test_paid_or_credited_status(): void
     {
         $this->actingAsAdmin();
         $invoice = $this->issuedInvoice();
         $total = $invoice['totals']['total'];
 
-        // Cobrado 200.000: solo se acredita lo que falta.
+        // Cobrado 200.000. Desde COB-09 una nota que supera el saldo se registra igual: lo que lo supera nace como saldo a
+        // favor (ClientCreditTest); acá se acredita justo lo que falta.
         $this->postJson("/api/invoices/{$invoice['id']}/payments", ['amount' => 200000, 'method' => 'cash', 'amount_received' => 200000, 'payment_date' => now()->toDateString()])
             ->assertCreated();
-        $this->register($invoice, $this->body($invoice, ['Cambio de embrague' => 220000]))
-            ->assertStatus(422)->assertJsonPath('error_code', 'CREDIT_NOTE_EXCEEDS_BALANCE');
 
         // Pagos más notas saldan la factura: pagada.
         $rest = (int) bcsub($total, '200000', 0);

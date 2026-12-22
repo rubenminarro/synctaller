@@ -51,6 +51,8 @@ class InvoiceCreditNoteResource extends JsonResource
             'verified_at' => $this->verified_at,
             'verified_by' => $this->verifier === null ? null : ['id' => $this->verifier->id, 'name' => $this->verifier->name],
             'documents' => CreditNoteDocumentResource::collection($this->documents)->resolve($request),
+            // COB-09: el saldo a favor que nació de la nota, o null.
+            'client_credit' => ClientCreditResource::brief($this->clientCredit),
             'cancelled_at' => $this->cancelled_at,
             'cancelled_by' => $this->canceller === null ? null : ['id' => $this->canceller->id, 'name' => $this->canceller->name],
             'cancellation_reason' => $this->cancellation_reason,

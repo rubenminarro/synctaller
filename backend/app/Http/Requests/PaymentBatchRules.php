@@ -40,7 +40,15 @@ final class PaymentBatchRules
             'notes' => ['nullable', 'string', 'max:1000'],
             // COB-03: la caja, cuando el usuario tiene varias abiertas.
             'cash_session_id' => CashSessionField::RULES,
-            'payments' => ['required', 'array', 'min:'.self::MIN_INVOICES, 'max:'.self::MAX_LINES],
+            // COB-07, regla 4 (P-6): con la marca, lo que no se imputa queda como saldo a favor y el lote puede tener menos
+            // de dos facturas, incluso ninguna.
+            'credit_remainder' => ['sometimes', 'boolean'],
+            'payments' => [
+                Rule::requiredIf(fn () => ! request()->boolean('credit_remainder')),
+                'array',
+                'min:'.(request()->boolean('credit_remainder') ? 0 : self::MIN_INVOICES),
+                'max:'.self::MAX_LINES,
+            ],
             'payments.*' => ['array:invoice_id,amount'],
             'payments.*.invoice_id' => ['required', 'integer', 'distinct', 'exists:invoices,id'],
             'payments.*.amount' => ['required', ...self::AMOUNT],
@@ -81,7 +89,8 @@ final class PaymentBatchRules
         'notes.max' => 'Las notas no deben superar los 1000 caracteres.',
         'payments.required' => 'Cargue el cobro de al menos dos facturas.',
         'payments.array' => 'Los cobros del lote no son válidos.',
-        'payments.min' => 'Un lote paga al menos dos facturas: para una sola, registre un cobro común.',
+        'payments.min' => 'Un lote paga al menos dos facturas: para una sola, registre un cobro común o marque que el remanente queda como saldo a favor.',
+        'credit_remainder.boolean' => 'La marca del remanente como saldo a favor no es válida.',
         'payments.max' => 'Un lote no puede tener más de '.self::MAX_LINES.' facturas.',
         'payments.*.array' => 'La línea de cobro no es válida.',
         'payments.*.invoice_id.required' => 'Falta la factura de la línea.',

@@ -169,10 +169,16 @@ de SEG-04 (migración `000094`). COB-05 (historial 2.173) crea `clients.statemen
 
 | Permiso | Para qué | Adm | Rec | Jefe | Caj | Dep | Mec |
 |---|---|---|---|---|---|---|---|
-| `client-credits.index`, `.show` | Ver saldos a favor y anticipos | ✓ | | | ✓ | | |
-| `client-credits.store`, `.apply` | Registrar un anticipo y aplicar un saldo a una factura | ✓ | | | ✓ | | |
+| `client-credits.index`, `.show` | Ver saldos a favor, sus aplicaciones y devoluciones, y bajar el comprobante de la devolución (COB-07) | ✓ | | | ✓ | | |
+| `client-credits.apply` | Aplicar un saldo a favor a una factura (COB-07) | ✓ | | | ✓ | | |
 | `client-credits.refund` | Registrar una devolución de dinero (pasa por SEG-04) | ✓ | | | ✓ | | |
-| `client-credits.cancel` | Anular un saldo a favor o un anticipo | ✓ | | | | | |
+| `client-credits.cancel` | Anular una aplicación o una devolución y dar de baja un saldo a favor | ✓ | | | | | |
+| `client-credits.approve-cancel` | Aprobar la baja de un saldo a favor (SEG-04) | ✓ | | | | | |
+| `client-refunds.approve` | Aprobar una devolución de dinero (SEG-04) | ✓ | | | | | |
+
+Implementado el 2026-12-22 (COB-07 y COB-09, historial 2.202; migración `000116`). `client-credits.store` no se creó:
+un saldo a favor nace solo de una nota de crédito o de un lote; los anticipos de COB-08 (entrega 2) son facturas y usan
+los permisos de facturación.
 
 ### Fase 3: conciliación financiera
 

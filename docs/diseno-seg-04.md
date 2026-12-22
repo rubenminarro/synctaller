@@ -39,8 +39,8 @@ administradores**.
 | `credit_note_cancel` | Nota de crédito | `total` | `issue_date` | `invoice-credit-notes.approve-cancel` | Sí |
 | `withholding_cancel` | Retención | `amount` | `withholding_date` | `invoice-withholdings.approve-cancel` | Sí |
 | `cash_session_difference` | Cierre de caja con diferencia | Diferencia (valor absoluto) | — | `cash-sessions.approve-difference` | Con la Fase 2A (COB-04) |
-| `client_refund` | Devolución de dinero | Monto devuelto | — | `client-refunds.approve` | Con la Fase 2B |
-| `client_credit_cancel` | Anulación de un saldo a favor | Saldo | Fecha del saldo | `client-credits.approve-cancel` | Con la Fase 2B |
+| `client_refund` | Devolución de dinero | Monto devuelto | — | `client-refunds.approve` | Desde COB-07 (historial 2.202) |
+| `client_credit_cancel` | Baja de un saldo a favor | Disponible | Fecha del saldo | `client-credits.approve-cancel` | Desde COB-07 (historial 2.202) |
 
 La factura solo se anula en su mes de emisión (V19), así que su antigüedad nunca supera los 30 días. Un umbral mayor no
 tiene efecto, y la pantalla lo advierte.
@@ -71,7 +71,8 @@ tiene efecto, y la pantalla lo advierte.
     baja un administrador), responde `409 OPERATION_APPROVAL_NO_APPROVER`. El mensaje explica que se cambie la política. La
     anulación nunca se ejecuta sin aprobación.
 13. **Operaciones no disponibles:** configurar una de las operaciones que todavía no existen responde
-    `422 OPERATION_NOT_AVAILABLE`. Eran 3 de la Fase 2; desde COB-04 (historial 2.171) quedan 2, las de la Fase 2B.
+    `422 OPERATION_NOT_AVAILABLE`. Eran 3 de la Fase 2; desde COB-04 (historial 2.171) quedaron 2, las de la Fase 2B, y desde COB-07 (historial 2.202),
+    ninguna: el código queda para una operación futura.
 14. **Cambiar la política no toca lo pendiente:** si se pasa a `none`, las solicitudes pendientes siguen esperando su
     decisión (P-4).
 15. **Auditoría:** las políticas y las solicitudes se registran en `audit-logs`, como el resto de las entidades.
@@ -148,7 +149,7 @@ Los Resources del detalle de esos 4 documentos suman `pending_approval`, con la 
 | `OPERATION_APPROVAL_SELF` | 403 | Aprobar o rechazar la propia solicitud |
 | `OPERATION_APPROVAL_NOT_PENDING` | 409 | Decidir o retirar una solicitud ya resuelta |
 | `OPERATION_POLICY_NO_APPROVER` | 422 | Activar `second_user` sin dos usuarios que puedan aprobar |
-| `OPERATION_NOT_AVAILABLE` | 422 | Configurar una operación que todavía no existe (las 2 de la Fase 2B desde COB-04) |
+| `OPERATION_NOT_AVAILABLE` | 422 | Configurar una operación que todavía no existe (ninguna desde COB-07) |
 
 Se documentan en una regla de negocio nueva, la 6.N siguiente de [`reglas-de-negocio.md`](reglas-de-negocio.md).
 

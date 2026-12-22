@@ -815,8 +815,9 @@ talonario u otro sistema sobre la factura que corrige.
   * solo factura `issued`, también particular (`INVOICE_NOT_CREDITABLE`, 422);
   * por línea y parcial: ninguna línea más de lo que le queda (`CREDIT_NOTE_EXCEEDS_LINE`); línea ajena
     (`CREDIT_NOTE_ITEM_MISMATCH`), todos 422;
-  * **hasta el saldo** (`CREDIT_NOTE_EXCEEDS_BALANCE`, 422): para acreditar lo cobrado, primero se anula el pago. Sin
-    saldos a favor ni devoluciones;
+  * **sobre lo cobrado** (COB-09, desde el 2026-12-22, 6.53): la nota vale hasta lo que le queda a cada línea aunque la
+    factura esté cobrada; lo que supera el saldo nace como **saldo a favor** del cliente en la misma transacción y el
+    pago no se toca. `CREDIT_NOTE_EXCEEDS_BALANCE` ya no existe;
   * fecha no futura ni anterior a la emisión (`CREDIT_NOTE_DATE_BEFORE_INVOICE`, 422). V18: emitirla «antes del cierre del
     ejercicio» es una recomendación de la contadora; no se valida ni se avisa (historial 2.87);
   * timbrado (`stamp_number`) **obligatorio** desde V18 (`VALIDATION_ERROR`, 422). Las notas registradas antes pueden
@@ -1301,8 +1302,11 @@ Tarea SEG-04 de la línea FCS (D-15 y diseño aprobados por el usuario el 2026-1
 
 * **Catálogo** (`SensitiveOperation`): `invoice_cancel`, `payment_cancel`, `credit_note_cancel` y
   `withholding_cancel` se configuran desde esta entrega, y `cash_session_difference` (cierre de caja con diferencia,
-  6.41) desde COB-04 y `settlement_difference` (acreditar un cobro con diferencia, 6.49) desde CON-02a y `payment_batch_cancel` (anular un lote de pago, 6.50; aprueba `payment-batches.approve-cancel`) desde CON-03. `client_refund` y `client_credit_cancel` están en el catálogo pero llegan con la Fase 2B:
-  configurarlas → `OPERATION_NOT_AVAILABLE` (422).
+  6.41) desde COB-04 y `settlement_difference` (acreditar un cobro con diferencia, 6.49) desde CON-02a y `payment_batch_cancel` (anular un lote de pago, 6.50; aprueba `payment-batches.approve-cancel`) desde CON-03, y
+  `client_refund` (devolver dinero de un saldo a favor; monto = lo devuelto, fecha = la de la devolución; aprueba
+  `client-refunds.approve`) y `client_credit_cancel` ("Dar de baja un saldo a favor"; monto = lo disponible, fecha = la
+  del saldo; aprueba `client-credits.approve-cancel`) desde COB-07 (6.53). Desde entonces se configura todo el catálogo:
+  `OPERATION_NOT_AVAILABLE` (422) queda para una operación futura que todavía no exista.
 * **Política por operación y por taller** (`operation_policies`; `GET operation-policies`, `PATCH
   operation-policies/{operation}`, permisos `operation-policies.index|update`, solo administrador): `mode` `none` (por
   defecto, también sin fila) o `second_user`; `min_amount` (guaraníes enteros, opcional) y `min_age_days` (opcional). PATCH
@@ -1746,7 +1750,7 @@ la opción B, historial 2.195). Implementado el 2026-12-19 (historial 2.196; `Pa
 `PaymentBatchSettlementService`).
 
 * **Qué es:** una transferencia o un cheque de **un pagador** (`client_id`: el cliente o el cliente vinculado de la
-  aseguradora) que paga **de 2 a 100 facturas** suyas, con las retenciones que la acompañan. Código interno `LOT-000001`
+  aseguradora) que paga **de 2 a 100 facturas** suyas (de 0 a 100 con el remanente como saldo a favor), con las retenciones que la acompañan. Código interno `LOT-000001`
   (serie `payment_batch`). Datos: pagador, medio (`transfer` o `check`), fecha (no futura), referencia, banco
   (obligatorio en cheque), **importe de la transferencia** y notas.
 * **Líneas de cobro:** una por factura (sin repetir), cada una un **cobro común** (6.10) con la fecha, el medio, la
@@ -1757,8 +1761,15 @@ la opción B, historial 2.195). Implementado el 2026-12-19 (historial 2.196; `Pa
   (solo a crédito, `INVOICE_WITHHOLDING_DUPLICATE` también entre líneas del mismo lote), en `withholdings.N.…`.
 * **Imputación completa (opción B):** la suma de los cobros es igual al importe de la transferencia
   (`PAYMENT_BATCH_AMOUNT_MISMATCH`, 422, en `transfer_amount`); las retenciones no suman a la transferencia. Por
-  factura, cobro + retenciones del lote no superan su saldo (`PAYMENT_BATCH_EXCEEDS_BALANCE`, 422). El excedente como
-  saldo a favor llega con la Fase 2B.
+  factura, cobro + retenciones del lote no superan su saldo (`PAYMENT_BATCH_EXCEEDS_BALANCE`, 422).
+* **Remanente como saldo a favor** (COB-07, desde el 2026-12-22, 6.53): con `credit_remainder: true` la transferencia
+  puede traer más que los cobros; la diferencia (`credit_remainder_amount`) nace como saldo a favor del pagador, con el
+  lote y en la misma transacción. Con la marca el lote admite una sola factura o ninguna (P-6): una transferencia que no
+  se sabe imputar queda entera como saldo a favor. Los cobros nunca superan la transferencia
+  (`PAYMENT_BATCH_AMOUNT_MISMATCH`). La vista previa devuelve `credit_remainder_amount` y el detalle, `client_credit`.
+  Con su saldo a favor aplicado o devuelto el lote no se anula (`PAYMENT_BATCH_CREDIT_USED`, 409); sin uso, anular el
+  lote lo anula. Tampoco se anula si una de sus facturas dio origen a un saldo a favor vigente
+  (`INVOICE_HAS_CLIENT_CREDIT`, 409). La acreditación (6.49) sigue siendo por la transferencia entera.
 * **Vista previa:** `POST payment-batches/preview` hace las mismas comprobaciones sin guardar y devuelve, por factura,
   saldo, cobro, retenciones y saldo después, y los totales con `difference_amount` (transferencia − cobros). Una
   diferencia no es un error en la vista previa: se muestra.
@@ -1896,3 +1907,75 @@ historial 2.199). Implementado el 2026-12-21 (historial 2.200; `SettlementReport
   imputa (C4-D02). Filtros: `bank_account_id` y `sign` (`positive` o `negative`).
 * **Permisos:** `reports.settlements` (administrador y cajero), los tres reportes y sus descargas. Migración `000114`
   para los talleres existentes. Sin tablas ni columnas nuevas.
+
+## 6.53 Saldos a favor, aplicaciones y devoluciones
+
+Tareas COB-07 y COB-09 de la línea FCS, Fase 2B, entrega 1 ([`diseno-cob-saldos.md`](diseno-cob-saldos.md), aprobado
+por el usuario el 2026-12-21, historial 2.201). Implementado el 2026-12-22 (historial 2.202; `ClientCreditService`).
+Los anticipos (COB-08) son la entrega 2.
+
+* **Saldo a favor** (`client_credits`, código `SAF-000001`, serie `client_credit`): dinero ya cobrado que el taller le
+  debe a un cliente. Nace **solo** de dos orígenes, nunca a mano: lo que una **nota de crédito** supera del saldo de su
+  factura (6.28; guarda la nota y la factura de origen) y el **remanente de un lote de pago** (6.50; guarda el lote).
+  Titular: el cliente de la factura o el pagador del lote.
+* **Saldo de la factura** (`Invoice::balance()`) = total − cobrado − notas de crédito − retenido − **aplicaciones
+  recibidas** + **saldos a favor que nacieron de ella**: la factura de origen queda en cero, no negativa. La aplicación
+  cuenta como cobrada en el estado de cobro (`partial` o `paid`). Las precargas usan `Invoice::balanceSums()` y el saldo
+  es el mismo en factura, cuentas por cobrar, siniestro, entrega, estado de cuenta y recordatorios. El detalle de la
+  factura trae `payment_summary.applied_credit_total` y `generated_credit_total`, `credit_applications` y
+  `generated_credits`; la nota de crédito, `client_credit`.
+* **Disponible** = importe − aplicado − devuelto (registrado o en aprobación) − dado de baja; 0 si está anulado. Estado
+  calculado: `available`, `used` (en cero) o `cancelled` (anulado con su origen). **Antigüedad:** días desde la fecha del
+  saldo, solo con disponible. Sin alertas automáticas ni vencimiento (P-8).
+* **Aplicar** (`POST client-credits/{id}/applications`, código `APL-000001`): a una factura emitida
+  (`INVOICE_NOT_PAYABLE`) del mismo cliente (`CLIENT_CREDIT_OTHER_CLIENT`) y, si el saldo tiene OT, de la misma OT
+  (`CLIENT_CREDIT_OTHER_OPERATION`, para los anticipos de COB-08); hasta el disponible (`CLIENT_CREDIT_EXCEEDS_AVAILABLE`)
+  y hasta el saldo de la factura (`CLIENT_CREDIT_EXCEEDS_BALANCE`); fecha no anterior al saldo ni a la emisión de la
+  factura (`CLIENT_CREDIT_DATE_INVALID`); un saldo sin disponible o anulado → `CLIENT_CREDIT_NOT_AVAILABLE`. Todos 422.
+  Es una constancia: sin caja, sin recibo y sin acreditación; no figura en el resumen de caja ni en los reportes de
+  cobros.
+* **Anular una aplicación** (`POST client-credit-applications/{id}/cancel`, solo administrador, motivo SEG-03): el
+  importe vuelve al saldo a favor y a la factura. Ya anulada → `CLIENT_CREDIT_APPLICATION_NOT_CANCELLABLE` (422). Una
+  factura con aplicaciones vigentes no se anula: `INVOICE_HAS_CREDIT_APPLICATIONS` (422).
+* **Devolver** (`POST client-credits/{id}/refunds`, código `DEV-000001`): importe hasta el disponible, medio `cash`,
+  `transfer` o `check` (cuenta bancaria activa del taller y referencia, obligatorias en los dos últimos), fecha no futura
+  ni anterior al saldo, y motivo. **En efectivo siempre exige una caja abierta del usuario** (`CASH_SESSION_REQUIRED`,
+  422), aunque el taller no la exija para cobrar (P-4), y resta del esperado del arqueo (`breakdown.client_refunds`);
+  transferencia y cheque se vinculan a la sesión abierta si hay una, sin tocar el efectivo (`client_refunds_by_method`).
+  Política `client_refund` (SEG-04): con política, `202` y la devolución en `awaiting_approval`, que **reserva** el
+  importe pero no entra a la caja; aprobada pasa a `registered` (con su caja ya cerrada → `CASH_SESSION_NOT_OPEN`, 409)
+  y rechazada o retirada, a `rejected`. Guarda quién la autorizó (`approved_by`, o quien la registró sin aprobación) y
+  quién la ejecutó.
+* **Comprobante** (`GET client-refunds/{id}/pdf`): titular, saldo a favor y su origen, importe, medio, cuenta y
+  referencia, motivo, quién autorizó, quién ejecutó y las líneas de firma del taller y del cliente, con marca según el
+  estado. No es factura ni nota de crédito.
+* **Anular una devolución** (`POST client-refunds/{id}/cancel`, solo administrador, motivo SEG-03): solo `registered`
+  (`CLIENT_REFUND_NOT_CANCELLABLE`, 422); el importe vuelve al saldo. En efectivo con su caja cerrada, la contrapartida
+  entra en la caja abierta de quien anula (`cancel_cash_session_id`, `breakdown.client_refunds_cancelled`; sin caja →
+  `CASH_SESSION_REQUIRED`), como los cobros (6.41).
+* **Baja administrativa** (`POST client-credits/{id}/write-off`, solo administrador): da de baja **todo el disponible**
+  con un motivo obligatorio (`written_off_amount`, `written_off_by`, `written_off_reason`). Política
+  `client_credit_cancel` (SEG-04): con política, `202` y la baja pendiente; la traza queda a nombre de quien la pidió.
+  Sin disponible → `CLIENT_CREDIT_NOT_AVAILABLE` (422). No toca la factura de origen y nunca ocurre sola.
+* **Anulación del origen:** con aplicaciones o devoluciones vigentes, ni la nota de crédito ni el lote se anulan
+  (`CREDIT_NOTE_CREDIT_USED` y `PAYMENT_BATCH_CREDIT_USED`, 409); sin uso, se anulan y su saldo a favor con ellos, en la
+  misma transacción. Un cobro, una retención, una aplicación u otra nota de una factura que dio origen a un saldo a favor
+  vigente no se anulan (`INVOICE_HAS_CLIENT_CREDIT`, 409): devolverían saldo a una factura cuyo excedente ya es del
+  cliente. Primero se anula la nota que lo generó. El saldo a favor no se edita (`CLIENT_CREDIT_NOT_EDITABLE`, 409).
+* **Estado de cuenta** (6.42): la aplicación es un haber de la factura que la recibe y el excedente de una nota, un debe
+  de la factura de origen ("Excedente … al saldo a favor"), cada uno con su anulación. El resumen trae
+  `credit_available` (lo disponible del cliente, aparte de lo que debe), también en el CSV y el PDF.
+* **Concurrencia:** aplicar: factura → saldo a favor → serie; devolver: saldo a favor → sesión de caja → serie; anular la
+  aplicación: factura → aplicación → saldo a favor; nota de crédito: factura → nota → saldo a favor; lote: facturas →
+  serie de lotes → cobros → saldo a favor; anular el lote: facturas → cobros → lote → saldo a favor.
+* **Auditoría:** `ClientCredit`, `ClientCreditApplication` y `ClientRefund` usan `Auditable` (`client_credit`,
+  `client_credit_application`, `client_refund`).
+* **API:** `GET client-credits` (filtros `search`, `client_id`, `origin`, `state` y `min_age_days`; los disponibles y los
+  filtrados por antigüedad, del más antiguo al más nuevo), `GET client-credits/{id}` (con aplicaciones y devoluciones),
+  `POST client-credits/{id}/applications` (201), `POST client-credits/{id}/refunds` (201 o 202),
+  `POST client-credits/{id}/write-off` (200 o 202), `POST client-credit-applications/{id}/cancel`,
+  `GET client-refunds/{id}/pdf` y `POST client-refunds/{id}/cancel`.
+* **Permisos:** `client-credits.index`, `.show`, `.apply` y `.refund` (administrador y cajero); `client-credits.cancel`
+  (anular aplicaciones y devoluciones y dar de baja), `client-credits.approve-cancel` y `client-refunds.approve` (solo
+  administrador). Migración `000116` para los talleres existentes; las tablas y `payment_batches.credit_remainder_amount`,
+  en `000115`.

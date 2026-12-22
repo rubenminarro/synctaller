@@ -2,11 +2,14 @@
 
 namespace App\Services;
 
+use App\Enums\ClientCreditStatus;
 use App\Enums\CreditNoteStatus;
 use App\Enums\InvoiceStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\WithholdingStatus;
 use App\Models\Client;
+use App\Models\ClientCredit;
+use App\Models\ClientCreditApplication;
 use App\Models\Invoice;
 use App\Models\InvoiceCreditNote;
 use App\Models\InvoiceWithholding;
@@ -17,8 +20,9 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 /**
- * Movimientos financieros de un cliente (FAC-07, historial 2.167): facturas emitidas, pagos, notas de crédito y
- * retenciones, con saldo acumulado. Es una capa de consulta de solo lectura sobre los documentos que ya existen: no
+ * Movimientos financieros de un cliente (FAC-07, historial 2.167): facturas emitidas, pagos, notas de crédito,
+ * retenciones y, desde COB-07, aplicaciones de saldos a favor y lo que una nota de crédito pasó a saldo a favor, con
+ * saldo acumulado. Es una capa de consulta de solo lectura sobre los documentos que ya existen: no
  * guarda movimientos ni arma una contabilidad paralela, y su saldo a hoy es la suma de `Invoice::balance()` de las
  * facturas emitidas del cliente (plan FCS, principios 1 y 2). Una aseguradora se consulta por su cliente.
  *
@@ -33,11 +37,15 @@ class FinancialLedgerQuery
         'invoice' => 1,
         'credit_note' => 2,
         'withholding' => 3,
-        'payment' => 4,
-        'payment_cancellation' => 5,
-        'withholding_cancellation' => 6,
-        'credit_note_cancellation' => 7,
-        'invoice_cancellation' => 8,
+        'client_credit' => 4,
+        'credit_application' => 5,
+        'payment' => 6,
+        'payment_cancellation' => 7,
+        'credit_application_cancellation' => 8,
+        'withholding_cancellation' => 9,
+        'client_credit_cancellation' => 10,
+        'credit_note_cancellation' => 11,
+        'invoice_cancellation' => 12,
     ];
 
     /**
@@ -106,6 +114,8 @@ class FinancialLedgerQuery
                 'payments' => fn ($q) => $q->orderBy('id'),
                 'creditNotes' => fn ($q) => $q->orderBy('id'),
                 'withholdings' => fn ($q) => $q->orderBy('id'),
+                'creditApplications.credit',
+                'generatedCredits',
             ])
             ->orderBy('id')
             ->get();
@@ -129,6 +139,14 @@ class FinancialLedgerQuery
 
             foreach ($invoice->withholdings as $withholding) {
                 $movements->push(...$this->withholdingMovements($invoice, $withholding));
+            }
+
+            foreach ($invoice->generatedCredits as $credit) {
+                $movements->push(...$this->generatedCreditMovements($invoice, $credit));
+            }
+
+            foreach ($invoice->creditApplications as $application) {
+                $movements->push(...$this->applicationMovements($invoice, $application));
             }
         }
 
@@ -178,12 +196,46 @@ class FinancialLedgerQuery
     }
 
     /**
+     * COB-09: lo que la nota de crédito superó del saldo pasa a saldo a favor y vuelve a la factura como cargo, para que
+     * su saldo no quede negativo.
+     */
+    private function generatedCreditMovements(Invoice $invoice, ClientCredit $credit): array
+    {
+        $movements = [$this->movement($invoice, 'client_credit', $credit, $credit->credit_date, debit: $credit->amount, number: $credit->code,
+            description: "Excedente de la factura {$invoice->number} al saldo a favor {$credit->code}")];
+
+        if ($credit->status === ClientCreditStatus::CANCELLED && $credit->cancelled_at !== null) {
+            $movements[] = $this->movement($invoice, 'client_credit_cancellation', $credit, $credit->cancelled_at, credit: $credit->amount, number: $credit->code,
+                description: "Anulación del saldo a favor {$credit->code} de la factura {$invoice->number}");
+        }
+
+        return $movements;
+    }
+
+    /**
+     * COB-07: la aplicación de un saldo a favor baja el saldo de la factura, como un pago, sin movimiento de dinero.
+     */
+    private function applicationMovements(Invoice $invoice, ClientCreditApplication $application): array
+    {
+        $credit = $application->credit?->code;
+        $movements = [$this->movement($invoice, 'credit_application', $application, $application->application_date, credit: $application->amount, number: $application->code,
+            description: "Aplicación del saldo a favor {$credit} a la factura {$invoice->number}")];
+
+        if ($application->status === PaymentStatus::CANCELLED && $application->cancelled_at !== null) {
+            $movements[] = $this->movement($invoice, 'credit_application_cancellation', $application, $application->cancelled_at, debit: $application->amount, number: $application->code,
+                description: "Anulación de la aplicación {$application->code} a la factura {$invoice->number}");
+        }
+
+        return $movements;
+    }
+
+    /**
      * Un movimiento. La fecha de una anulación es el día en que se anuló, en la zona del taller.
      */
     private function movement(
         Invoice $invoice,
         string $type,
-        Invoice|Payment|InvoiceCreditNote|InvoiceWithholding $document,
+        Invoice|Payment|InvoiceCreditNote|InvoiceWithholding|ClientCredit|ClientCreditApplication $document,
         CarbonInterface $date,
         string $description,
         mixed $debit = '0',

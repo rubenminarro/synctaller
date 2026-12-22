@@ -7,6 +7,7 @@ use App\Exceptions\InvoiceException;
 use App\Models\AuditLog;
 use App\Models\BankAccount;
 use App\Models\Client;
+use App\Models\ClientCredit;
 use App\Models\Invoice;
 use App\Models\InvoiceStamp;
 use App\Models\InvoiceWithholding;
@@ -206,7 +207,7 @@ class PaymentBatchTest extends InvoiceTestCase
         $invoices = $this->invoices(2);
         $body = $this->body($invoices, [50000, 40000]);
 
-        // Excedente: hasta la Fase 2B no se registra (opción B).
+        // Excedente sin la marca del remanente: no se registra (opción B; con la marca, COB-07, el test siguiente).
         $over = [...$body, 'transfer_amount' => 100000];
         $this->assertSame('10000.00', $this->postJson('/api/payment-batches/preview', $over)->assertOk()->json('data.difference_amount'));
         $this->postJson('/api/payment-batches', $over)
@@ -221,6 +222,42 @@ class PaymentBatchTest extends InvoiceTestCase
 
         $this->assertSame(0, Payment::count());
         $this->assertSame(0, PaymentBatch::count());
+    }
+
+    public function test_the_remainder_becomes_a_credit_of_the_payer_when_marked(): void
+    {
+        // COB-07, regla 4: con una sola factura y la marca, el sobrante queda como saldo a favor del pagador.
+        $invoices = $this->invoices(1);
+        $body = [...$this->body($invoices, [50000]), 'transfer_amount' => 80000];
+        $this->postJson('/api/payment-batches', $body)->assertUnprocessable()->assertJsonValidationErrors(['payments']);
+
+        $marked = [...$body, 'credit_remainder' => true];
+        $this->assertSame('30000.00', $this->postJson('/api/payment-batches/preview', $marked)->assertOk()->json('data.credit_remainder_amount'));
+        $batch = $this->register($marked);
+        $this->assertSame('30000.00', $batch['credit_remainder_amount']);
+        $this->assertSame('30000.00', $batch['client_credit']['amount']);
+        $credit = ClientCredit::findOrFail($batch['client_credit']['id']);
+        $this->assertSame('payment_batch', $credit->origin->value);
+        $this->assertSame($this->payer->id, $credit->client_id);
+
+        // La marca no cubre una imputación de más que la transferencia.
+        $this->postJson('/api/payment-batches', [...$marked, 'transfer_amount' => 40000])
+            ->assertUnprocessable()->assertJsonPath('error_code', 'PAYMENT_BATCH_AMOUNT_MISMATCH');
+
+        // P-6: una transferencia que no se sabe imputar queda entera como saldo a favor, sin facturas.
+        $whole = $this->register([...$this->body([], []), 'transfer_amount' => 120000, 'reference' => 'TRF-0001', 'credit_remainder' => true]);
+        $this->assertSame(0, $whole['invoices_count']);
+        $this->assertSame('120000.00', $whole['client_credit']['amount']);
+
+        // Con su saldo a favor aplicado, el lote no se anula; sin uso, se anula y el saldo con él (regla 13).
+        $target = $this->invoices(1)[0];
+        $application = $this->postJson("/api/client-credits/{$credit->id}/applications", ['invoice_id' => $target['id'], 'amount' => 10000])
+            ->assertCreated()->json('data');
+        $this->postJson("/api/payment-batches/{$batch['id']}/cancel", ['reason' => 'Mal cargado'])
+            ->assertStatus(409)->assertJsonPath('error_code', 'PAYMENT_BATCH_CREDIT_USED');
+        $this->postJson("/api/client-credit-applications/{$application['id']}/cancel", ['reason' => 'Prueba'])->assertOk();
+        $this->postJson("/api/payment-batches/{$batch['id']}/cancel", ['reason' => 'Mal cargado'])->assertOk();
+        $this->assertSame('cancelled', $credit->refresh()->status->value);
     }
 
     public function test_every_line_follows_the_rules_of_payments_and_withholdings(): void

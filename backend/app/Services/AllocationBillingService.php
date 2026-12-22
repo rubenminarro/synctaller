@@ -57,7 +57,7 @@ class AllocationBillingService
     {
         return Invoice::where('allocation_id', $allocation->id)
             ->whereIn('status', InvoiceStatus::currentStatuses())
-            ->with(['items', 'payments', 'creditNotes', 'withholdings'])
+            ->with(['items', 'payments', 'creditNotes', 'withholdings', 'creditApplications', 'generatedCredits'])
             ->orderBy('id')
             ->get()
             ->filter(function (Invoice $invoice) {

@@ -371,6 +371,15 @@ class InvoiceService
                 );
             }
 
+            // COB-07: un saldo a favor aplicado cancela parte del saldo, como un pago: se anula antes que la factura.
+            if ($invoice->creditApplications()->registered()->exists()) {
+                throw new InvoiceException(
+                    'La factura tiene saldos a favor aplicados: anule las aplicaciones antes de anular la factura.',
+                    422,
+                    'INVOICE_HAS_CREDIT_APPLICATIONS'
+                );
+            }
+
             if ($approved === null
                 && ($request = $this->policies->requestIfRequired(SensitiveOperation::INVOICE_CANCEL, $invoice, $reason, $reasonCode, $user))) {
                 return $request;

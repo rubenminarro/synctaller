@@ -15,6 +15,7 @@ use App\Enums\WithholdingTax;
 use App\Exceptions\AppException;
 use App\Exceptions\InvoiceException;
 use App\Exceptions\PaymentException;
+use App\Models\ClientCredit;
 use App\Models\Invoice;
 use App\Models\InvoiceWithholding;
 use App\Models\OperationApproval;
@@ -33,12 +34,14 @@ use Illuminate\Validation\ValidationException;
  * Lotes de pago (CON-03, reglas de negocio 6.50, docs/diseno-con-03.md): una transferencia o un cheque de un pagador
  * que paga dos o más de sus facturas, con las retenciones que la acompañan. Cada línea crea un cobro común
  * (`PaymentService`) y cada retención, una retención común (`InvoiceWithholdingService`), con sus reglas y sus
- * `error_code` de siempre. La transferencia se imputa entera a las facturas (opción B: sin excedente hasta la Fase 2B).
+ * `error_code` de siempre. La transferencia se imputa entera a las facturas o, si se marca, lo que sobra o no se sabe
+ * imputar queda como saldo a favor del pagador (COB-07, regla 4; C4-D05).
  *
  * Orden de bloqueo: facturas del lote por id → serie de lotes → cobros → sesión de caja → serie de recibos. La serie de
  * lotes va antes de los cobros porque el cobro es inmutable y nace con su lote (`payment_batch_id`); solo la usan los
  * lotes, que ya se ordenan por sus facturas, así que no cierra ningún ciclo con los cobros sueltos (historial 2.196).
- * La anulación: facturas → cobros → lote → retenciones → sesión de caja, el orden de la anulación del cobro.
+ * El saldo a favor del remanente nace al final, con su serie. La anulación: facturas → cobros → lote → saldo a favor →
+ * retenciones → sesión de caja, el orden de la anulación del cobro.
  */
 class PaymentBatchService
 {
@@ -47,7 +50,8 @@ class PaymentBatchService
         protected PaymentService $payments,
         protected InvoiceWithholdingService $withholdings,
         protected OperationPolicyService $policies,
-        protected CashSessionService $cashSessions
+        protected CashSessionService $cashSessions,
+        protected ClientCreditService $clientCredits
     ) {}
 
     /**
@@ -71,7 +75,7 @@ class PaymentBatchService
             $invoices = $this->invoices($data, lock: true);
             $summary = $this->summary($data, $invoices);
 
-            if (bccomp((string) $summary['difference_amount'], '0', 2) !== 0) {
+            if (bccomp((string) $summary['difference_amount'], (string) $summary['credit_remainder_amount'], 2) !== 0) {
                 throw $this->amountMismatch($summary);
             }
 
@@ -86,12 +90,13 @@ class PaymentBatchService
                 'reference' => trim((string) $data['reference']),
                 'bank' => $bank,
                 'transfer_amount' => $summary['transfer_amount'],
+                'credit_remainder_amount' => $summary['credit_remainder_amount'],
                 'notes' => $data['notes'] ?? null,
                 'status' => PaymentBatchStatus::REGISTERED,
                 'created_by' => $user->id,
             ]));
 
-            foreach (array_values($data['payments']) as $index => $line) {
+            foreach (array_values($data['payments'] ?? []) as $index => $line) {
                 $invoice = $invoices->get((int) $line['invoice_id']);
 
                 $this->forLine("payments.{$index}.amount", fn () => $this->payments->register($invoice, [
@@ -116,6 +121,10 @@ class PaymentBatchService
                 ], $user, $batch));
             }
 
+            if (bccomp($summary['credit_remainder_amount'], '0', 2) > 0) {
+                $this->clientCredits->createFromBatch($batch, $summary['credit_remainder_amount'], $user);
+            }
+
             return $this->load($batch);
         });
     }
@@ -135,7 +144,7 @@ class PaymentBatchService
         ?int $cashSessionId = null
     ): PaymentBatch|OperationApproval {
         return DB::transaction(function () use ($batch, $reason, $user, $reasonCode, $approved, $cashSessionId) {
-            [$batch, $payments, $withholdings] = $this->lockWithDocuments($batch);
+            [$batch, $payments, $withholdings, $invoices] = $this->lockWithDocuments($batch);
 
             if ($batch->status !== PaymentBatchStatus::REGISTERED) {
                 throw new PaymentException('El lote ya está anulado.', 422, 'PAYMENT_BATCH_NOT_CANCELLABLE');
@@ -154,6 +163,15 @@ class PaymentBatchService
                 );
             }
 
+            // COB-07, regla 13: el saldo a favor del remanente se anula con el lote, si no tiene uso; y ningún cobro se anula
+            // en una factura que ya pasó lo cobrado de más a un saldo a favor (regla 14).
+            $credit = $this->clientCredits->lockForOriginCancellation(
+                ClientCredit::where('payment_batch_id', $batch->id)->first(),
+                'PAYMENT_BATCH_CREDIT_USED',
+                "El lote {$batch->code}"
+            );
+            $invoices->each(fn (Invoice $invoice) => ClientCreditService::ensureNoGeneratedCredit($invoice));
+
             // Todos los cobros del lote se registraron juntos, en la misma sesión de caja (o fuera de caja).
             $session = $approved !== null
                 ? $this->cashSessions->forApproved($approved)
@@ -166,6 +184,7 @@ class PaymentBatchService
 
             $payments->each(fn (Payment $payment) => $this->payments->cancelInBatch($payment, $reason, $user, $reasonCode, $session));
             $withholdings->each(fn (InvoiceWithholding $withholding) => $this->withholdings->cancelInBatch($withholding, $reason, $user, $reasonCode));
+            $this->clientCredits->cancelWithOrigin($credit, $reason, $user, $reasonCode);
 
             $batch->update([
                 'status' => PaymentBatchStatus::CANCELLED,
@@ -196,6 +215,7 @@ class PaymentBatchService
             'creator',
             'canceller',
             'pendingApproval.requester',
+            'clientCredit',
         ]);
     }
 
@@ -206,7 +226,7 @@ class PaymentBatchService
      */
     private function invoices(array $data, bool $lock): Collection
     {
-        $ids = collect($data['payments'])->map(fn (array $line) => (int) $line['invoice_id'])->unique()->sort()->values();
+        $ids = collect($data['payments'] ?? [])->map(fn (array $line) => (int) $line['invoice_id'])->unique()->sort()->values();
 
         return Invoice::whereKey($ids)
             ->orderBy('id')
@@ -220,7 +240,7 @@ class PaymentBatchService
      * `error_code` y la línea en `errors`.
      *
      * @param  Collection<int, Invoice>  $invoices
-     * @return array{transfer_amount: string|null, payments_total: string, withholdings_total: string, difference_amount: string|null, invoices: list<array<string, mixed>>}
+     * @return array{transfer_amount: string|null, payments_total: string, withholdings_total: string, difference_amount: string|null, credit_remainder_amount: string, invoices: list<array<string, mixed>>}
      */
     private function summary(array $data, Collection $invoices): array
     {
@@ -229,7 +249,7 @@ class PaymentBatchService
         $paid = [];
         $withheld = [];
 
-        foreach (array_values($data['payments']) as $index => $line) {
+        foreach (array_values($data['payments'] ?? []) as $index => $line) {
             $invoice = $invoices->get((int) $line['invoice_id']);
             $key = "payments.{$index}.invoice_id";
 
@@ -284,7 +304,7 @@ class PaymentBatchService
         $rows = [];
         $paymentsTotal = $withholdingsTotal = '0.00';
 
-        foreach (array_values($data['payments']) as $index => $line) {
+        foreach (array_values($data['payments'] ?? []) as $index => $line) {
             $invoice = $invoices->get((int) $line['invoice_id']);
             $balance = $invoice->balance();
             $payment = $paid[$invoice->id];
@@ -317,13 +337,17 @@ class PaymentBatchService
         }
 
         $transfer = isset($data['transfer_amount']) ? Decimal::of($data['transfer_amount'], 2) : null;
+        $difference = $transfer === null ? null : bcsub($transfer, $paymentsTotal, 2);
+        // COB-07, regla 4: con la marca, lo que falta imputar queda como saldo a favor del pagador.
+        $remainder = ! empty($data['credit_remainder']) && $difference !== null && bccomp($difference, '0', 2) > 0 ? $difference : '0.00';
 
         return [
             'transfer_amount' => $transfer,
             'payments_total' => $paymentsTotal,
             'withholdings_total' => $withholdingsTotal,
             // Transferencia − cobros: positivo, falta imputar; negativo, los cobros superan la transferencia (regla 4).
-            'difference_amount' => $transfer === null ? null : bcsub($transfer, $paymentsTotal, 2),
+            'difference_amount' => $difference,
+            'credit_remainder_amount' => $remainder,
             'invoices' => $rows,
         ];
     }
@@ -339,7 +363,7 @@ class PaymentBatchService
             ? 'falta imputar '.Format::money($difference)
             : 'los cobros la superan en '.Format::money(ltrim($difference, '-'));
         $message = 'Los cobros suman '.Format::money($summary['payments_total']).' y la transferencia es de '
-            .Format::money((string) $summary['transfer_amount']).": {$detail}. Un lote se registra con la transferencia imputada entera a sus facturas.";
+            .Format::money((string) $summary['transfer_amount']).": {$detail}. Un lote se registra con la transferencia imputada entera a sus facturas o, si se marca, con lo que sobra como saldo a favor del pagador.";
 
         return new PaymentException($message, 422, 'PAYMENT_BATCH_AMOUNT_MISMATCH', ['transfer_amount' => [$message]]);
     }
@@ -374,7 +398,7 @@ class PaymentBatchService
      * Bloquea las facturas, los cobros, el lote y las retenciones, en ese orden y por id. Los documentos de un lote no
      * cambian: se leen sin bloqueo y después se bloquean por su clave.
      *
-     * @return array{0: PaymentBatch, 1: Collection<int, Payment>, 2: Collection<int, InvoiceWithholding>}
+     * @return array{0: PaymentBatch, 1: Collection<int, Payment>, 2: Collection<int, InvoiceWithholding>, 3: Collection<int, Invoice>}
      */
     private function lockWithDocuments(PaymentBatch $batch): array
     {
@@ -382,13 +406,13 @@ class PaymentBatchService
         $withholdingIds = InvoiceWithholding::where('payment_batch_id', $batch->id)->pluck('id');
         $invoiceIds = Payment::whereKey($paymentIds)->pluck('invoice_id')->unique()->sort()->values();
 
-        Invoice::whereKey($invoiceIds)->orderBy('id')->lockForUpdate()->get();
+        $invoices = Invoice::whereKey($invoiceIds)->orderBy('id')->lockForUpdate()->get();
         $payments = Payment::whereKey($paymentIds)->orderBy('id')->lockForUpdate()->get()
             ->filter(fn (Payment $payment) => $payment->status === PaymentStatus::REGISTERED)
             ->values();
         $batch = PaymentBatch::whereKey($batch->id)->lockForUpdate()->firstOrFail();
         $withholdings = InvoiceWithholding::whereKey($withholdingIds)->orderBy('id')->lockForUpdate()->get();
 
-        return [$batch, $payments, $withholdings];
+        return [$batch, $payments, $withholdings, $invoices];
     }
 }

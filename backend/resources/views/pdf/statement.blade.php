@@ -28,6 +28,9 @@
             <th>Facturas pendientes</th><td class="num">{{ $summary['pending_invoices_count'] }}</td>
             <th>Máximo atraso</th><td class="num">{{ $summary['max_days_overdue'] }} días</td>
         </tr>
+        @if (bccomp((string) ($summary['credit_available'] ?? '0'), '0', 2) > 0)
+            <tr><th>Saldo a favor disponible</th><td class="num" colspan="7">{{ $money($summary['credit_available']) }}</td></tr>
+        @endif
     </table>
 
     <h2>Movimientos</h2>

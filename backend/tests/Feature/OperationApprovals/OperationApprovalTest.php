@@ -123,16 +123,17 @@ class OperationApprovalTest extends InvoiceTestCase
             'cash_session_difference', 'settlement_difference', 'payment_batch_cancel', 'client_refund', 'client_credit_cancel',
         ], $policies->keys()->all());
         // Las 4 anulaciones y, desde COB-04, el cierre de caja con diferencia, desde CON-02a, la acreditación con
-        // diferencia y, desde CON-03, la anulación de un lote de pago.
-        $this->assertSame(7, $policies->where('available', true)->count());
+        // diferencia, desde CON-03, la anulación de un lote de pago y, desde COB-07, la devolución y la baja de un saldo a
+        // favor: todo el catálogo.
+        $this->assertSame(9, $policies->where('available', true)->count());
         $this->assertTrue($policies['cash_session_difference']['available']);
         $this->assertTrue($policies['settlement_difference']['available']);
         $this->assertSame('none', $policies['payment_cancel']['mode']['value']);
         $this->assertSame(1, $policies['payment_cancel']['approvers_count']);
-        $this->assertSame(0, $policies['client_refund']['approvers_count']);
+        $this->assertSame(1, $policies['client_refund']['approvers_count']);
     }
 
-    public function test_second_user_needs_two_approvers_and_an_available_operation(): void
+    public function test_second_user_needs_two_approvers(): void
     {
         $this->policy('payment_cancel', ['mode' => 'second_user'])
             ->assertStatus(422)
@@ -140,7 +141,7 @@ class OperationApprovalTest extends InvoiceTestCase
 
         $this->policy('client_refund', ['mode' => 'second_user'])
             ->assertStatus(422)
-            ->assertJsonPath('error_code', 'OPERATION_NOT_AVAILABLE');
+            ->assertJsonPath('error_code', 'OPERATION_POLICY_NO_APPROVER');
 
         $this->policy('unknown_operation', ['mode' => 'none'])->assertNotFound();
 
@@ -434,6 +435,7 @@ class OperationApprovalTest extends InvoiceTestCase
         $this->assertTrue($admin()->contains('payments.approve-cancel'));
         $this->assertTrue($admin()->contains('operation-policies.update'));
         $this->assertSame(1, Permission::where('name', 'operation-approvals.index')->count());
-        $this->assertFalse(Permission::where('name', 'client-refunds.approve')->exists());
+        // El permiso de aprobar devoluciones no es de esta migración: lo crea la 000116 (COB-07), y esta no lo toca.
+        $this->assertTrue(Permission::where('name', 'client-refunds.approve')->exists());
     }
 }

@@ -26,6 +26,8 @@ export interface BatchForm {
   /** Orden de las facturas en la pantalla: el de los cobros del request, para leer los errores por línea. */
   invoiceOrder: number[]
   withholdings: BatchWithholdingForm[]
+  /** COB-07: lo que sobre de la transferencia queda como saldo a favor del pagador. */
+  creditRemainder?: boolean
 }
 
 /**
@@ -50,6 +52,7 @@ export function paymentBatchInput(form: BatchForm): PaymentBatchInput {
       certificate_stamp_number: withholding.certificateStampNumber.trim(),
       withholding_date: withholding.withholdingDate,
     })),
+    ...(form.creditRemainder ? { credit_remainder: true } : {}),
   }
 }
 

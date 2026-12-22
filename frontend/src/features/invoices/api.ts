@@ -1,3 +1,4 @@
+import type { ClientCredit, ClientCreditApplication, ClientCreditBrief } from '@/features/client-credits/api'
 import type { PaymentBatchRef } from '@/features/payment-batches/api'
 import type { StatusMap } from '@/components/ui/StatusBadge'
 import type { Payment } from '@/features/payments/api'
@@ -125,6 +126,10 @@ export interface Invoice {
     paid_total: string
     credited_total: string
     withheld_total: string
+    /** COB-07: saldos a favor aplicados a la factura. Solo en `GET /invoices/{id}`. */
+    applied_credit_total?: string
+    /** COB-09: lo que sus notas de crédito superaron y pasó a saldo a favor del cliente (vuelve a sumar al saldo). */
+    generated_credit_total?: string
     balance: string
     status: InvoicePaymentStatus | null
     vat_withholding_suggestion: string | null
@@ -135,6 +140,10 @@ export interface Invoice {
   credit_notes?: CreditNote[]
   /** Retenciones registradas sobre la factura, también las anuladas (M12). Solo en `GET /invoices/{id}`. */
   withholdings?: Withholding[]
+  /** COB-07: aplicaciones de saldos a favor recibidas, también las anuladas. Solo en `GET /invoices/{id}`. */
+  credit_applications?: ClientCreditApplication[]
+  /** COB-09: saldos a favor nacidos de sus notas de crédito. Solo en `GET /invoices/{id}`. */
+  generated_credits?: ClientCredit[]
   issued_at: string | null
   issued_by: number | null
   cancelled_at: string | null
@@ -198,6 +207,8 @@ export interface CreditNote {
   cancellation_reason_code: CancellationReasonCodeValue | null
   /** SEG-04: la solicitud de anulación pendiente de aprobación. */
   pending_approval?: PendingApproval | null
+  /** COB-09: el saldo a favor que nació de la nota porque superó el saldo de la factura, o `null`. */
+  client_credit?: ClientCreditBrief | null
   created_at: string
 }
 

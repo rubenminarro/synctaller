@@ -1,3 +1,4 @@
+import type { ClientCreditBrief } from '@/features/client-credits/api'
 import type { StatusMap } from '@/components/ui/StatusBadge'
 import type { WithholdingTax } from '@/features/invoices/api'
 import { postCancellation, type CancellationOutcome, type OperationApproval, type PendingApproval } from '@/features/operation-approvals/api'
@@ -55,6 +56,8 @@ export interface PaymentBatch {
   transfer_amount: string
   notes: string | null
   invoices_count: number
+  /** COB-07: lo que sobró de la transferencia y quedó como saldo a favor del pagador. */
+  credit_remainder_amount?: string
   /** La acreditación vigente, o `null`: pendiente de acreditar. */
   settlement: PaymentSettlementRef | null
   /** Días sin acreditar (solo registrado y sin acreditación vigente). */
@@ -120,6 +123,8 @@ export interface PaymentBatchDetail extends PaymentBatch {
     status: { value: string; label: string }
   }[]
   settlement_detail: PaymentBatchSettlement | null
+  /** COB-07: el saldo a favor del remanente, o `null`. */
+  client_credit?: ClientCreditBrief | null
 }
 
 export interface PaymentBatchPaymentInput {
@@ -148,6 +153,8 @@ export interface PaymentBatchInput {
   withholdings: PaymentBatchWithholdingInput[]
   /** COB-03: la caja, cuando el usuario tiene varias abiertas. */
   cash_session_id?: number | null
+  /** COB-07: el sobrante de la transferencia queda como saldo a favor del pagador (con una factura o ninguna, P-6). */
+  credit_remainder?: boolean
 }
 
 /** Respuesta de `POST payment-batches/preview` (regla 6): la imputación por factura, sin guardar. */
@@ -157,6 +164,8 @@ export interface PaymentBatchPreview {
   withholdings_total: string
   /** Transferencia − cobros: positivo, falta imputar; negativo, los cobros la superan. `null` sin transferencia. */
   difference_amount: string | null
+  /** COB-07: lo que quedaría como saldo a favor (con la marca y sobrante), o `0.00`. */
+  credit_remainder_amount: string
   invoices: {
     invoice_id: number
     number: string | null

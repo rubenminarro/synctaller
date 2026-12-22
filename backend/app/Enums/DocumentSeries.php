@@ -19,6 +19,10 @@ enum DocumentSeries: string
     case RECEIPT = 'receipt';
     // CON-03: lotes de pago (LOT-000001).
     case PAYMENT_BATCH = 'payment_batch';
+    // COB-07: saldos a favor (SAF-000001), aplicaciones (APL-000001) y devoluciones (DEV-000001).
+    case CLIENT_CREDIT = 'client_credit';
+    case CREDIT_APPLICATION = 'credit_application';
+    case CLIENT_REFUND = 'client_refund';
 
     public function prefix(): string
     {
@@ -33,6 +37,9 @@ enum DocumentSeries: string
             self::CLAIM => 'SIN-',
             self::RECEIPT => 'REC-',
             self::PAYMENT_BATCH => 'LOT-',
+            self::CLIENT_CREDIT => 'SAF-',
+            self::CREDIT_APPLICATION => 'APL-',
+            self::CLIENT_REFUND => 'DEV-',
         };
     }
 
@@ -52,6 +59,9 @@ enum DocumentSeries: string
             self::CLAIM => 'claims',
             self::RECEIPT => 'payments',
             self::PAYMENT_BATCH => 'payment_batches',
+            self::CLIENT_CREDIT => 'client_credits',
+            self::CREDIT_APPLICATION => 'client_credit_applications',
+            self::CLIENT_REFUND => 'client_refunds',
         };
     }
 

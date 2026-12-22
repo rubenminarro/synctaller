@@ -40,6 +40,8 @@ class ShowPaymentBatchResource extends PaymentBatchResource
                 'withholding_date' => $withholding->withholding_date?->toDateString(),
                 'status' => ['value' => $withholding->status->value, 'label' => $withholding->status->label()],
             ])->values()->all(),
+            // COB-07: el saldo a favor del remanente, o null.
+            'client_credit' => ClientCreditResource::brief($this->clientCredit),
             // La acreditación necesita su lote (`batch_needs_cancel`): es este mismo, sin otra consulta.
             'settlement_detail' => $this->settlement === null ? null
                 : (new PaymentBatchSettlementResource($this->settlement->setRelation('batch', $this->resource)))->resolve($request),

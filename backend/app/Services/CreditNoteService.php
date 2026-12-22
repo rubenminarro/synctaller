@@ -9,6 +9,7 @@ use App\Enums\InvoiceStatus;
 use App\Enums\SensitiveOperation;
 use App\Enums\TaxRate;
 use App\Exceptions\InvoiceException;
+use App\Models\ClientCredit;
 use App\Models\Invoice;
 use App\Models\InvoiceCreditNote;
 use App\Models\InvoiceCreditNoteItem;
@@ -26,19 +27,21 @@ use Illuminate\Support\Facades\DB;
 /**
  * Notas de crédito emitidas fuera del sistema y registradas sobre una factura
  * emitida (P10). Por línea y parcial: ninguna línea se acredita por más de lo que
- * le queda y la nota no supera el saldo pendiente (lo cobrado se acredita después
- * de anular el pago). Bajan el saldo; un registro mal cargado se anula con motivo,
- * salvo si el reparto de la factura ya fue sustituido (INT-01). El número es único
- * por timbrado entre las vigentes (INT-04).
- * Orden de bloqueo: factura → nota de crédito → reparto.
+ * le queda. Bajan el saldo; si la nota supera el saldo de una factura cobrada, la
+ * diferencia nace como saldo a favor del cliente, sin anular el pago (COB-09,
+ * C2-D01). Un registro mal cargado se anula con motivo, salvo si el reparto de la
+ * factura ya fue sustituido (INT-01) o si su saldo a favor ya tiene uso (COB-07,
+ * regla 13). El número es único por timbrado entre las vigentes (INT-04).
+ * Orden de bloqueo: factura → nota de crédito → reparto → saldo a favor.
  */
 class CreditNoteService
 {
     /** Lo que muestra el Resource de la nota. */
-    public const RELATIONS = ['items', 'registrar', 'verifier', 'canceller', 'documents.uploader'];
+    public const RELATIONS = ['items', 'registrar', 'verifier', 'canceller', 'documents.uploader', 'clientCredit'];
 
     public function __construct(
-        protected OperationPolicyService $policies
+        protected OperationPolicyService $policies,
+        protected ClientCreditService $clientCredits
     ) {}
 
     /**
@@ -70,15 +73,9 @@ class CreditNoteService
 
             $lines = $this->lines($invoice, $data['items']);
             $total = $lines->reduce(fn (string $sum, array $line) => bcadd($sum, $line['amount'], 2), '0.00');
+            // COB-09 (regla 2): lo que la nota supera del saldo es dinero ya cobrado que pasa a saldo a favor.
             $balance = $invoice->balance();
-
-            if (bccomp($total, $balance, 2) > 0) {
-                throw new InvoiceException(
-                    'La nota de crédito ('.Format::money($total).') supera el saldo de la factura ('.Format::money($balance).'): para acreditar lo cobrado, anule antes el pago.',
-                    422,
-                    'CREDIT_NOTE_EXCEEDS_BALANCE'
-                );
-            }
+            $excess = bccomp($total, $balance, 2) > 0 ? bcsub($total, bccomp($balance, '0', 2) > 0 ? $balance : '0.00', 2) : null;
 
             // El control de arriba bloquea solo esta factura: dos registros simultáneos sobre facturas distintas los
             // frena el índice único (stamp_number, number, registered_key), con el mismo 409 y nunca un 500.
@@ -105,6 +102,10 @@ class CreditNoteService
             }
 
             $lines->each(fn (array $line) => $creditNote->items()->create($line));
+
+            if ($excess !== null) {
+                $this->clientCredits->createFromCreditNote($invoice, $creditNote, $excess, $user);
+            }
 
             return $this->load($creditNote);
         });
@@ -143,10 +144,25 @@ class CreditNoteService
                 }
             }
 
+            // COB-07, regla 13: el saldo a favor que nació de la nota se anula con ella, si no tiene uso.
+            $credit = $this->clientCredits->lockForOriginCancellation(
+                ClientCredit::where('invoice_credit_note_id', $creditNote->id)->first(),
+                'CREDIT_NOTE_CREDIT_USED',
+                "La nota de crédito {$creditNote->number}"
+            );
+
+            // Regla 14: sin saldo a favor propio, anularla volvería a subir el saldo de una factura que ya pasó lo cobrado
+            // de más a un saldo a favor (el de otra nota).
+            if ($credit === null && $invoice !== null) {
+                ClientCreditService::ensureNoGeneratedCredit($invoice);
+            }
+
             if ($approved === null
                 && ($request = $this->policies->requestIfRequired(SensitiveOperation::CREDIT_NOTE_CANCEL, $creditNote, $reason, $reasonCode, $user))) {
                 return $request;
             }
+
+            $this->clientCredits->cancelWithOrigin($credit, $reason, $user, $reasonCode);
 
             $creditNote->update([
                 'status' => CreditNoteStatus::CANCELLED,

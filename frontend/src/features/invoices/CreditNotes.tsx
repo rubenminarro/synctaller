@@ -39,7 +39,8 @@ export function CreditNotesCard({ invoice }: { invoice: Invoice }) {
   const [cancelling, setCancelling] = useState<CreditNote | null>(null)
   const [verifying, setVerifying] = useState<CreditNote | null>(null)
   const notes = invoice.credit_notes ?? []
-  const canRegister = invoice.status.value === 'issued' && Number(invoice.payment_summary.balance) > 0 && can('invoice-credit-notes.store')
+  // COB-09: también sobre lo cobrado; alcanza con que alguna línea tenga algo por acreditar.
+  const canRegister = invoice.status.value === 'issued' && Object.values(creditableByItem(invoice)).some((amount) => amount > 0) && can('invoice-credit-notes.store')
 
   const cancel = useApiMutation((input: CancellationInput) => creditNotesApi.cancel(invoice.id, cancelling?.id ?? 0, input), {
     invalidate: [['invoices'], ['work-orders'], ['operation-approvals']],
@@ -192,9 +193,15 @@ export function CreditNoteFormModal({ invoice, onClose }: { invoice: Invoice; on
   const balance = Number(invoice.payment_summary.balance)
 
   const mutation = useApiMutation(() => creditNotesApi.create(invoice.id, body), {
-    invalidate: [['invoices'], ['work-orders']],
-    successMessage: 'Nota de crédito registrada.',
-    onSuccess: onClose,
+    invalidate: [['invoices'], ['work-orders'], ['client-credits']],
+    onSuccess: (note) => {
+      toast.success(
+        note.client_credit
+          ? `Nota de crédito registrada. ${formatGuarani(note.client_credit.amount)} quedaron como saldo a favor ${note.client_credit.code}.`
+          : 'Nota de crédito registrada.',
+      )
+      onClose()
+    },
   })
   const errors = validationErrors(mutation.error)
   const itemErrors = Object.entries(errors).filter(([field]) => field.startsWith('items'))
@@ -210,8 +217,8 @@ export function CreditNoteFormModal({ invoice, onClose }: { invoice: Invoice; on
       submitLabel="Registrar"
     >
       <p className="text-secondary">
-        Cargue la nota tal como se emitió fuera del sistema. Se acredita por línea, hasta el saldo de la factura
-        ({formatGuarani(balance)}); para acreditar algo cobrado, primero se anula el pago.
+        Cargue la nota tal como se emitió fuera del sistema. Se acredita por línea; lo que supere el saldo de la factura
+        ({formatGuarani(Math.max(balance, 0))}) queda como saldo a favor del cliente, sin anular los pagos.
       </p>
       <div className="row">
         <div className="col-12 col-md-4">
@@ -278,12 +285,17 @@ export function CreditNoteFormModal({ invoice, onClose }: { invoice: Invoice; on
           <tfoot>
             <tr className="fw-bold">
               <td colSpan={2}>Total de la nota</td>
-              <td className={`text-end ${total > balance ? 'text-red' : ''}`}>{formatGuarani(total)}</td>
+              <td className="text-end">{formatGuarani(total)}</td>
             </tr>
           </tfoot>
         </table>
       </div>
-      {total > balance && <div className="text-red small mt-1">Supera el saldo de la factura.</div>}
+      {total > Math.max(balance, 0) && (
+        <div className="alert alert-info py-2 mt-2 mb-0" role="status">
+          Supera el saldo de la factura: unos {formatGuarani(total - Math.max(balance, 0))} quedarán como saldo a favor del cliente,
+          para aplicar a otra factura o devolver. El importe exacto lo calcula el sistema al registrar.
+        </div>
+      )}
       {itemErrors.length > 0 && <div className="text-red small mt-1">{itemErrors[0][1][0]}</div>}
     </FormModal>
   )

@@ -2883,6 +2883,60 @@ cobro de una factura que dio origen a un saldo a favor vigente tampoco; las fact
 factura de la OT, pero sí para la entrega y las cuentas por cobrar; el anticipo del dueño nunca se descuenta de la
 factura de la aseguradora (C1-D03).
 
+### 2.202 Saldos a favor, aplicaciones y devoluciones (COB-07 y COB-09, 2026-12-22)
+
+Entrega 1 del [diseño de la Fase 2B](diseno-cob-saldos.md) (2.201), autorizada por el usuario el 2026-12-22. Reglas
+vigentes en 6.53; cambian también 6.28 (nota de crédito), 6.40 (operaciones de SEG-04) y 6.50 (lotes de pago). COB-08
+(anticipos) queda para la entrega 2.
+
+* **Backend:** tablas `client_credits`, `client_credit_applications` y `client_refunds`, y la columna
+  `payment_batches.credit_remainder_amount` (migración `000115`); permisos `client-credits.index|show|apply|refund`
+  (administrador y cajero), `client-credits.cancel|approve-cancel` y `client-refunds.approve` (administrador) en la
+  `000116` y en `RolesAndPermissionsSeeder`. Series `SAF-`, `APL-` y `DEV-`. `ClientCreditService` concentra aplicar,
+  devolver (con `client_refund` y caja abierta si es en efectivo), dar de baja (`client_credit_cancel`), anular
+  aplicaciones y devoluciones, y los saldos que nacen de una nota de crédito o del remanente de un lote.
+  `ClientCreditController` expone la lista (filtros por estado, origen, cliente y antigüedad), el detalle, las acciones y
+  la constancia PDF de la devolución. `Invoice::balance()` suma las aplicaciones recibidas y los saldos a favor nacidos de
+  la factura (`balanceSums()` para las listas) y las precargas de los servicios que lo usan se ampliaron. La nota de
+  crédito ya no rechaza lo que supera el saldo (`CREDIT_NOTE_EXCEEDS_BALANCE` se retira): el excedente pasa a saldo a
+  favor. El lote acepta `credit_remainder` con cero o una factura. El estado de cuenta (6.42) muestra las aplicaciones y
+  los saldos nacidos, y el disponible del cliente; el resumen de la sesión de caja, las devoluciones.
+* **Frontend:** `/client-credits` (lista y detalle, ítem "Saldos a favor" del menú Caja) con aplicar, devolver, dar de
+  baja y anular; tarjeta "Saldos a favor" y filas nuevas del cobro en el detalle de la factura; el excedente de la nota de
+  crédito avisado antes de registrarla; la marca del remanente en el formulario del lote y el saldo en su detalle; el
+  disponible en el estado de cuenta del cliente; las devoluciones en el detalle de la sesión de caja; y el enlace al saldo
+  desde las aprobaciones.
+
+Diferencias con el diseño:
+
+* `INVOICE_HAS_CREDIT_APPLICATIONS` (409, nuevo): una factura emitida con aplicaciones vigentes no se anula; primero se
+  anulan las aplicaciones. El diseño no cubría ese caso.
+* `CLIENT_CREDIT_DATE_INVALID` (422, nuevo): la fecha de la aplicación o de la devolución no puede ser anterior a la del
+  saldo, ni la de la aplicación a la emisión de la factura.
+* La etiqueta de `client_credit_cancel` es "Dar de baja un saldo a favor": "anular" se reserva para la anulación con el
+  origen.
+* Sin seeders de ejemplo para los saldos a favor, como en CON-02 a CON-05: la demo no cambia.
+* La concurrencia en MySQL mostró que, después de una lectura común en la misma transacción, la suma de las aplicaciones
+  podía salir de una foto vieja (REPEATABLE READ) y una nota se anulaba con su saldo ya aplicado. El saldo se bloquea con
+  sus aplicaciones y devoluciones (`lockCredit`, lectura bloqueante) y la guarda de la regla 14 lee con `sharedLock`.
+
+Verificación:
+
+* Backend: `ClientCreditTest` (8 nuevos) y el caso nuevo del remanente en `PaymentBatchTest`; ajustados `CreditNoteTest`,
+  `OperationApprovalTest` y `CancellationTraceTest`. Las carpetas afectadas (`Invoices`, `Payments`, `Cash`, `Clients`,
+  `Reports`, `OperationApprovals`, `Collections`, `Claims`, `Documents`, `Notifications` y `Vehicles`) en verde (306, 9933
+  aserciones), y después de la corrección de los bloqueos `ClientCredits`, `PaymentBatchTest`, `CreditNoteTest`,
+  `OperationApprovals`, `Audit`, `Access`, `Roles` y `Seeders` (84, 2637 aserciones), en SQLite. Migraciones `000115` y
+  `000116` en MySQL 8.4.3 local (subida, `down` y subida). Concurrencia en MySQL 8.4.3, en bases temporales borradas al
+  terminar: el escenario nuevo `saldo` (aplicar, devolver y anular la nota a la vez) falló antes de la corrección y pasó
+  8 de 8 rondas después; `nota`, `lote` y `pagos` en verde. Pint sin pendientes.
+* Frontend: Vitest de los archivos tocados en verde (`ClientCredits.test.tsx` nuevo, 5; lotes, facturas, cajas, clientes
+  y aprobaciones), ESLint y build.
+* Revisión en el navegador (SQLite) con administrador y cajero: lista y detalle de los saldos (con "Dar de baja" y las
+  anulaciones solo para el administrador), las facturas de origen y de destino con sus montos y saldos, el lote con
+  remanente, el estado de cuenta con el disponible, los formularios de aplicar, devolver en efectivo (aviso sin caja
+  abierta) y el lote con la marca del remanente; recepcionista con 403 en `/client-credits` y su detalle.
+
 ---
 
 ## 3. Frontend
