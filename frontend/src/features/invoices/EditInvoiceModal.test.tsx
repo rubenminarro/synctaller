@@ -9,6 +9,7 @@ const draft: Invoice = {
   id: 9,
   number: null,
   status: { value: 'draft', label: 'Borrador' },
+  kind: { value: 'standard', label: 'Factura' },
   work_order_id: 1,
   client_id: 1,
   stamp: { id: null, stamp_number: null, valid_from: null, valid_until: null },

@@ -10,6 +10,7 @@ function invoice(suggestion: string | null): Invoice {
     id: 7,
     number: '001-001-0000007',
     status: { value: 'issued', label: 'Emitida' },
+    kind: { value: 'standard', label: 'Factura' },
     work_order_id: 1,
     client_id: 1,
     stamp: { id: 1, stamp_number: '12345678', valid_from: null, valid_until: null },

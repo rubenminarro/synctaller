@@ -16,6 +16,11 @@ class InvoiceItemResource extends JsonResource
                 'id' => $this->source_id,
             ],
             'allocation_line_id' => $this->allocation_line_id,
+            // COB-08: en la factura final, el anticipo que descuenta la línea (no se edita).
+            'advance_invoice' => $this->advance_invoice_id === null ? null : [
+                'id' => $this->advance_invoice_id,
+                'number' => $this->relationLoaded('advanceInvoice') ? $this->advanceInvoice?->number : null,
+            ],
             'description' => $this->description,
             'quantity' => $this->quantity,
             'tax_rate' => [

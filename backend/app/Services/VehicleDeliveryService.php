@@ -10,6 +10,7 @@ use App\Enums\ReceptionStatus;
 use App\Enums\VehicleDeliveryStatus;
 use App\Enums\WorkOrderStatus;
 use App\Exceptions\VehicleDeliveryException;
+use App\Models\Invoice;
 use App\Models\Reception;
 use App\Models\User;
 use App\Models\Vehicle;
@@ -252,6 +253,9 @@ class VehicleDeliveryService
         }
 
         foreach ($completed as $workOrder) {
+            // COB-08 (regla 18): una factura de anticipo al contado con saldo frena la entrega, como cualquier factura.
+            $this->ensureCashInvoicesPaid($workOrder->advanceInvoices()->where('status', InvoiceStatus::ISSUED)->get());
+
             if ($this->ownerShare->requiresAllocation($workOrder)) {
                 $this->ensureAllocationInvoiced($workOrder);
 
@@ -292,7 +296,17 @@ class VehicleDeliveryService
             );
         }
 
-        foreach ($workOrder->currentInvoices()->where('status', InvoiceStatus::ISSUED)->get() as $invoice) {
+        $this->ensureCashInvoicesPaid($workOrder->currentInvoices()->where('status', InvoiceStatus::ISSUED)->get());
+    }
+
+    /**
+     * Facturas emitidas al contado: sin saldo pendiente.
+     *
+     * @param  iterable<int, Invoice>  $invoices
+     */
+    private function ensureCashInvoicesPaid(iterable $invoices): void
+    {
+        foreach ($invoices as $invoice) {
             if ($invoice->condition === InvoiceCondition::CASH && bccomp($invoice->balance(), '0', 2) > 0) {
                 throw new VehicleDeliveryException(
                     "La factura {$invoice->number} es al contado y tiene saldo pendiente ({$invoice->balance()}).",

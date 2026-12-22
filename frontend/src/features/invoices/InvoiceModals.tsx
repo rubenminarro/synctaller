@@ -144,10 +144,14 @@ export function InvoiceItemModal({ invoice, item, onClose }: { invoice: Invoice;
 
   return (
     <FormModal title="Editar línea" onClose={onClose} onSubmit={() => mutation.mutate()} isSubmitting={mutation.isPending}>
-      <p className="text-secondary">
-        {formatQuantity(item.quantity)} × {formatMoney(item.base_unit_price)} sin IVA (precio de la OT). Con la tasa elegida, el
-        backend recalcula el precio con IVA incluido.
-      </p>
+      {invoice.kind.value === 'advance' ? (
+        <p className="text-secondary">Anticipo de {formatGuarani(item.gross_amount)} con IVA incluido: al cambiar la tasa, el importe se mantiene y el backend recalcula el IVA.</p>
+      ) : (
+        <p className="text-secondary">
+          {formatQuantity(item.quantity)} × {formatMoney(item.base_unit_price)} sin IVA (precio de la OT). Con la tasa elegida, el
+          backend recalcula el precio con IVA incluido.
+        </p>
+      )}
       <TextField
         label="Descripción"
         name="description"

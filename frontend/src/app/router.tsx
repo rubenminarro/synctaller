@@ -26,6 +26,7 @@ import { InventoryPage } from '@/features/inventory/InventoryPage'
 import { InvoiceStampsPage } from '@/features/invoice-stamps/InvoiceStampsPage'
 import { InvoiceDetailPage } from '@/features/invoices/InvoiceDetailPage'
 import { InvoicesPage } from '@/features/invoices/InvoicesPage'
+import { AdvanceInvoicesPage } from '@/features/invoices/AdvanceInvoicesPage'
 import { MaintenanceAlertsPage } from '@/features/maintenance/MaintenanceAlertsPage'
 import { MaintenancePlansPage } from '@/features/maintenance/MaintenancePlansPage'
 import { MechanicsPage } from '@/features/mechanics/MechanicsPage'
@@ -90,6 +91,7 @@ const moduleRoutes: RouteObject[] = [
   guarded('vehicle-deliveries', 'vehicle-deliveries.index', <DeliveriesPage />),
   guarded('vehicle-deliveries/:id', 'vehicle-deliveries.show', <DeliveryDetailPage />),
   guarded('invoices', 'invoices.index', <InvoicesPage />),
+  guarded('advance-invoices', 'invoices.index', <AdvanceInvoicesPage />),
   guarded('invoices/:id', 'invoices.show', <InvoiceDetailPage />),
   guarded('payments', 'payments.index', <PaymentsPage />),
   guarded('cash-summary', 'payments.summary', <CashSummaryPage />),

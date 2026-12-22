@@ -40,7 +40,9 @@ export function CreditNotesCard({ invoice }: { invoice: Invoice }) {
   const [verifying, setVerifying] = useState<CreditNote | null>(null)
   const notes = invoice.credit_notes ?? []
   // COB-09: también sobre lo cobrado; alcanza con que alguna línea tenga algo por acreditar.
-  const canRegister = invoice.status.value === 'issued' && Object.values(creditableByItem(invoice)).some((amount) => amount > 0) && can('invoice-credit-notes.store')
+  // COB-08: un anticipo descontado en la factura final no admite notas ni su anulación (ADVANCE_ALREADY_DEDUCTED).
+  const deducted = Boolean(invoice.deducted_in)
+  const canRegister = !deducted && invoice.status.value === 'issued' && Object.values(creditableByItem(invoice)).some((amount) => amount > 0) && can('invoice-credit-notes.store')
 
   const cancel = useApiMutation((input: CancellationInput) => creditNotesApi.cancel(invoice.id, cancelling?.id ?? 0, input), {
     invalidate: [['invoices'], ['work-orders'], ['operation-approvals']],
@@ -111,7 +113,7 @@ export function CreditNotesCard({ invoice }: { invoice: Invoice }) {
                     Verificar
                   </button>
                 )}
-                {note.status.value === 'registered' && !note.pending_approval && can('invoice-credit-notes.cancel') && (
+                {note.status.value === 'registered' && !note.pending_approval && !deducted && can('invoice-credit-notes.cancel') && (
                   <button type="button" className="btn btn-sm btn-ghost-danger" onClick={() => setCancelling(note)}>
                     <IconBan size={16} className="me-1" aria-hidden="true" />
                     Anular

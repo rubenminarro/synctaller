@@ -19,6 +19,16 @@ class ShowInvoiceResource extends JsonResource
                 'value' => $this->status?->value,
                 'label' => $this->status?->label(),
             ],
+            // COB-08: `standard` o `advance`. En la de anticipo, la factura final vigente que la descuenta (regla 19).
+            'kind' => [
+                'value' => $this->kind?->value,
+                'label' => $this->kind?->label(),
+            ],
+            'deducted_in' => $this->when($this->isAdvance(), fn () => ($final = $this->deductingInvoice()) ? [
+                'id' => $final->id,
+                'number' => $final->number,
+                'status' => $final->status->value,
+            ] : null),
             'work_order_id' => $this->work_order_id,
             'work_order_code' => $this->whenLoaded('workOrder', fn () => $this->workOrder?->code),
             // Versión del reparto que factura (M9); null en el flujo particular.

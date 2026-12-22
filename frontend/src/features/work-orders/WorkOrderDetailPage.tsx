@@ -10,6 +10,7 @@ import { ErrorState, LoadingState } from '@/components/ui/States'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { useAuth } from '@/features/auth/useAuth'
 import { WorkOrderAllocation } from '@/features/allocations/WorkOrderAllocation'
+import { WorkOrderAdvances } from '@/features/invoices/WorkOrderAdvances'
 import { WorkOrderInvoice } from '@/features/invoices/WorkOrderInvoice'
 import { useActiveMechanics } from '@/features/mechanics/api'
 import { receptionVehicleLabel } from '@/features/receptions/api'
@@ -191,6 +192,7 @@ function WorkOrderDetail({ workOrder }: { workOrder: WorkOrder }) {
               </div>
             </div>
             <WorkOrderInvoice workOrder={workOrder} />
+            <WorkOrderAdvances workOrder={workOrder} />
             <LaborCard workOrder={workOrder} />
             {workOrder.economic_summary && <EconomicCard summary={workOrder.economic_summary} />}
           </div>

@@ -170,6 +170,11 @@ Base: `/api`. Todas las respuestas son JSON (el backend fuerza `Accept: applicat
   crédito. Una retención de IVA o renta (M12) cuenta como un pago: el saldo la descuenta y la factura queda en `partial` o
   `paid`. También la aplicación de un saldo a favor (COB-07); lo que una nota de crédito supera del saldo pasa a saldo a
   favor del cliente y vuelve a sumar (`generated_credit_total`): el saldo lo da siempre el backend.
+* **Anticipos (COB-08, reglas 6.54):** una factura de anticipo es una factura con `kind.value = 'advance'`; no entra en
+  `invoices[]` de la OT, que trae aparte `advance_invoices` (con `deducted_in`) y `advance_clients` (a quién se le puede
+  facturar, solo con `invoices.store`). La factura final las descuenta con líneas negativas (`advance_invoice` en la
+  línea), que no se editan. Un anticipo descontado no admite notas de crédito ni anulación: la UI oculta esas acciones,
+  pero el backend decide (`ADVANCE_ALREADY_DEDUCTED`). Lista en `/advance-invoices` (`invoices.index`).
 
 ---
 

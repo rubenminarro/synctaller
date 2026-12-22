@@ -16,6 +16,11 @@ class InvoiceResource extends JsonResource
                 'value' => $this->status?->value,
                 'label' => $this->status?->label(),
             ],
+            // COB-08: `standard` o `advance` (factura de anticipo de la OT).
+            'kind' => [
+                'value' => $this->kind?->value,
+                'label' => $this->kind?->label(),
+            ],
             'work_order_id' => $this->work_order_id,
             'work_order_code' => $this->whenLoaded('workOrder', fn () => $this->workOrder?->code),
             // Versión del reparto que factura (M9); null en el flujo particular.

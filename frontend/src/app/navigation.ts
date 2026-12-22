@@ -6,6 +6,7 @@ import {
   IconBuildingBank,
   IconStack2,
   IconUserDollar,
+  IconCashBanknote,
   IconBuildingWarehouse,
   IconCalendarStats,
   IconCar,
@@ -99,6 +100,7 @@ export const navigation: NavSection[] = [
     title: 'Caja',
     items: [
       { label: 'Facturas', to: '/invoices', icon: IconFileInvoice, permission: 'invoices.index' },
+      { label: 'Anticipos', to: '/advance-invoices', icon: IconCashBanknote, permission: 'invoices.index' },
       { label: 'Cobros', to: '/payments', icon: IconCash, permission: 'payments.index' },
       { label: 'Lotes de pago', to: '/payment-batches', icon: IconStack2, permission: 'payment-batches.index' },
       { label: 'Saldos a favor', to: '/client-credits', icon: IconUserDollar, permission: 'client-credits.index' },
