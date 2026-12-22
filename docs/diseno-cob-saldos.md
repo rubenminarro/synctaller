@@ -4,10 +4,10 @@ Diseño funcional y de datos de la Fase 2B de la línea FCS ([plan](plan-factura
 Fase 2, "2B"). Incorpora las respuestas de la contadora a C-1 y C-2 (historial 2.189) y completa lo que CON-03 dejó
 afuera: el excedente de una transferencia como saldo a favor (C4-D05, [diseño de CON-03](diseno-con-03.md), sección 10).
 
-**Estado:** APROBADO el 2026-12-21 por el usuario, con las diez preguntas de la sección 9 respondidas según la propuesta
+**Estado:** IMPLEMENTADO el 2026-12-22. APROBADO el 2026-12-21 por el usuario, con las diez preguntas de la sección 9 respondidas según la propuesta
 (historial 2.201). Se implementa en dos entregas (sección 8); ninguna empieza sin su autorización. **Entrega 1 (COB-07
-y COB-09) implementada el 2026-12-22** (historial 2.202, reglas 6.53); la entrega 2 (COB-08) espera la confirmación de
-la contadora sobre el formato de la factura final (P-10).
+y COB-09) implementada el 2026-12-22** (historial 2.202, reglas 6.53); la contadora confirmó sin cambios la forma de la
+factura final (P-10, regla 19; historial 2.203) y la **entrega 2 (COB-08) se implementó el 2026-12-22** (historial 2.204, reglas 6.54).
 
 ## 1. Punto de partida
 

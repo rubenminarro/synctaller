@@ -39,7 +39,7 @@ la pantalla del módulo y que su suite pasa, no cada flujo.
 | Facturación | FASE 15 | COMPLETADO | 6.10 | [Facturación y cobros](#facturación-y-cobros) |
 | Pagos | FASE 16 | COMPLETADO | 6.11 | [Facturación y cobros](#facturación-y-cobros) |
 | Caja | FCS Fase 2A (COB-01 a COB-04) | COMPLETADO | 6.41 | [Facturación y cobros](#facturación-y-cobros) |
-| Saldos a favor | FCS Fase 2B (COB-07 y COB-09) | COMPLETADO (los anticipos, COB-08, son la entrega 2) | 6.53 | [Facturación y cobros](#facturación-y-cobros) |
+| Saldos a favor y anticipos | FCS Fase 2B (COB-07 a COB-09) | COMPLETADO | 6.53 y 6.54 | [Facturación y cobros](#facturación-y-cobros) |
 | Conciliación financiera | FCS Fase 3 (CON-01 a CON-05) | COMPLETADO (el excedente de CON-03 llegó con COB-07) | 6.48 a 6.52 | [Facturación y cobros](#facturación-y-cobros) |
 | Entrega del vehículo | FASE 17 | COMPLETADO | 6.12 | [Postventa y reportes](#postventa-reportes-y-avisos) |
 | Historial del vehículo | FASE 18 | COMPLETADO | 6.13 | [Postventa y reportes](#postventa-reportes-y-avisos) |
@@ -268,16 +268,16 @@ Todos **COMPLETADOS** según el [criterio](#criterio), salvo la caja (**EN DESAR
 | Depende de | Pagos, pagos a proveedores, autorización adicional (SEG-04); el estado de cuenta, de `FinancialLedgerQuery` (FAC-07) y del reporte de cuentas por cobrar |
 | Tests | `CashRegister` 6, `CashSession` 8, `CashOperations` 4, `ClientStatement` 6, `CollectionAction` 9; escenarios `apertura` y `cierre` de `billing_concurrency.php` |
 
-### Saldos a favor (FCS Fase 2B, COB-07 y COB-09)
+### Saldos a favor y anticipos (FCS Fase 2B, COB-07 a COB-09)
 
 | Campo | Detalle |
 |---|---|
-| Objetivo | Lo que el taller le debe al cliente: nace de una nota de crédito sobre lo cobrado o del remanente de un lote, y se aplica a otra factura o se devuelve ([diseño](diseno-cob-saldos.md)) |
-| Implementado | COB-07 y COB-09 (2026-12-22, historial 2.202): saldos a favor `SAF-` (nota de crédito que supera el saldo de la factura, sin anular el pago; remanente de un lote de pago, con una factura o ninguna), aplicación `APL-` a una factura del mismo cliente, devolución `DEV-` en efectivo (siempre con caja), transferencia o cheque, con comprobante para la firma y la política `client_refund` (SEG-04), baja administrativa del disponible (`client_credit_cancel`), anulación de aplicaciones y devoluciones, `balance()` con lo aplicado y lo generado, y el disponible en el estado de cuenta; pantallas `/client-credits` (lista con antigüedad y detalle), saldos a favor en la factura, el lote y la caja, y aviso del excedente al registrar la nota |
-| Pendiente | COB-08 (anticipos con factura de anticipo y factura final por la diferencia), entrega 2: espera la confirmación de la contadora sobre el formato de la factura final (P-10) |
-| Reglas | `reglas-de-negocio.md` 6.53 (y 6.28, 6.40 y 6.50) |
+| Objetivo | Lo que el taller le debe al cliente: nace de una nota de crédito sobre lo cobrado o del remanente de un lote, y se aplica a otra factura o se devuelve; y los anticipos, con su factura de anticipo y la factura final por la diferencia ([diseño](diseno-cob-saldos.md)) |
+| Implementado | COB-07 y COB-09 (2026-12-22, historial 2.202): saldos a favor `SAF-` (nota de crédito que supera el saldo de la factura, sin anular el pago; remanente de un lote de pago, con una factura o ninguna), aplicación `APL-` a una factura del mismo cliente, devolución `DEV-` en efectivo (siempre con caja), transferencia o cheque, con comprobante para la firma y la política `client_refund` (SEG-04), baja administrativa del disponible (`client_credit_cancel`), anulación de aplicaciones y devoluciones, `balance()` con lo aplicado y lo generado, y el disponible en el estado de cuenta; pantallas `/client-credits` (lista con antigüedad y detalle), saldos a favor en la factura, el lote y la caja, y aviso del excedente al registrar la nota. COB-08 (2026-12-22, historial 2.204): factura de anticipo (`kind = advance`) desde la OT para el dueño o un responsable del siniestro, línea de descuento obligatoria en la factura final (también desde el reparto) por el anticipo emitido menos sus notas, límite por tasa de IVA, anticipo descontado bloqueado para notas y anulación, saldo a favor de un anticipo atado a su OT y la entrega frenada por un anticipo de contado con saldo; tarjeta "Anticipos" en la OT, línea de descuento y aviso en el detalle de la factura y pantalla `/advance-invoices` (pendientes con antigüedad y descontados) |
+| Pendiente | Nada de la fase. Fuera de alcance (diseño, sección 10): aplicación automática, pasar un anticipo entre dueño y aseguradora y alertas por antigüedad |
+| Reglas | `reglas-de-negocio.md` 6.53 y 6.54 (y 6.28, 6.40 y 6.50) |
 | Depende de | Facturación, notas de crédito, lotes de pago, caja (COB-03) y autorización adicional (SEG-04) |
-| Tests | `ClientCredit` 8; `PaymentBatch` 13 (con el remanente); escenario `saldo` de `billing_concurrency.php` |
+| Tests | `ClientCredit` 8; `PaymentBatch` 13 (con el remanente); `AdvanceInvoice` 5 y `AdvanceAllocation` 1; escenarios `saldo` y `anticipo` de `billing_concurrency.php` |
 
 ### Conciliación financiera (FCS Fase 3, CON-01 a CON-05)
 

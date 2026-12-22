@@ -87,6 +87,8 @@ class ClientCreditService
             'origin' => ClientCreditOrigin::CREDIT_NOTE,
             'invoice_credit_note_id' => $creditNote->id,
             'source_invoice_id' => $invoice->id,
+            // COB-08 (regla 6, C1-D03): el saldo que nace de un anticipo solo se aplica a la misma OT.
+            'work_order_id' => $invoice->isAdvance() ? $invoice->work_order_id : null,
             'credit_date' => $creditNote->issue_date,
             'amount' => $amount,
             'status' => ClientCreditStatus::REGISTERED,

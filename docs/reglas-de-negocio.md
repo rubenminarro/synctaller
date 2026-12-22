@@ -1979,3 +1979,57 @@ Los anticipos (COB-08) son la entrega 2.
   (anular aplicaciones y devoluciones y dar de baja), `client-credits.approve-cancel` y `client-refunds.approve` (solo
   administrador). Migración `000116` para los talleres existentes; las tablas y `payment_batches.credit_remainder_amount`,
   en `000115`.
+
+## 6.54 Anticipos
+
+Tarea COB-08 de la línea FCS, Fase 2B, entrega 2 ([`diseno-cob-saldos.md`](diseno-cob-saldos.md), reglas 17 a 25; forma
+de la factura final confirmada por la contadora, historial 2.203). Implementado el 2026-12-22 (historial 2.204;
+`AdvanceInvoiceService`).
+
+* **Factura de anticipo** (`invoices.kind = advance`; `standard` en las demás): cobrar un anticipo hace nacer el IVA, así
+  que se documenta con una factura (C1-D01), no con un saldo a favor. Se genera en borrador desde la OT
+  (`POST work-orders/{id}/advance-invoices`, permiso `invoices.store`) con cliente, importe **con IVA incluido** (entero),
+  tasa de IVA (por defecto `invoice.default_tax_rate`, P-2) y descripción (por defecto "Anticipo OT-…"). Una sola línea,
+  con origen en la OT. Condición: a crédito con el plazo de la aseguradora si el cliente es una aseguradora; si no, al
+  contado. Después sigue el circuito de cualquier factura: emisión con timbrado, cobro, notas de crédito y anulación. En el
+  borrador, cambiar la tasa mantiene el importe con IVA y recalcula la base.
+* **Quién puede recibir un anticipo** (`ADVANCE_INVOICE_NOT_ALLOWED`, 422): el dueño de la recepción y, si la OT lleva
+  reparto, el cliente de la aseguradora del siniestro y los clientes de las líneas del reparto confirmado. Tampoco en una
+  OT cancelada ni para un cliente que ya tiene su factura final vigente en la OT. El detalle de la OT trae
+  `advance_clients` (con `invoices.store`; sin los que ya tienen su factura final) y `advance_invoices` (con `invoices.show`, también las anuladas, con
+  `deducted_in`).
+* **No es la factura de la OT** (regla 18): `WORK_ORDER_ALREADY_INVOICED`, `invoice`, `invoices` e `invoices_count` del
+  detalle de la OT y del historial del vehículo, la factura por responsable del reparto y el control de los repartos
+  (INT-01) solo miran las facturas `standard`. Sí cuenta para las cuentas por cobrar, el estado de cuenta, el resumen del
+  siniestro (`billing.invoices[].kind`) y la **entrega**: una factura de anticipo de contado emitida con saldo la frena
+  (`DELIVERY_INVOICE_NOT_PAID`).
+* **Factura final por la diferencia** (reglas 19 y 20): al generar la factura de la OT (`POST work-orders/{id}/invoice`)
+  o la de un cliente desde el reparto, se agrega una **línea de descuento** por cada factura de anticipo **emitida** de la
+  misma OT y el mismo cliente: "Anticipo, factura 001-001-…", cantidad 1, su misma tasa de IVA y, en negativo, su total
+  menos sus notas de crédito registradas (`invoice_items.advance_invoice_id`; origen, la factura de anticipo). Un anticipo
+  ya acreditado entero no deja línea. `INVOICE_TOTAL_MISMATCH` se controla sobre las líneas de la OT, antes de los
+  descuentos. La línea no se edita (`ADVANCE_LINE_NOT_EDITABLE`, 422) y desaparece con el borrador si este se elimina.
+  En el siniestro, el anticipo del dueño solo baja de la factura del dueño y el de la aseguradora, de la suya (regla 22).
+* **Bloqueos de la factura final:** un anticipo en borrador del cliente → `ADVANCE_INVOICE_DRAFT` (409): se emite o se
+  elimina antes (P-3). Si los anticipos superan lo que la factura final tiene **a una misma tasa de IVA** →
+  `ADVANCE_EXCEEDS_INVOICE` (422, con el excedente y la tasa en el mensaje): la base gravada de cada tasa no puede quedar
+  negativa. Lo que sobra se acredita con una nota de crédito sobre la factura de anticipo (6.28; si estaba cobrada, nace
+  un saldo a favor, 6.53).
+* **Anticipo descontado** (regla 21): mientras la factura final que lo descuenta esté vigente (borrador o emitida), la
+  factura de anticipo no se anula ni recibe notas de crédito, ni se anulan las que ya tenía (`ADVANCE_ALREADY_DEDUCTED`,
+  409). Un anticipo emitido con saldo sin cobrar se descuenta igual: lo que falta se sigue debiendo en él (P-3).
+* **Saldo a favor de un anticipo:** el que nace de una nota de crédito sobre una factura de anticipo guarda la OT
+  (`client_credits.work_order_id`) y solo se aplica a facturas de esa OT (`CLIENT_CREDIT_OTHER_OPERATION`, 6.53). Con la
+  OT cancelada, el anticipo no baja de nada: nota de crédito y devolución (regla 23).
+* **Lista de anticipos** (`GET advance-invoices`, permiso `invoices.index`; regla 24): filtros `search` (número, cliente,
+  RUC/CI u OT), `status`, `client_id`, `work_order_id` y `deducted` (`true` o `false`); cada fila trae `work_order`
+  (código y estado), `deducted_in` (factura final vigente e importe descontado) y `age_days` (días desde la emisión, solo
+  si está emitida y sin descontar). Sin alertas automáticas (P-8). Nada se da de baja solo.
+* **Concurrencia** (regla 25): OT → facturas de anticipo de la OT (por id) → factura final. Emitir o anular una factura
+  de anticipo bloquea primero su OT, porque MySQL comprueba la clave foránea de `invoices.work_order_id` al cambiar el
+  estado; las guardas leen las líneas de descuento con `sharedLock` y en dos consultas (una subconsulta no hereda el
+  bloqueo). Escenario `anticipo` de `tests/Manual/billing_concurrency.php`.
+* **Datos:** migración `000117` (`invoices.kind` con el índice `work_order_id, kind`, e `invoice_items.advance_invoice_id`).
+  Sin permisos ni series nuevas: la factura de anticipo usa el timbrado y la numeración de las facturas. El PDF es el de
+  cualquier factura; la descripción de la línea identifica el anticipo. `InvoiceResource` y `ShowInvoiceResource` traen
+  `kind`; `ShowInvoiceResource`, `deducted_in` en una factura de anticipo, y cada línea, `advance_invoice`.

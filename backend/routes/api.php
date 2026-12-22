@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\SensitiveOperation;
+use App\Http\Controllers\Api\AdvanceInvoiceController;
 use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BankAccountController;
@@ -285,6 +286,11 @@ Route::middleware('auth:sanctum')->scopeBindings()->group(function () {
     Route::patch('establishments/{establishment}', [EstablishmentController::class, 'update'])->name('establishments.update');
 
     Route::post('work-orders/{workOrder}/invoice', [InvoiceController::class, 'storeFromWorkOrder'])->name('work-orders.invoice.store');
+
+    // COB-08: facturas de anticipo de la OT; después siguen el circuito de cualquier factura.
+    Route::post('work-orders/{workOrder}/advance-invoices', [AdvanceInvoiceController::class, 'store'])->name('work-orders.advance-invoices.store');
+
+    Route::get('advance-invoices', [AdvanceInvoiceController::class, 'index'])->name('advance-invoices.index');
 
     Route::get('invoices', [InvoiceController::class, 'index'])->name('invoices.index');
 

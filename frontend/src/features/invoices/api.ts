@@ -12,6 +12,8 @@ export type InvoiceCondition = 'cash' | 'credit'
 /** `credited`: saldada solo con notas de crédito registradas, sin pagos (P10). */
 export type InvoicePaymentStatus = 'unpaid' | 'partial' | 'paid' | 'credited'
 export type TaxRate = 0 | 5 | 10
+/** COB-08: `advance` es una factura de anticipo; no cuenta como la factura de la OT (reglas 6.54). */
+export type InvoiceKind = 'standard' | 'advance'
 
 /** Línea de la factura: precios con IVA incluido, en guaraníes; `base_unit_price` es el precio sin IVA de la OT. */
 export interface InvoiceItem {
@@ -25,6 +27,8 @@ export interface InvoiceItem {
   gross_amount: string
   discount: string
   total: string
+  /** COB-08: en la factura final, la línea que descuenta un anticipo (total negativo; no se edita). */
+  advance_invoice: { id: number; number?: string | null } | null
 }
 
 export type CustomerContactField = 'address' | 'phone' | 'email'
@@ -41,6 +45,7 @@ export interface InvoiceSummary {
   /** null hasta emitir. */
   number: string | null
   status: { value: InvoiceStatus; label: string }
+  kind: { value: InvoiceKind; label: string }
   work_order_id: number
   work_order_code?: string
   client_id: number
@@ -78,6 +83,9 @@ export interface Invoice {
   id: number
   number: string | null
   status: { value: InvoiceStatus; label: string }
+  kind: { value: InvoiceKind; label: string }
+  /** COB-08: solo en una factura de anticipo; la factura final vigente que la descuenta, o `null`. */
+  deducted_in?: { id: number; number: string | null; status: InvoiceStatus } | null
   work_order_id: number
   work_order_code?: string
   client_id: number
@@ -413,6 +421,42 @@ export const invoicesApi = {
   pdf: (invoice: Pick<Invoice, 'id' | 'number'>) => downloadFile(`/invoices/${invoice.id}/pdf`, `factura-${invoice.number ?? invoice.id}.pdf`),
   /** FAC-06: historial desde la auditoría, 25 por página, lo más reciente primero. Permiso `invoices.history`. */
   history: (id: number, page: number) => getPage<InvoiceHistoryEntry>(`/invoices/${id}/history`, { page }),
+}
+
+/** COB-08: `AdvanceInvoiceResource` (lista de anticipos). Guaraníes, con IVA incluido. */
+export interface AdvanceInvoiceSummary extends InvoiceSummary {
+  work_order: { id: number; code: string; status: { value: string; label: string } } | null
+  /** La factura final vigente que lo descuenta, con el importe descontado (negativo). */
+  deducted_in: { id: number; number: string | null; status: InvoiceStatus; amount: string } | null
+  /** Días desde la emisión; solo si está emitida y todavía no se descontó (regla 24). */
+  age_days: number | null
+}
+
+export interface AdvanceInvoiceInput {
+  client_id: number
+  /** Importe con IVA incluido, en guaraníes enteros. */
+  amount: number
+  /** Sin tasa: la de `invoice.default_tax_rate`. */
+  tax_rate: TaxRate | null
+  description: string | null
+}
+
+/** Cuerpo de `POST /work-orders/{id}/advance-invoices` desde los campos del formulario (texto). */
+export function advanceInvoiceInput(values: { clientId: string; amount: string; taxRate: string; description: string }): AdvanceInvoiceInput {
+  const amount = Number(values.amount)
+
+  return {
+    client_id: Number(values.clientId),
+    amount: Number.isFinite(amount) ? Math.trunc(amount) : 0,
+    tax_rate: values.taxRate === '' ? null : (Number(values.taxRate) as TaxRate),
+    description: values.description.trim() === '' ? null : values.description.trim(),
+  }
+}
+
+export const advanceInvoicesApi = {
+  list: (params: ListParams) => getPage<AdvanceInvoiceSummary>('/advance-invoices', params),
+  /** Borrador de una factura de anticipo de la OT, para uno de sus responsables (`advance_clients`). */
+  create: (workOrderId: number, body: AdvanceInvoiceInput) => postData<Invoice>(`/work-orders/${workOrderId}/advance-invoices`, body),
 }
 
 /**

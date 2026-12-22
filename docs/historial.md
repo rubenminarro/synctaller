@@ -2937,6 +2937,74 @@ Verificación:
   remanente, el estado de cuenta con el disponible, los formularios de aplicar, devolver en efectivo (aviso sin caja
   abierta) y el lote con la marca del remanente; recepcionista con 403 en `/client-credits` y su detalle.
 
+### 2.203 Confirmación de la contadora sobre la factura final con anticipos (P-10, 2026-12-22)
+
+El usuario informó el 2026-12-22 que la contadora confirmó, sin cambios, la forma de la factura final que propuso el
+[diseño](diseno-cob-saldos.md) (P-10, regla 19): una línea de descuento por cada factura de anticipo emitida de la misma OT
+y el mismo cliente, por su total menos sus notas de crédito, en negativo, con la misma tasa de IVA del anticipo y el
+número de su factura en la descripción; el usuario no la elige ni la edita. Con eso la entrega 2 (COB-08) queda sin
+bloqueo, y el usuario la autorizó ese mismo día.
+
+### 2.204 Anticipos con factura de anticipo y factura final por la diferencia (COB-08, 2026-12-22)
+
+Entrega 2 del [diseño de la Fase 2B](diseno-cob-saldos.md) (2.201), autorizada por el usuario el 2026-12-22 con la forma de
+la factura final confirmada por la contadora (2.203). Reglas vigentes en 6.54. Con ella la Fase 2B queda completa.
+
+* **Backend:** migración `000117` (`invoices.kind`, `standard` o `advance`, con el índice `work_order_id, kind`, e
+  `invoice_items.advance_invoice_id`), enum `InvoiceKind`, `AdvanceInvoiceService` (alta del borrador, responsables,
+  líneas de descuento, control por tasa y lista) y `AdvanceInvoiceController` (`POST work-orders/{id}/advance-invoices`,
+  `GET advance-invoices`). `InvoiceService` agrega las líneas de descuento al generar la factura de la OT y la del
+  reparto, rechaza editarlas y, en un anticipo, mantiene el importe con IVA al cambiar la tasa. Las facturas de anticipo
+  quedan fuera de `currentInvoice(s)` de la OT y de `WORK_ORDER_ALREADY_INVOICED`. Notas de crédito y anulación de un
+  anticipo descontado se rechazan; el saldo a favor que nace de un anticipo guarda la OT; la entrega exige cobrado un
+  anticipo de contado; el resumen del siniestro y el historial de la factura muestran el tipo.
+* **Frontend:** tarjeta "Anticipos" en el detalle de la OT (lista con su estado, saldo y factura que lo descuenta, y el
+  modal para generarlo: cliente, importe con IVA, tasa y descripción); en el detalle de la factura, el tipo en el
+  pretítulo y la tarjeta, el aviso del anticipo (en borrador, pendiente o descontado), la línea de descuento con el enlace
+  al anticipo y sin edición, y sin "Anular" ni notas de crédito en un anticipo descontado; pantalla `/advance-invoices`
+  (ítem "Anticipos" del menú Caja, `invoices.index`) con filtros por estado y descuento, la OT y su estado y la antigüedad
+  de los pendientes.
+
+Diferencias con el diseño:
+
+* `ADVANCE_EXCEEDS_INVOICE` se controla **por tasa de IVA**, no solo sobre el total: un anticipo al 5 % no puede bajar de
+  una factura final que no tiene esa tasa, porque su base gravada quedaría negativa. El mensaje dice el excedente y la tasa.
+* `ADVANCE_LINE_NOT_EDITABLE` (422, nuevo): la línea de descuento no se edita. El diseño decía que el usuario no la edita,
+  sin código.
+* Tampoco se anula una nota de crédito de un anticipo descontado (`ADVANCE_ALREADY_DEDUCTED`): cambiaría el importe que la
+  factura final ya descontó.
+* Responsables a los que se les puede facturar un anticipo: el dueño y, con reparto, la aseguradora del siniestro y los
+  clientes del reparto confirmado (el diseño decía "con porción en el reparto vigente o en el presupuesto"). Al cliente
+  con su factura final vigente no se le ofrece (`advance_clients`).
+* Condición del anticipo: a crédito con el plazo de la aseguradora si el cliente es una aseguradora, al contado si no.
+* Sin permiso nuevo: la lista usa `invoices.index`, así que la recepcionista también la ve (como las facturas).
+* Sin seeders de ejemplo: la demo no cambia.
+* La concurrencia en MySQL mostró dos problemas que SQLite no muestra. Anular un anticipo mientras se generaba la factura
+  final hacía un deadlock: el cambio de estado reescribe el índice `(work_order_id, status)` y MySQL bloquea la OT para
+  comprobar la clave foránea, después de la factura. Emitir o anular una factura de anticipo bloquea ahora primero su OT
+  (el orden de la regla 25), y el índice nuevo no lleva `status`. Además, la guarda del anticipo descontado leía las líneas
+  con una subconsulta, que no hereda el bloqueo de la consulta exterior y salía de una foto vieja: se anulaba el anticipo
+  ya descontado. Se lee en dos consultas con `sharedLock`.
+
+Verificación:
+
+* Backend: `AdvanceInvoiceTest` (5 nuevos) y `AdvanceAllocationTest` (1 nuevo, siniestro con anticipo del dueño y entrega);
+  las carpetas afectadas (`Invoices`, `Deliveries`, `Claims`, `ClientCredits`, `WorkOrders`, `Audit`, `Access`, `Roles`,
+  `Seeders`, `Reports` y `Vehicles`) en verde (287, 9461 aserciones), en SQLite, y `AdvanceInvoiceTest` otra vez después
+  de la corrección de `advance_clients`. La CI sobre MySQL encontró que `advance_clients` usaba `distinct()` sobre una
+  relación ordenada por `id`, que MySQL rechaza y SQLite no; se quitó (los repetidos ya se descartan en PHP) y `Claims`,
+  `Invoices`, `Deliveries`, `WorkOrders`, `ClientCredits` y `Vehicles` pasaron en MySQL 8.4.3 local (225 tests, 7636
+  aserciones). Migración `000117` en MySQL 8.4.3 local (subida, `down` y subida). Concurrencia en MySQL 8.4.3, en
+  bases temporales borradas al terminar: el escenario nuevo `anticipo` (generar la factura final contra notas de crédito
+  y la anulación del anticipo) falló antes de las correcciones y pasó 8 de 8 rondas después, con los tres resultados
+  (gana la anulación, gana la nota o gana la factura final); `emision`, `nota` y `saldo` en verde. Pint sin pendientes.
+* Frontend: Vitest de `src/features/invoices` en verde (27, con `WorkOrderAdvances.test.tsx` nuevo y los casos de
+  anticipo del detalle), ESLint y build.
+* Revisión en el navegador (SQLite) con administrador, cajero y recepcionista: el modal y el borrador del anticipo, el
+  anticipo descontado con su aviso y sin acciones, la factura final con la línea negativa (583.000 − 50.000 = 533.000) y
+  sin edición, la tarjeta de la OT y la lista con sus filtros; la recepcionista ve la lista y la tarjeta sin el botón. La
+  revisión encontró que se ofrecía un anticipo al cliente que ya tenía su factura final; se corrigió `advance_clients`.
+
 ---
 
 ## 3. Frontend

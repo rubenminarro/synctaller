@@ -264,6 +264,8 @@ class ClaimSummaryService
                 return [
                     'invoice_id' => $invoice->id,
                     'number' => $invoice->number,
+                    // COB-08: la de anticipo suma con la final, que va por la diferencia.
+                    'kind' => $invoice->kind->value,
                     'status' => $invoice->status->value,
                     'status_label' => $invoice->status->label(),
                     'work_order_code' => $invoice->workOrder?->code,

@@ -14,6 +14,7 @@ const issued: Invoice = {
   id: 7,
   number: '001-001-0000007',
   status: { value: 'issued', label: 'Emitida' },
+  kind: { value: 'standard', label: 'Factura' },
   work_order_id: 1,
   client_id: 1,
   stamp: { id: 1, stamp_number: '12345678', valid_from: null, valid_until: null },
@@ -122,5 +123,48 @@ describe('copia de los datos del emisor (FAC-01)', () => {
 
     expect(await screen.findByText(/Emitida en un mes anterior/)).toBeInTheDocument()
     expect(screen.queryByText(/anterior a la copia de los datos del emisor/)).not.toBeInTheDocument()
+  })
+})
+
+describe('anticipos (COB-08)', () => {
+  const line = (id: number, total: string, advance: { id: number; number: string } | null) => ({
+    id,
+    source: { type: advance ? 'invoice' : 'work_order_item', id },
+    description: advance ? `Anticipo, factura ${advance.number}` : 'Cambio de aceite',
+    quantity: '1.000',
+    tax_rate: { value: 10 as const, label: 'IVA 10%' },
+    base_unit_price: total,
+    unit_price: total,
+    gross_amount: total,
+    discount: '0',
+    total,
+    advance_invoice: advance,
+  })
+
+  it('un anticipo descontado remite a la factura final y no ofrece anular', async () => {
+    renderPage({
+      ...issued,
+      issue_date: '2026-11-25',
+      is_cancellable: true,
+      kind: { value: 'advance', label: 'Factura de anticipo' },
+      deducted_in: { id: 12, number: '001-001-0000012', status: 'issued' },
+    })
+
+    expect(await screen.findByText(/Factura de anticipo descontada en la factura/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '001-001-0000012' })).toHaveAttribute('href', '/invoices/12')
+    expect(screen.queryByRole('button', { name: 'Anular' })).not.toBeInTheDocument()
+  })
+
+  it('la línea que descuenta el anticipo enlaza a él y no se edita', async () => {
+    renderPage({
+      ...issued,
+      number: null,
+      status: { value: 'draft', label: 'Borrador' },
+      items: [line(1, '225781.00', null), line(2, '-110000.00', { id: 5, number: '001-001-0000005' })],
+    })
+
+    expect(await screen.findByRole('link', { name: 'Ver la factura de anticipo' })).toHaveAttribute('href', '/invoices/5')
+    expect(screen.getByRole('button', { name: 'Editar Cambio de aceite' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Editar Anticipo/ })).not.toBeInTheDocument()
   })
 })

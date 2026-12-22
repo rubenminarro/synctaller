@@ -7,6 +7,7 @@ use App\Enums\CancellationReasonCode;
 use App\Enums\CreditNoteReasonCode;
 use App\Enums\CreditNoteStatus;
 use App\Enums\InvoiceCondition;
+use App\Enums\InvoiceKind;
 use App\Enums\InvoiceStatus;
 use App\Enums\OperationApprovalStatus;
 use App\Enums\PaymentMethod;
@@ -46,7 +47,7 @@ class InvoiceHistoryService
     /** Campos que no se muestran: identificadores internos, marcas técnicas y quién (ya va en el usuario del registro). */
     private const HIDDEN = [
         'id', 'created_at', 'updated_at', 'deleted_at', 'invoice_id', 'invoice_credit_note_id', 'invoice_item_id',
-        'work_order_id', 'allocation_id', 'allocation_line_id', 'client_id', 'invoice_stamp_id', 'source_type',
+        'work_order_id', 'allocation_id', 'allocation_line_id', 'advance_invoice_id', 'client_id', 'invoice_stamp_id', 'source_type',
         'source_id', 'approvable_type', 'approvable_id', 'issuer_snapshot', 'receipt_sequence', 'registered_key', 'path',
         'sha256', 'created_by', 'issued_by', 'cancelled_by', 'registered_by', 'verified_by', 'uploaded_by', 'deleted_by',
         'requested_by', 'decided_by',
@@ -54,6 +55,7 @@ class InvoiceHistoryService
 
     private const LABELS = [
         'status' => 'Estado',
+        'kind' => 'Tipo',
         'number' => 'Número',
         'stamp_number' => 'Timbrado',
         'stamp_valid_from' => 'Inicio de vigencia del timbrado',
@@ -360,6 +362,7 @@ class InvoiceHistoryService
                 default => null,
             },
             'condition' => InvoiceCondition::class,
+            'kind' => InvoiceKind::class,
             'method' => PaymentMethod::class,
             'tax' => WithholdingTax::class,
             'tax_rate' => TaxRate::class,

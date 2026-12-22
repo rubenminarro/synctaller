@@ -2,7 +2,10 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\InvoiceStatus;
+use App\Models\Client;
 use App\Models\Invoice;
+use App\Services\AdvanceInvoiceService;
 use App\Services\AllocationService;
 use App\Services\OwnerShareService;
 use App\Services\WorkOrderClosingService;
@@ -89,6 +92,30 @@ class ShowWorkOrderResource extends JsonResource
             'invoices_count' => $this->when(
                 $this->relationLoaded('currentInvoice') && (bool) $request->user()?->can('invoices.show'),
                 fn () => $this->resource->currentInvoices()->count()
+            ),
+            // COB-08: facturas de anticipo de la OT (también las anuladas) y los clientes que admiten uno (regla 17). No
+            // cuentan en `invoice` ni en `invoices`.
+            'advance_invoices' => $this->when(
+                $this->relationLoaded('currentInvoice') && (bool) $request->user()?->can('invoices.show'),
+                function () {
+                    $advances = $this->resource->advanceInvoices()->with('deductingItems.invoice')->get();
+                    $rows = self::invoices($advances);
+
+                    return $advances->values()->map(function (Invoice $advance, int $i) use ($rows) {
+                        $final = $advance->deductingItems
+                            ->map(fn ($item) => $item->invoice)
+                            ->first(fn (?Invoice $invoice) => in_array($invoice?->status, InvoiceStatus::currentStatuses(), true));
+
+                        return [...$rows[$i], 'deducted_in' => $final ? ['id' => $final->id, 'number' => $final->number] : null];
+                    })->all();
+                }
+            ),
+            'advance_clients' => $this->when(
+                $this->relationLoaded('currentInvoice') && (bool) $request->user()?->can('invoices.store'),
+                // Sin los clientes que ya tienen su factura final vigente: a ellos no se les factura un anticipo (regla 17).
+                fn () => Client::withTrashed()->whereIn('id', app(AdvanceInvoiceService::class)->responsibleClientIds($this->resource))
+                    ->whereNotIn('id', $this->resource->invoices()->current()->standard()->select('client_id'))
+                    ->get()->map(fn (Client $client) => ['id' => $client->id, 'name' => $client->display_name])->values()->all()
             ),
             // Costos y margen: solo con permiso (no visibles para el mecánico).
             'economic_summary' => $this->when(

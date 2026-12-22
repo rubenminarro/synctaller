@@ -61,8 +61,10 @@ class AllocationBillingService
             ->orderBy('id')
             ->get()
             ->filter(function (Invoice $invoice) {
-                $credited = $this->creditedByInvoiceItem($invoice->items->pluck('id'));
-                $net = $invoice->items->reduce(fn (string $sum, InvoiceItem $item) => bcadd($sum, bcsub(Decimal::of($item->base_total, 2), $credited[$item->id] ?? '0.00', 2), 2), '0.00');
+                // COB-08: la línea de descuento de un anticipo no es facturado del reparto.
+                $items = $invoice->items->whereNull('advance_invoice_id');
+                $credited = $this->creditedByInvoiceItem($items->pluck('id'));
+                $net = $items->reduce(fn (string $sum, InvoiceItem $item) => bcadd($sum, bcsub(Decimal::of($item->base_total, 2), $credited[$item->id] ?? '0.00', 2), 2), '0.00');
 
                 return bccomp($net, '0', 2) > 0;
             })

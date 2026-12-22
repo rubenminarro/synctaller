@@ -22,6 +22,7 @@ class InvoiceItem extends Model
         'source_type',
         'source_id',
         'allocation_line_id',
+        'advance_invoice_id',
         'description',
         'quantity',
         'base_unit_price',
@@ -75,6 +76,19 @@ class InvoiceItem extends Model
     public function invoice(): BelongsTo
     {
         return $this->belongsTo(Invoice::class);
+    }
+
+    /**
+     * En la factura final: el anticipo que descuenta esta línea (COB-08, regla 19).
+     */
+    public function advanceInvoice(): BelongsTo
+    {
+        return $this->belongsTo(Invoice::class, 'advance_invoice_id');
+    }
+
+    public function isAdvanceDeduction(): bool
+    {
+        return $this->advance_invoice_id !== null;
     }
 
     public function source(): MorphTo

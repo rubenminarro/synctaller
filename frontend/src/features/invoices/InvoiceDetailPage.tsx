@@ -79,7 +79,7 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
   return (
     <>
       <PageHeader
-        pretitle={`Factura · ${invoice.condition.label}`}
+        pretitle={`${invoice.kind.value === 'advance' ? invoice.kind.label : 'Factura'} · ${invoice.condition.label}`}
         title={`${invoice.number ?? `Borrador #${invoice.id}`} · ${invoice.customer.name}`}
         actions={
           <>
@@ -107,7 +107,7 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
                 Emitir
               </button>
             )}
-            {invoice.is_cancellable && !invoice.pending_approval && can('invoices.cancel') && (
+            {invoice.is_cancellable && !invoice.pending_approval && !invoice.deducted_in && can('invoices.cancel') && (
               <button type="button" className="btn btn-outline-danger" onClick={() => setDialog('cancel')}>
                 <IconBan size={18} className="me-1" aria-hidden="true" />
                 Anular
@@ -124,6 +124,7 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
       />
       <PageBody>
         {draft && <MissingCustomerDataAlert invoice={invoice} />}
+        <AdvanceNotice invoice={invoice} />
         {invoice.pending_approval && <PendingApprovalNotice pending={invoice.pending_approval} invalidate={[['invoices']]} />}
         {invoice.issuer_snapshot_available === false && (
           <div className="alert alert-info" role="status">
@@ -255,13 +256,41 @@ function MissingCustomerDataAlert({ invoice }: { invoice: Invoice }) {
   )
 }
 
+/**
+ * COB-08 (reglas 6.54): una factura de anticipo descontada en la factura final ya no admite notas de crédito ni
+ * anulación; una en borrador frena la factura final de su cliente.
+ */
+function AdvanceNotice({ invoice }: { invoice: Invoice }) {
+  if (invoice.kind.value !== 'advance') return null
+
+  if (invoice.deducted_in) {
+    return (
+      <div className="alert alert-info" role="status">
+        Factura de anticipo descontada en la factura{' '}
+        <Link to={`/invoices/${invoice.deducted_in.id}`}>{invoice.deducted_in.number ?? `en borrador #${invoice.deducted_in.id}`}</Link>. Mientras esa
+        factura esté vigente, el anticipo no admite notas de crédito ni anulación.
+      </div>
+    )
+  }
+
+  if (invoice.status.value === 'cancelled') return null
+
+  return (
+    <div className="alert alert-info" role="status">
+      {invoice.status.value === 'draft'
+        ? 'Factura de anticipo en borrador: mientras no se emita o se elimine, no se puede generar la factura final de este cliente.'
+        : 'Factura de anticipo: se descuenta en la factura final de la OT de este mismo cliente.'}
+    </div>
+  )
+}
+
 function InvoiceDataCard({ invoice }: { invoice: Invoice }) {
   const { can } = useAuth()
 
   return (
     <div className="card">
       <div className="card-header">
-        <h3 className="card-title">Factura</h3>
+        <h3 className="card-title">{invoice.kind.label}</h3>
         <div className="card-actions">
           <StatusBadge value={invoice.status.value} map={INVOICE_STATUS} />
         </div>
@@ -365,7 +394,21 @@ function InvoiceItemsTable({ invoice }: { invoice: Invoice }) {
   const editable = invoice.status.value === 'draft' && can('invoices.update')
 
   const columns: Column<InvoiceItem>[] = [
-    { key: 'description', header: 'Descripción', render: (item) => item.description },
+    {
+      key: 'description',
+      header: 'Descripción',
+      render: (item) =>
+        item.advance_invoice ? (
+          <>
+            <div>{item.description}</div>
+            <div className="small">
+              <Link to={`/invoices/${item.advance_invoice.id}`}>Ver la factura de anticipo</Link>
+            </div>
+          </>
+        ) : (
+          item.description
+        ),
+    },
     { key: 'quantity', header: 'Cant.', className: 'text-end', render: (item) => formatQuantity(item.quantity) },
     { key: 'price', header: 'Precio unit.', className: 'text-end text-nowrap', render: (item) => formatGuarani(item.unit_price) },
     { key: 'tax', header: 'IVA', className: 'text-nowrap', render: (item) => item.tax_rate.label },
@@ -382,7 +425,9 @@ function InvoiceItemsTable({ invoice }: { invoice: Invoice }) {
             key: 'actions',
             header: <span className="visually-hidden">Acciones</span>,
             className: 'w-1 text-nowrap',
-            render: (item: InvoiceItem) => <IconButton label={`Editar ${item.description}`} icon={IconPencil} onClick={() => setEditing(item)} />,
+            // La línea que descuenta un anticipo no se edita (ADVANCE_LINE_NOT_EDITABLE).
+            render: (item: InvoiceItem) =>
+              item.advance_invoice ? null : <IconButton label={`Editar ${item.description}`} icon={IconPencil} onClick={() => setEditing(item)} />,
           },
         ]
       : []),
@@ -399,7 +444,9 @@ function InvoiceItemsTable({ invoice }: { invoice: Invoice }) {
       />
       {invoice.status.value === 'draft' && (
         <div className="small text-secondary mt-2">
-          Las líneas salen de lo usado en la OT. En el borrador se puede ajustar la descripción, la tasa de IVA y el descuento.
+          {invoice.kind.value === 'advance'
+            ? 'En el borrador del anticipo se puede ajustar la descripción, la tasa de IVA (el importe con IVA se mantiene) y el descuento.'
+            : 'Las líneas salen de lo usado en la OT. En el borrador se puede ajustar la descripción, la tasa de IVA y el descuento. Las líneas de anticipo no se editan.'}
         </div>
       )}
       {editing && <InvoiceItemModal invoice={invoice} item={editing} onClose={() => setEditing(null)} />}

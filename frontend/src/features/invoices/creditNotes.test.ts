@@ -8,6 +8,7 @@ function item(id: number, total: string): InvoiceItem {
     description: `Línea ${id}`,
     quantity: '1.00',
     tax_rate: { value: 10, label: 'IVA 10%' },
+    advance_invoice: null,
     base_unit_price: '0',
     unit_price: total,
     gross_amount: total,

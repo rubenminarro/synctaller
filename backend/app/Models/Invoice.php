@@ -6,6 +6,7 @@ use App\Enums\CancellationReasonCode;
 use App\Enums\ClientCreditStatus;
 use App\Enums\CreditNoteStatus;
 use App\Enums\InvoiceCondition;
+use App\Enums\InvoiceKind;
 use App\Enums\InvoicePaymentStatus;
 use App\Enums\InvoiceStatus;
 use App\Enums\PaymentStatus;
@@ -32,9 +33,14 @@ class Invoice extends Model
      */
     private const CANCELLATION_FIELDS = ['status', 'cancelled_at', 'cancelled_by', 'cancellation_reason', 'cancellation_reason_code', 'updated_at'];
 
+    protected $attributes = [
+        'kind' => 'standard',
+    ];
+
     protected $fillable = [
         'work_order_id',
         'allocation_id',
+        'kind',
         'client_id',
         'status',
         'invoice_stamp_id',
@@ -71,6 +77,7 @@ class Invoice extends Model
     {
         return [
             'status' => InvoiceStatus::class,
+            'kind' => InvoiceKind::class,
             'condition' => InvoiceCondition::class,
             'stamp_valid_from' => 'date',
             'stamp_valid_until' => 'date',
@@ -127,6 +134,66 @@ class Invoice extends Model
     public function scopeCurrent(Builder $query): Builder
     {
         return $query->whereIn('status', InvoiceStatus::currentStatuses());
+    }
+
+    /**
+     * La factura de la OT o del reparto: sin las de anticipo (COB-08, regla 18).
+     */
+    public function scopeStandard(Builder $query): Builder
+    {
+        return $query->where('kind', InvoiceKind::STANDARD->value);
+    }
+
+    public function scopeAdvance(Builder $query): Builder
+    {
+        return $query->where('kind', InvoiceKind::ADVANCE->value);
+    }
+
+    public function isAdvance(): bool
+    {
+        return $this->kind === InvoiceKind::ADVANCE;
+    }
+
+    /**
+     * En la factura de anticipo: las líneas de descuento que la descuentan en una factura final (regla 19). La vigente,
+     * con `deductingItems()->whereHas('invoice', current)`.
+     */
+    public function deductingItems(): HasMany
+    {
+        return $this->hasMany(InvoiceItem::class, 'advance_invoice_id');
+    }
+
+    /**
+     * La factura final vigente (borrador o emitida) que descuenta este anticipo, si la hay. Con lectura bloqueante: se
+     * usa como guarda dentro de una transacción que ya bloqueó la factura de anticipo (regla 21).
+     */
+    public function deductingInvoice(bool $lock = false): ?Invoice
+    {
+        // Dos consultas: en MySQL el bloqueo de la consulta exterior no alcanza a una subconsulta, que leería la foto de
+        // la transacción y no vería una factura final recién confirmada.
+        $items = InvoiceItem::where('advance_invoice_id', $this->id);
+        $ids = ($lock ? $items->sharedLock() : $items)->pluck('invoice_id');
+
+        if ($ids->isEmpty()) {
+            return null;
+        }
+
+        $query = Invoice::current()->whereKey($ids)->orderBy('id');
+
+        return ($lock ? $query->sharedLock() : $query)->first();
+    }
+
+    /**
+     * Lo que se descuenta de un anticipo emitido en la factura final: su total menos sus notas de crédito (regla 19).
+     * Las notas se leen con lectura bloqueante: en MySQL (REPEATABLE READ) una lectura común podría no ver la nota que
+     * otro proceso registró mientras se esperaba el bloqueo del anticipo.
+     */
+    public function advanceDeductibleAmount(): string
+    {
+        $credited = $this->creditNotes()->registered()->sharedLock()->get()
+            ->reduce(fn (string $sum, InvoiceCreditNote $note) => bcadd($sum, $note->total, 2), '0.00');
+
+        return bcsub(Decimal::of($this->total, 2), $credited, 2);
     }
 
     public function workOrder(): BelongsTo

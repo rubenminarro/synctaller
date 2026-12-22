@@ -40,7 +40,8 @@ class InvoiceService
         protected OwnerShareService $ownerShare,
         protected AllocationBillingService $allocationBilling,
         protected OperationPolicyService $policies,
-        protected FiscalIssuer $fiscalIssuer
+        protected FiscalIssuer $fiscalIssuer,
+        protected AdvanceInvoiceService $advances
     ) {}
 
     /**
@@ -90,6 +91,9 @@ class InvoiceService
 
             $client = Client::withTrashed()->findOrFail($clientId);
             $insurer = Insurer::where('client_id', $clientId)->first();
+            $items = $this->items($lines->all());
+            // COB-08 (regla 22): solo los anticipos de este cliente en la OT.
+            $deductions = $this->advances->deductionLines($workOrder, $clientId, $this->ratesAndTotals($items));
 
             $invoice = Invoice::create([
                 'work_order_id' => $workOrder->id,
@@ -106,15 +110,7 @@ class InvoiceService
                 'created_by' => $user->id,
             ]);
 
-            $defaultRate = TaxRate::from((int) config('invoice.default_tax_rate', 10));
-
-            foreach ($lines as $line) {
-                $item = new InvoiceItem([...$line, 'tax_rate' => $defaultRate, 'discount' => '0']);
-                $item->recalculate();
-                $invoice->items()->save($item);
-            }
-
-            $this->recalculateTotals($invoice);
+            $this->saveItems($invoice, $items, $deductions);
 
             return $this->load($invoice);
         });
@@ -143,7 +139,8 @@ class InvoiceService
                 );
             }
 
-            if ($workOrder->invoices()->current()->exists()) {
+            // COB-08 (regla 18): las facturas de anticipo no cuentan como la factura de la OT.
+            if ($workOrder->invoices()->current()->standard()->exists()) {
                 throw new InvoiceException(
                     'La orden de trabajo ya tiene una factura vigente.',
                     409,
@@ -167,6 +164,9 @@ class InvoiceService
             }
 
             $client = $workOrder->reception->client;
+            $items = $this->items($lines);
+            // COB-08 (regla 19): la factura final va por la diferencia con los anticipos emitidos del dueño.
+            $deductions = $this->advances->deductionLines($workOrder, $client->id, $this->ratesAndTotals($items));
 
             $invoice = Invoice::create([
                 'work_order_id' => $workOrder->id,
@@ -181,15 +181,7 @@ class InvoiceService
                 'created_by' => $user->id,
             ]);
 
-            $defaultRate = TaxRate::from((int) config('invoice.default_tax_rate', 10));
-
-            foreach ($lines as $line) {
-                $item = new InvoiceItem([...$line, 'tax_rate' => $defaultRate, 'discount' => '0']);
-                $item->recalculate();
-                $invoice->items()->save($item);
-            }
-
-            $this->recalculateTotals($invoice);
+            $this->saveItems($invoice, $items, $deductions);
 
             return $this->load($invoice);
         });
@@ -220,7 +212,26 @@ class InvoiceService
             $invoice = $this->lockDraft($invoice);
             $item->refresh();
 
+            // COB-08 (regla 19): la línea de descuento del anticipo es obligatoria por norma y no se edita.
+            if ($item->isAdvanceDeduction()) {
+                throw new InvoiceException(
+                    'La línea del anticipo descontado no se edita: sale de la factura de anticipo.',
+                    422,
+                    'ADVANCE_LINE_NOT_EDITABLE'
+                );
+            }
+
+            // En la factura de anticipo el importe con IVA es lo que el cliente adelanta: al cambiar la tasa, se mantiene
+            // y cambia el precio sin IVA (P-2).
+            $gross = $item->grossAmount();
+
             $item->fill(array_intersect_key($data, array_flip(['description', 'tax_rate', 'discount'])));
+
+            if ($invoice->isAdvance() && $item->isDirty('tax_rate')) {
+                $item->base_unit_price = AdvanceInvoiceService::baseFromGross($gross, $item->tax_rate);
+                $item->base_total = bcmul($item->base_unit_price, (string) $item->quantity, 2);
+            }
+
             $item->recalculate();
 
             if (bccomp($item->total, '0', 2) < 0) {
@@ -243,7 +254,7 @@ class InvoiceService
     {
         return DB::transaction(function () use ($invoice, $stampId, $user) {
 
-            $invoice = Invoice::whereKey($invoice->id)->lockForUpdate()->firstOrFail();
+            $invoice = $this->lockForStatusChange($invoice);
 
             if ($invoice->status !== InvoiceStatus::DRAFT) {
                 throw new InvoiceException(
@@ -326,7 +337,7 @@ class InvoiceService
     ): Invoice|OperationApproval {
         return DB::transaction(function () use ($invoice, $reason, $user, $reasonCode, $approved) {
 
-            $invoice = Invoice::whereKey($invoice->id)->lockForUpdate()->firstOrFail();
+            $invoice = $this->lockForStatusChange($invoice);
 
             if ($invoice->status !== InvoiceStatus::ISSUED) {
                 throw new InvoiceException(
@@ -379,6 +390,9 @@ class InvoiceService
                     'INVOICE_HAS_CREDIT_APPLICATIONS'
                 );
             }
+
+            // COB-08 (regla 21): un anticipo descontado en una factura final vigente no se anula.
+            AdvanceInvoiceService::ensureNotDeducted($invoice);
 
             if ($approved === null
                 && ($request = $this->policies->requestIfRequired(SensitiveOperation::INVOICE_CANCEL, $invoice, $reason, $reasonCode, $user))) {
@@ -460,9 +474,56 @@ class InvoiceService
     }
 
     /**
-     * Totales por tasa y liquidación del IVA sobre precios con IVA incluido.
+     * Líneas de la factura (sin guardar), con la tasa del taller y su precio con IVA calculado.
+     *
+     * @param  array<int, array<string, mixed>>  $lines
+     * @return array<int, InvoiceItem>
      */
-    private function recalculateTotals(Invoice $invoice): void
+    private function items(array $lines): array
+    {
+        $defaultRate = TaxRate::from((int) config('invoice.default_tax_rate', 10));
+
+        return array_map(function (array $line) use ($defaultRate) {
+            $item = new InvoiceItem([...$line, 'tax_rate' => $defaultRate, 'discount' => '0']);
+            $item->recalculate();
+
+            return $item;
+        }, array_values($lines));
+    }
+
+    /**
+     * @param  array<int, InvoiceItem>  $items
+     * @return array<int, array{tax_rate: TaxRate, total: string}>
+     */
+    private function ratesAndTotals(array $items): array
+    {
+        return array_map(fn (InvoiceItem $item) => ['tax_rate' => $item->tax_rate, 'total' => (string) $item->total], $items);
+    }
+
+    /**
+     * Guarda las líneas de la factura, después las de descuento de los anticipos (COB-08), y recalcula los totales.
+     *
+     * @param  array<int, InvoiceItem>  $items
+     * @param  array<int, array<string, mixed>>  $deductions
+     */
+    private function saveItems(Invoice $invoice, array $items, array $deductions): void
+    {
+        foreach ($items as $item) {
+            $invoice->items()->save($item);
+        }
+
+        foreach ($deductions as $deduction) {
+            $invoice->items()->save(new InvoiceItem($deduction));
+        }
+
+        $this->recalculateTotals($invoice);
+    }
+
+    /**
+     * Totales por tasa y liquidación del IVA sobre precios con IVA incluido. También la usa la factura de anticipo
+     * (`AdvanceInvoiceService`).
+     */
+    public static function recalculateTotals(Invoice $invoice): void
     {
         $decimals = (int) config('invoice.decimals', 0);
         $totals = ['0' => '0', '5' => '0', '10' => '0'];
@@ -490,6 +551,22 @@ class InvoiceService
         ]);
     }
 
+    /**
+     * Bloquea la factura para emitirla o anularla. Cambiar su estado reescribe el índice (work_order_id, status), y MySQL
+     * comprueba la clave foránea con un bloqueo de la OT: en una factura de anticipo, la OT se bloquea antes, como al
+     * generar la factura final (OT → anticipos), para no hacer un deadlock con ella (COB-08, regla 25).
+     */
+    private function lockForStatusChange(Invoice $invoice): Invoice
+    {
+        // Tipo y OT no cambian nunca: se toman del modelo recibido. Leerlos aquí con una lectura común fijaría la foto de
+        // la transacción (REPEATABLE READ) antes de bloquear, y las guardas de abajo verían datos viejos.
+        if ($invoice->isAdvance()) {
+            WorkOrder::whereKey($invoice->work_order_id)->lockForUpdate()->first();
+        }
+
+        return Invoice::whereKey($invoice->id)->lockForUpdate()->firstOrFail();
+    }
+
     private function lockDraft(Invoice $invoice): Invoice
     {
         $invoice = Invoice::whereKey($invoice->id)->lockForUpdate()->firstOrFail();
@@ -507,6 +584,6 @@ class InvoiceService
 
     private function load(Invoice $invoice): Invoice
     {
-        return $invoice->refresh()->load(['items', 'workOrder', 'stamp']);
+        return $invoice->refresh()->load(['items.advanceInvoice', 'workOrder', 'stamp']);
     }
 }

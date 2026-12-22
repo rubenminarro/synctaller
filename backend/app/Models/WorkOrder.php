@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AllocationStatus;
+use App\Enums\InvoiceKind;
 use App\Enums\InvoiceStatus;
 use App\Enums\WorkOrderStatus;
 use Illuminate\Database\Eloquent\Model;
@@ -104,21 +105,31 @@ class WorkOrder extends Model
      * Factura vigente (borrador o emitida); las anuladas no cuentan.
      */
     /**
-     * Facturas vigentes (borrador o emitida): una por responsable en una OT con reparto (M9, decisión F).
+     * Facturas vigentes (borrador o emitida): una por responsable en una OT con reparto (M9, decisión F). Sin las de
+     * anticipo, que no cuentan como la factura de la OT (COB-08, regla 18).
      */
     public function currentInvoices(): HasMany
     {
-        return $this->hasMany(Invoice::class)->whereIn('status', InvoiceStatus::currentStatuses())->orderBy('id');
+        return $this->hasMany(Invoice::class)->whereIn('status', InvoiceStatus::currentStatuses())
+            ->where('kind', InvoiceKind::STANDARD->value)->orderBy('id');
     }
 
     /**
-     * La última factura vigente (clave heredada `invoice`, F).
+     * La última factura vigente (clave heredada `invoice`, F), sin las de anticipo.
      */
     public function currentInvoice(): HasOne
     {
         return $this->hasOne(Invoice::class)->ofMany(
             ['id' => 'max'],
-            fn ($query) => $query->whereIn('status', InvoiceStatus::currentStatuses())
+            fn ($query) => $query->whereIn('status', InvoiceStatus::currentStatuses())->where('kind', InvoiceKind::STANDARD->value)
         );
+    }
+
+    /**
+     * Facturas de anticipo de la OT (COB-08), también las anuladas, en orden.
+     */
+    public function advanceInvoices(): HasMany
+    {
+        return $this->hasMany(Invoice::class)->where('kind', InvoiceKind::ADVANCE->value)->orderBy('id');
     }
 }

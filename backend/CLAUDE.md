@@ -40,6 +40,8 @@ Si una regla contradice al código, **el código manda**: registrar la discrepan
   cuenta bancaria → conciliación → movimiento conciliado (CON-04; anular un movimiento lee sus marcas con `sharedLock`);
   factura → saldo a favor al aplicar, y factura → aplicación → saldo a favor al anularla; saldo a favor → sesión de caja
   al devolver; factura → nota de crédito → saldo a favor; cobros del lote → lote → saldo a favor (COB-07, reglas 6.53);
+  OT → facturas de anticipo de la OT (por id) → factura final, y OT → factura al emitir o anular una factura de anticipo
+  (COB-08, reglas 6.54);
   documento → serie de códigos (siempre última).
 * **Códigos internos** (`BUD-`, `OT-`, `COM-`, `REP-`, `SRV-`, `DIA-`, `ASE-`, `SIN-`): salen de `DocumentSequenceService::create()`
   (serie en `App\Enums\DocumentSeries`, contador en `document_sequences`), nunca de `max(id) + 1`. El contador de la
@@ -128,9 +130,9 @@ Controller (HasMiddleware) → Form Request → Service → Model/Eloquent → A
 
 | Carpeta | Contenido |
 |---|---|
-| `app/Http/Controllers/Api` | 83 controllers |
+| `app/Http/Controllers/Api` | 84 controllers |
 | `app/Http/Requests` | Validación (mensajes en español) |
-| `app/Services` | Reglas de negocio (78 services, incluido `AuditLogger`) |
+| `app/Services` | Reglas de negocio (79 services, incluido `AuditLogger`) |
 | `app/Jobs`, `app/Mail`, `app/Notifications`, `app/Console/Commands` | Envío de avisos (FASE 23) |
 | `app/Models` | Modelos Eloquent (muchos con `SoftDeletes`) |
 | `app/Http/Resources` | Contrato JSON |

@@ -32,6 +32,7 @@ use App\Enums\BudgetItemType;
 use App\Enums\BudgetStatus;
 use App\Enums\InsurerAuthorizationDecision;
 use App\Enums\InvoiceCondition;
+use App\Enums\InvoiceKind;
 use App\Enums\InvoiceStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentSettlementStatus;
@@ -63,6 +64,7 @@ use App\Models\WorkOrder;
 use App\Models\WorkOrderAllocation;
 use App\Models\WorkOrderPart;
 use App\Multitenancy\TenantRuntime;
+use App\Services\AdvanceInvoiceService;
 use App\Services\AllocationBillingService;
 use App\Services\AllocationIntegrityService;
 use App\Services\AllocationService;
@@ -76,6 +78,7 @@ use App\Services\CreditNoteService;
 use App\Services\InsurerAuthorizationService;
 use App\Services\InvoiceService;
 use App\Services\InvoiceWithholdingService;
+use App\Services\OwnerShareService;
 use App\Services\PaymentBatchService;
 use App\Services\PaymentService;
 use App\Services\PaymentSettlementService;
@@ -94,7 +97,7 @@ $app->make(Kernel::class)->bootstrap();
 
 const CASHIER = 'caja1@mail.com.py';
 const ADMIN = 'admin@mail.com.py';
-const SCENARIOS = ['emision', 'pagos', 'recibos', 'responsable', 'reparto', 'apertura', 'cierre', 'nota', 'deducible', 'acreditacion', 'liquidacion', 'lote', 'conciliacion', 'saldo'];
+const SCENARIOS = ['emision', 'pagos', 'recibos', 'responsable', 'reparto', 'apertura', 'cierre', 'nota', 'deducible', 'acreditacion', 'liquidacion', 'lote', 'conciliacion', 'saldo', 'anticipo'];
 
 /**
  * Activa el taller de la base indicada. Solo uno de demostración: el script escribe y anula documentos.
@@ -180,6 +183,27 @@ function registerCardSettlement(array $op, User $user): int
 /**
  * Devolución por transferencia (COB-07): con la política de SEG-04 activa quedaría pendiente y la prueba no sirve.
  */
+function cancelInvoice(Invoice $invoice, User $user): int
+{
+    $result = app(InvoiceService::class)->cancel($invoice, 'Prueba de concurrencia (COB-08)', $user);
+
+    return $result instanceof Invoice ? $result->id : fail('La anulación quedó pendiente de aprobación (SEG-04): la prueba necesita la política «none».');
+}
+
+function advanceCreditNote(array $op, User $user): int
+{
+    $invoice = Invoice::findOrFail($op['invoice']);
+
+    return app(CreditNoteService::class)->register($invoice, [
+        'number' => $op['number'],
+        'stamp_number' => '12345678',
+        'issue_date' => now()->toDateString(),
+        'reason' => 'Prueba de concurrencia (COB-08)',
+        'reason_code' => 'discount',
+        'items' => [['invoice_item_id' => $invoice->items()->firstOrFail()->id, 'amount' => $op['amount']]],
+    ], $user)->id;
+}
+
 function refundCredit(array $op, User $user): string
 {
     $result = app(ClientCreditService::class)->refund(ClientCredit::findOrFail($op['credit']), [
@@ -264,6 +288,9 @@ if (($argv[1] ?? null) === '--child') {
                     'amount' => $op['amount'],
                 ], $cashier)->code,
                 'refund' => refundCredit($op, $cashier),
+                'final' => app(InvoiceService::class)->generate(WorkOrder::findOrFail($op['work_order']), $cashier)->id,
+                'creditadv' => advanceCreditNote($op, $admin),
+                'canceladv' => cancelInvoice(Invoice::findOrFail($op['invoice']), $admin),
             };
         } catch (AppException $e) {
             $result['code'] = $e->getErrorCode() ?? 'SIN_CODIGO';
@@ -1226,6 +1253,65 @@ $scenarios['saldo'] = function (int $round) use ($database, $processes, $cashier
     bccomp((string) $source->refresh()->balance(), '0', 2) >= 0 || $failures[] = 'La factura de origen quedó con saldo negativo.';
 
     $report = sprintf('saldo %s de %s, usos %d, nota %s, códigos: %s', $credit->code, $credit->amount, $wins, $cancelled ? 'anulada' : 'vigente', json_encode($summary['codes']));
+
+    return $failures;
+};
+
+/**
+ * Una OT completada del flujo particular (sin reparto) para facturar en cada ronda: se borran sus borradores de la factura
+ * final y, a nivel de base, se dejan anulados los anticipos y las finales de rondas anteriores (solo en la demo).
+ */
+function advanceWorkOrder(User $cashier): WorkOrder
+{
+    static $workOrderId = null;
+
+    $workOrderId ??= WorkOrder::where('status', 'completed')->whereHas('closing')->orderBy('id')->get()
+        ->first(fn (WorkOrder $workOrder) => ! app(OwnerShareService::class)->requiresAllocation($workOrder)
+            && $workOrder->reception?->client?->document_number !== null)?->id
+        ?? fail('La demo no tiene una OT completada del flujo particular.');
+
+    DB::table('invoices')->where('work_order_id', $workOrderId)->whereIn('status', ['draft', 'issued'])
+        ->update(['status' => 'cancelled', 'cancelled_at' => now(), 'cancellation_reason' => 'Limpieza de la prueba de concurrencia (COB-08)']);
+
+    return WorkOrder::findOrFail($workOrderId);
+}
+
+$scenarios['anticipo'] = function (int $round) use ($database, $processes, $cashier, &$report): array {
+    $workOrder = advanceWorkOrder($cashier);
+    $draft = app(AdvanceInvoiceService::class)->create($workOrder, ['client_id' => $workOrder->reception->client_id, 'amount' => 50000], $cashier);
+    $advance = app(InvoiceService::class)->issue($draft, stampId(), $cashier);
+
+    // Generar la final compite con notas de crédito sobre el anticipo y, en las rondas impares, con su anulación.
+    $ops = collect(range(0, $processes - 1))->map(fn (int $i) => [match (true) {
+        $round % 2 === 1 && $i === $processes - 1 => ['op' => 'canceladv', 'target' => 'anticipo', 'invoice' => $advance->id, 'delay_ms' => 1],
+        $i % 2 === 0 => ['op' => 'final', 'target' => 'OT', 'work_order' => $workOrder->id, 'delay_ms' => $round % 4 === 1 ? 40 + $i : $i],
+        default => ['op' => 'creditadv', 'target' => 'anticipo', 'invoice' => $advance->id, 'amount' => 1000, 'number' => sprintf('001-008-%07d', random_int(1, 9999999)), 'delay_ms' => $round % 4 === 1 ? 40 + $i : $i],
+    }])->all();
+
+    $summary = classify(launch($database, $ops), [
+        'final' => ['WORK_ORDER_ALREADY_INVOICED'],
+        'creditadv' => ['ADVANCE_ALREADY_DEDUCTED', 'INVOICE_NOT_CREDITABLE'],
+        'canceladv' => ['ADVANCE_ALREADY_DEDUCTED', 'INVOICE_HAS_CREDIT_NOTES'],
+    ]);
+    $failures = $summary['failures'];
+
+    $advance->refresh();
+    $finals = Invoice::where('work_order_id', $workOrder->id)->where('kind', InvoiceKind::STANDARD->value)->whereIn('status', InvoiceStatus::currentStatuses())->get();
+    $finals->count() === 1 || $failures[] = "La OT quedó con {$finals->count()} facturas finales vigentes.";
+    $final = $finals->first();
+    $lines = $final ? InvoiceItem::where('invoice_id', $final->id)->whereNotNull('advance_invoice_id')->get() : collect();
+    $credited = (int) $advance->creditNotes()->where('status', 'registered')->sum('total');
+    $cancelled = $advance->status === InvoiceStatus::CANCELLED;
+
+    if ($cancelled) {
+        $lines->isEmpty() || $failures[] = 'Se anuló el anticipo y la factura final lo descuenta.';
+    } elseif ($final !== null) {
+        $expected = (int) $advance->total - $credited;
+        $deducted = -(int) $lines->sum('total');
+        $deducted === $expected || $failures[] = "La final descuenta {$deducted} y el anticipo, con sus notas, vale {$expected}.";
+    }
+
+    $report = sprintf('anticipo %s, notas %d, %s, códigos: %s', $advance->number, $credited, $cancelled ? 'anulado' : 'vigente', json_encode($summary['codes']));
 
     return $failures;
 };

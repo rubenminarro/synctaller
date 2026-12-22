@@ -148,6 +148,10 @@ export interface WorkOrder {
   /** Facturas vigentes (borrador o emitida): una por responsable si la OT tiene reparto (M9). Solo con `invoices.show`. */
   invoices?: WorkOrderInvoiceSummary[]
   invoices_count?: number
+  /** COB-08: facturas de anticipo de la OT (también las anuladas), con la final que las descuenta. Solo con `invoices.show`. */
+  advance_invoices?: (WorkOrderInvoiceSummary & { deducted_in: { id: number; number: string | null } | null })[]
+  /** COB-08: clientes a los que se puede facturar un anticipo (dueño y, en un siniestro, sus responsables). Solo con `invoices.store`. */
+  advance_clients?: { id: number; name: string }[]
   /** El presupuesto tiene líneas de la aseguradora y la recepción un siniestro: se factura por responsable (M8–M9). */
   requires_allocation?: boolean
   /** La recepción tiene un siniestro abierto (M7, P5): un extra queda a cargo del dueño. */

@@ -60,6 +60,9 @@ class CreditNoteService
                 throw new InvoiceException('La nota de crédito no puede ser anterior a la emisión de la factura.', 422, 'CREDIT_NOTE_DATE_BEFORE_INVOICE');
             }
 
+            // COB-08 (regla 21): el anticipo descontado en una factura final vigente no recibe notas de crédito.
+            AdvanceInvoiceService::ensureNotDeducted($invoice);
+
             // INT-04: único por timbrado entre las vigentes. Una nota anterior a V18 sin timbrado bloquea su número para
             // cualquier timbrado (no se sabe cuál tenía).
             $duplicate = InvoiceCreditNote::registered()
@@ -128,6 +131,11 @@ class CreditNoteService
 
             if ($creditNote->status !== CreditNoteStatus::REGISTERED) {
                 throw new InvoiceException('La nota de crédito ya está anulada.', 422, 'CREDIT_NOTE_NOT_CANCELLABLE');
+            }
+
+            // COB-08 (regla 21): anularla cambiaría lo que la factura final ya descontó del anticipo.
+            if ($invoice !== null) {
+                AdvanceInvoiceService::ensureNotDeducted($invoice);
             }
 
             // INT-01: anularla devolvería facturado neto a una versión sustituida del reparto, y la porción quedaría
