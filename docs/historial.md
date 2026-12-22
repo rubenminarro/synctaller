@@ -3005,6 +3005,28 @@ Verificación:
   sin edición, la tarjeta de la OT y la lista con sus filtros; la recepcionista ve la lista y la tarjeta sin el botón. La
   revisión encontró que se ofrecía un anticipo al cliente que ya tenía su factura final; se corrigió `advance_clients`.
 
+### 2.205 Diseño de la gestión financiera de aseguradoras (ASE-01 a ASE-03, 2026-12-22)
+
+Se escribió el [diseño de la Fase 5](diseno-ase.md): el estado de cuenta por aseguradora (ASE-01), su cobranza (ASE-02) y
+el reporte de aseguradoras (ASE-03). Como la aseguradora está vinculada 1:1 a un cliente empresa, la fase **no crea
+saldos, tablas, columnas ni `error_code`**: reutiliza el estado de cuenta del cliente (COB-05), las gestiones (COB-06),
+los lotes (CON-03) y el resumen del siniestro (M11), y les suma el contexto del siniestro. Solo se crean los permisos
+`insurers.statement` y `reports.insurers` que la matriz ya preveía (migración `000118`). El reporte reutiliza los cálculos
+de `reports/claims` y `reports/receivables`, así que sus totales cuadran con ellos. El usuario lo aprobó el 2026-12-22 con
+las nueve preguntas de su sección 9 respondidas según la propuesta. Solo documentación: el código llega con cada entrega.
+
+| Decisión | Resolución | Motivo |
+|---|---|---|
+| P-1 Entregas | Dos: ASE-01 y ASE-02 juntas; después ASE-03 | Las dos primeras comparten la ficha de la aseguradora; el reporte es independiente |
+| P-2 Ficha de la aseguradora | Tarjetas, como la ficha del cliente, en lugar de la pestaña "Cuenta" del plan | La ficha no tiene pestañas y la del cliente ya resolvió lo mismo con tarjetas |
+| P-3 Saldo por siniestro | Sí, debajo de las facturas pendientes | La aseguradora paga y reclama por siniestro |
+| P-4 Aseguradora eliminada | Sin estado de cuenta desde la aseguradora (`404`); sí desde su cliente | Como el resto de la ficha; el saldo no se pierde |
+| P-5 Contacto de la gestión | Se guarda el nombre como texto; el formulario sugiere los contactos de la aseguradora | Sin columna nueva; la gestión es un registro de lo que pasó y no cambia si el contacto cambia |
+| P-6 Período del reporte | Siniestros con la fecha del siniestro en el período | Igual que `reports/claims`, para que los totales cuadren |
+| P-7 Tiempo de autorización | Días corridos del envío a la primera respuesta (versión 1, de cualquier resultado); sin fecha de envío, "sin dato" | Mide cuánto tarda la aseguradora en responder; el riesgo del plan pide no contar cero |
+| P-8 Días de cobro | De la emisión al movimiento que saldó la factura, solo las saldadas; las pendientes, aparte con su atraso | Mide el tiempo real de cobro, comparable con el plazo de pago |
+| P-9 Rentabilidad | La de la OT entera (cierre económico), aclarado en pantalla, solo con `work-orders.view-economics` | El cierre económico es por OT; prorratear costos por porción no tiene una base confiable |
+
 ---
 
 ## 3. Frontend
