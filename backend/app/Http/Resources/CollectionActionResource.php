@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Claim;
 use App\Models\CollectionAction;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -26,8 +27,17 @@ class CollectionActionResource extends JsonResource
                 'display_name' => $this->client->display_name,
                 'document_number' => $this->client->document_number,
                 'phone' => $this->client->phone,
+                // ASE-02: la aseguradora vigente del cliente, o null (como en ShowClientResource).
+                'insurer' => $this->client->relationLoaded('insurer') && $this->client->insurer
+                    ? ['id' => $this->client->insurer->id, 'code' => $this->client->insurer->code]
+                    : null,
             ]),
-            'invoice' => $this->whenLoaded('invoice', fn () => $this->invoice ? ['id' => $this->invoice->id, 'number' => $this->invoice->number] : null),
+            'invoice' => $this->whenLoaded('invoice', fn () => $this->invoice ? [
+                'id' => $this->invoice->id,
+                'number' => $this->invoice->number,
+                // ASE-02 (regla 10): el siniestro de la factura, si sale de un reparto.
+                'claim' => self::claim($this->invoice->relationLoaded('allocation') ? $this->invoice->allocation?->claim : null),
+            ] : null),
             'contacted_at' => $this->contacted_at,
             'channel' => ['value' => $this->channel->value, 'label' => $this->channel->label()],
             'result' => ['value' => $this->result->value, 'label' => $this->result->label()],
@@ -45,6 +55,19 @@ class CollectionActionResource extends JsonResource
             'created_by' => $this->whenLoaded('creator', fn () => self::user($this->creator)),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
+        ];
+    }
+
+    /**
+     * @return array{id: int, code: string, claim_number: string|null, plate: string|null}|null
+     */
+    private static function claim(?Claim $claim): ?array
+    {
+        return $claim === null ? null : [
+            'id' => $claim->id,
+            'code' => $claim->code,
+            'claim_number' => $claim->claim_number,
+            'plate' => $claim->reception?->vehicle?->plate,
         ];
     }
 

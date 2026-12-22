@@ -3027,6 +3027,44 @@ las nueve preguntas de su sección 9 respondidas según la propuesta. Solo docum
 | P-8 Días de cobro | De la emisión al movimiento que saldó la factura, solo las saldadas; las pendientes, aparte con su atraso | Mide el tiempo real de cobro, comparable con el plazo de pago |
 | P-9 Rentabilidad | La de la OT entera (cierre económico), aclarado en pantalla, solo con `work-orders.view-economics` | El cierre económico es por OT; prorratear costos por porción no tiene una base confiable |
 
+### 2.206 Estado de cuenta y cobranza por aseguradora (ASE-01 y ASE-02, 2026-12-22)
+
+Entrega 1 del [diseño de la Fase 5](diseno-ase.md) (2.205), autorizada por el usuario el 2026-12-22. Reglas 6.55.
+
+* **Estado de cuenta (ASE-01):** `InsurerStatementService` envuelve `ClientStatementService::build` con el cliente de la
+  aseguradora, así que no tiene saldos propios. Suma el siniestro de cada factura, la antigüedad por tramos (sobre las
+  mismas facturas pendientes del resumen), el plazo de pago y el saldo por siniestro. Controller y ruta nuevos
+  (`InsurerStatementController`, `insurers.statement`); reutiliza `ClientStatementRequest`. El CSV y el PDF
+  (`pdf.insurer-statement`) son propios; para no repetir el período y el formato de los números,
+  `ClientStatementService::periodLabel` y `csvValue` pasaron de privados a públicos.
+* **Cobranza (ASE-02):** sin tabla ni permiso nuevos. `GET collection-actions` suma el filtro `recipient_type` y, en cada
+  gestión, `client.insurer` e `invoice.claim` (campos adicionales). El recordatorio de seguimiento enlaza a la
+  aseguradora vigente (`subject.type = insurer`, nuevo en la bandeja del frontend). En el frontend: tres tarjetas en la
+  ficha de la aseguradora (estado de cuenta, gestiones con los contactos sugeridos y lotes de pago con "Registrar lote"),
+  el filtro "Destinatario" y la marca "Aseguradora" en "Cobranza", y el pagador elegido por `?client_id=` en el alta del
+  lote.
+* **Número del siniestro en el lote:** la revisión en el navegador mostró que el formulario del lote identificaba la
+  factura con el código interno (`SIN-…`), mientras la ficha usaba el número de la aseguradora. A pedido del usuario, las
+  facturas pendientes de `reports/receivables` con `client_id` suman `claim_number` (campo adicional; el CSV y el PDF ya
+  tenían la etiqueta) y el formulario lo muestra, con el código si falta.
+* **Permisos:** `insurers.statement` y `reports.insurers` para el administrador y el cajero (seeder y migración
+  `000118`); `reports.insurers` no se usa hasta ASE-03.
+
+Verificación:
+
+* Backend (SQLite): `InsurerStatementTest` (6) e `InsurerCollectionTest` (3) nuevos; `tests/Feature/Collections`,
+  `Clients`, `Insurers`, `Roles`, `Seeders`, `Access`, `Notifications`, `PaymentSettlements`, `InsurerReportsTest` e
+  `InsurerNotificationTest` en verde (159 tests, 4824 aserciones). Después de `claim_number`: `InsurerStatementTest`,
+  `ClientStatementTest`, `InsurerReportsTest` y `PaymentBatchTest` (29, 1628 aserciones). Los 9 nuevos pasaron en MySQL
+  8.4.3 local, en bases temporales borradas al terminar (331 aserciones), con la migración `000118` (subida, `down` y
+  subida), antes de `claim_number`. Pint sin pendientes.
+* Frontend: Vitest de `insurers` y `collections` (17, con `InsurerStatementCard.test.tsx` nuevo y el caso de los contactos
+  sugeridos) y, después de `claim_number`, de `payment-batches`, `clients` y `reports` (32); ESLint y build.
+* Revisión en el navegador (SQLite) con administrador y cajero (la ficha con las tres tarjetas, registrar una gestión,
+  "Cobranza" filtrada por aseguradoras y por clientes, "Registrar lote" con el pagador elegido) y con recepcionista y jefe
+  de taller (la ficha sin las tarjetas y `403` en "Cobranza"). El número de siniestro en el lote se agregó después de la
+  revisión y no se volvió a mirar en el navegador.
+
 ---
 
 ## 3. Frontend

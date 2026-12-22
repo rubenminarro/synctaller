@@ -179,15 +179,19 @@ class InternalNotificationService
      */
     public function collectionFollowUp(CollectionAction $action, string $balance): void
     {
-        $action->loadMissing(['client', 'assignee', 'creator']);
+        $action->loadMissing(['client.insurer', 'assignee', 'creator']);
         $client = $action->client;
         $date = $action->next_contact_date->format('d/m/Y');
+        // ASE-02 (regla 12): la gestión de una aseguradora vigente enlaza a su ficha.
+        $subject = $client->insurer
+            ? ['type' => 'insurer', 'id' => $client->insurer->id, 'code' => $client->insurer->code]
+            : ['type' => 'client', 'id' => $client->id, 'code' => null];
 
         ($action->assignee ?? $action->creator)?->notify(new WorkshopNotification(
             InternalNotificationType::COLLECTION_FOLLOW_UP,
             'Seguimiento de cobranza',
             "Contactar a {$client->display_name} (próximo contacto: {$date}). Saldo a hoy: ".Format::money($balance).'.',
-            ['type' => 'client', 'id' => $client->id, 'code' => null]
+            $subject
         ));
     }
 

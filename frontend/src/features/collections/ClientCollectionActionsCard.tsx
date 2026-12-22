@@ -8,8 +8,11 @@ import { collectionActionColumns } from '@/features/collections/collectionAction
 import { EditCollectionActionModal, RegisterCollectionActionModal } from '@/features/collections/CollectionActionForms'
 import { useCompleteFollowUp } from '@/features/collections/useCompleteFollowUp'
 
-/** Gestiones de cobranza de un cliente (COB-06, ficha del cliente): historial, alta, edición y seguimiento. */
-export function ClientCollectionActionsCard({ client }: { client: { id: number; name: string } }) {
+/**
+ * Gestiones de cobranza de un cliente (COB-06, ficha del cliente): historial, alta, edición y seguimiento. En la ficha de
+ * la aseguradora (ASE-02) es el cliente de la aseguradora, con sus contactos como sugerencia.
+ */
+export function ClientCollectionActionsCard({ client, contacts }: { client: { id: number; name: string }; contacts?: string[] }) {
   const { can } = useAuth()
   const [page, setPage] = useState(1)
   const [registering, setRegistering] = useState(false)
@@ -49,7 +52,7 @@ export function ClientCollectionActionsCard({ client }: { client: { id: number; 
           )
         }
       />
-      {registering && <RegisterCollectionActionModal client={client} onClose={() => setRegistering(false)} />}
+      {registering && <RegisterCollectionActionModal client={client} contacts={contacts} onClose={() => setRegistering(false)} />}
       {editing && <EditCollectionActionModal action={editing} onClose={() => setEditing(null)} />}
     </>
   )

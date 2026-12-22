@@ -111,6 +111,8 @@ export interface StatementPendingInvoice {
   days_overdue: number
   work_order_code: string | null
   claim_code: string | null
+  /** ASE-02: el número de siniestro de la aseguradora. */
+  claim_number?: string | null
   total: string
   paid_total: string
   credited_total: string

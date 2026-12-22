@@ -142,7 +142,7 @@ class ClientStatementService
         ]);
     }
 
-    private function periodLabel(array $statement, string $format = 'Y-m-d'): string
+    public function periodLabel(array $statement, string $format = 'Y-m-d'): string
     {
         $date = fn (?string $value) => $value ? CarbonImmutable::parse($value)->format($format) : null;
         $from = $date($statement['from']);
@@ -166,7 +166,7 @@ class ClientStatementService
     /**
      * Números con coma decimal (configuración regional de Excel en español), como en los reportes.
      */
-    private function csvValue(mixed $value): string
+    public function csvValue(mixed $value): string
     {
         return match (true) {
             $value === null => '',

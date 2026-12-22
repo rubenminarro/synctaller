@@ -39,6 +39,7 @@ use App\Http\Controllers\Api\InsurerAuthorizationController;
 use App\Http\Controllers\Api\InsurerContactController;
 use App\Http\Controllers\Api\InsurerController;
 use App\Http\Controllers\Api\InsurerRequirementController;
+use App\Http\Controllers\Api\InsurerStatementController;
 use App\Http\Controllers\Api\InternalExceptionController;
 use App\Http\Controllers\Api\InventoryMovementController;
 use App\Http\Controllers\Api\InventoryOperationController;
@@ -204,6 +205,9 @@ Route::middleware('auth:sanctum')->scopeBindings()->group(function () {
     Route::post('insurers/{insurer}/activate', [InsurerController::class, 'activate'])->name('insurers.activate');
 
     Route::post('insurers/{insurer}/deactivate', [InsurerController::class, 'deactivate'])->name('insurers.deactivate');
+
+    // Estado de cuenta por aseguradora (ASE-01): JSON, CSV o PDF.
+    Route::get('insurers/{insurer}/statement', [InsurerStatementController::class, 'show'])->name('insurers.statement');
 
     Route::apiResource('insurers.contacts', InsurerContactController::class)->except(['show', 'update']);
 

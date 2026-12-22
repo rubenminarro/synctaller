@@ -9,25 +9,41 @@ import { formatDate, formatDateTime, formatGuarani } from '@/lib/format'
 interface Options {
   showClient: boolean
   canOpenClient?: boolean
+  /** ASE-02: el cliente de una aseguradora vigente enlaza a la ficha de la aseguradora. */
+  canOpenInsurer?: boolean
   onEdit?: (action: CollectionAction) => void
   onComplete?: (action: CollectionAction) => void
   onRegisterNext?: (action: CollectionAction) => void
 }
 
 /** Columnas de las gestiones de cobranza (ficha del cliente y pantalla "Cobranza"). Estados y montos, de la API. */
-export function collectionActionColumns({ showClient, canOpenClient, onEdit, onComplete, onRegisterNext }: Options): Column<CollectionAction>[] {
+export function collectionActionColumns({ showClient, canOpenClient, canOpenInsurer, onEdit, onComplete, onRegisterNext }: Options): Column<CollectionAction>[] {
   const columns: Column<CollectionAction>[] = []
 
   if (showClient) {
     columns.push({
       key: 'client',
       header: 'Cliente',
-      render: (action) => (
-        <>
-          <div>{canOpenClient ? <Link to={`/clients/${action.client.id}`}>{action.client.display_name}</Link> : action.client.display_name}</div>
-          <div className="small text-secondary">{action.client.phone}</div>
-        </>
-      ),
+      render: (action) => {
+        const insurer = action.client.insurer
+        const name =
+          insurer && canOpenInsurer ? (
+            <Link to={`/insurers/${insurer.id}`}>{action.client.display_name}</Link>
+          ) : canOpenClient ? (
+            <Link to={`/clients/${action.client.id}`}>{action.client.display_name}</Link>
+          ) : (
+            action.client.display_name
+          )
+
+        return (
+          <>
+            <div>
+              {name} {insurer && <span className="badge bg-azure-lt ms-1">Aseguradora</span>}
+            </div>
+            <div className="small text-secondary">{action.client.phone}</div>
+          </>
+        )
+      },
     })
   }
 
@@ -43,6 +59,12 @@ export function collectionActionColumns({ showClient, canOpenClient, onEdit, onC
             {action.contact_name ? ` · ${action.contact_name}` : ''}
             {action.invoice ? ` · ${action.invoice.number}` : ''}
           </div>
+          {action.invoice?.claim && (
+            <div className="small text-secondary">
+              Siniestro {action.invoice.claim.claim_number ?? action.invoice.claim.code}
+              {action.invoice.claim.plate ? ` · ${action.invoice.claim.plate}` : ''}
+            </div>
+          )}
         </>
       ),
     },

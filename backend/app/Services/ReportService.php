@@ -571,6 +571,8 @@ class ReportService
                 'days_overdue' => $row['days_overdue'],
                 'work_order_code' => $row['invoice']->workOrder?->code,
                 'claim_code' => $row['invoice']->allocation?->claim?->code,
+                // ASE-02: el número que da la aseguradora, con el que identifica su pago.
+                'claim_number' => $row['invoice']->allocation?->claim?->claim_number,
                 'total' => Decimal::of($row['invoice']->total, 2),
                 'paid_total' => $row['invoice']->paidTotal(),
                 'credited_total' => $row['invoice']->creditedTotal(),
