@@ -71,6 +71,10 @@ Si una regla contradice al código, **el código manda**: registrar la discrepan
   admin: probar con un rol propio (ver `tests/Feature/Access`).
 * Roles del taller en `RolesAndPermissionsSeeder::workshopRoles()`; `WorkshopRolesTest` verifica que todos sus
   permisos existan.
+* `EndpointPermissionTest` (VAL-03, historial 2.209) exige un `permission:` existente en toda ruta de `/api` (salvo su
+  lista `WITHOUT_PERMISSION`, con el motivo de cada una) y que los permisos financieros y de siniestros de los roles
+  coincidan con la [matriz](../docs/matriz-permisos.md), copiada en `tests/Fixtures/permission-matrix.php`: una ruta
+  nueva o un cambio de la matriz actualiza esos dos lugares.
 
 ### Entorno (Windows / Laragon)
 

@@ -9,6 +9,10 @@ SEG-02 (historial 2.153): el seeder ya no los asigna y la migración `000078` lo
 el administrador anula los documentos financieros, los permisos de aprobación de SEG-04 van al administrador y el
 reparto del siniestro sigue en el cajero.
 
+**Verificación (VAL-03, historial 2.209):** las secciones 1 y 3, con los cambios de la sección 2 aplicados, están como dato
+en `backend/tests/Fixtures/permission-matrix.php`, y `EndpointPermissionTest` exige que los roles sembrados coincidan. Un
+cambio en esta matriz cambia ese archivo en la misma rama.
+
 Roles: **Adm** administrador, **Rec** recepcionista, **Jefe** jefe de taller, **Caj** cajero, **Dep** depósito, **Mec**
 mecánico (`mechanic`). El administrador recibe todos los permisos; su columna se marca igual para leer la matriz
 completa. Fuera de este documento quedan los permisos operativos del taller (recepción, diagnóstico, presupuestos,

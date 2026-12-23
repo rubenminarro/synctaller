@@ -5,7 +5,9 @@ de las Fases 0 a 5 en conjunto, antes de dar la línea por cerrada. No agrega fu
 agrega pruebas, un comando de solo lectura y un script de volumen, y corre lo que ya existe con más alcance.
 
 **Estado:** APROBADO por el usuario el 2026-12-23, con las ocho preguntas de la sección 9 respondidas según la propuesta
-(historial 2.208).
+(historial 2.208). Entrega 1 (VAL-03 y VAL-04) implementada el 2026-12-23 (historial 2.209), con dos ajustes al diseño:
+el 403 se prueba sin resolver los modelos de la ruta, en lugar de armar un documento por ruta, y así se extiende a todas
+las rutas; y el aislamiento de los avisos corre con la cola `database` y un worker, no con `sync`.
 
 **Aceptación del plan:** todo en verde, sin cambios en los `error_code` ni en los códigos HTTP existentes.
 
