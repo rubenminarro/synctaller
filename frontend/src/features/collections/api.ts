@@ -43,11 +43,28 @@ interface UserRef {
   name: string
 }
 
+export interface CollectionClaim {
+  id: number
+  code: string
+  claim_number: string | null
+  plate: string | null
+}
+
+/** Filtro de destinatario de la pantalla "Cobranza" (ASE-02): el mismo criterio que el reporte de cuentas por cobrar. */
+export type CollectionRecipientType = 'customer' | 'insurer'
+
+export const COLLECTION_RECIPIENT_TYPES: Record<CollectionRecipientType, string> = {
+  customer: 'Clientes',
+  insurer: 'Aseguradoras',
+}
+
 /** `CollectionActionResource`. El estado de la promesa y lo pagado en su plazo los calcula la API. */
 export interface CollectionAction {
   id: number
-  client: { id: number; display_name: string; document_number: string; phone: string }
-  invoice: { id: number; number: string | null } | null
+  /** ASE-02: `insurer` es la aseguradora vigente del cliente, o null. */
+  client: { id: number; display_name: string; document_number: string; phone: string; insurer?: { id: number; code: string } | null }
+  /** ASE-02: el siniestro de la factura, si sale del reparto de uno. */
+  invoice: { id: number; number: string | null; claim?: CollectionClaim | null } | null
   contacted_at: string
   channel: { value: CollectionChannel; label: string }
   result: { value: CollectionResult; label: string }

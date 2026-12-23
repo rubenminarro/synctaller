@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { IconCalculator, IconCheck, IconPlus, IconTrash } from '@tabler/icons-react'
 import { SelectField, SwitchField, TextareaField, TextField } from '@/components/ui/FormField'
@@ -27,7 +27,21 @@ let withholdingKey = 0
  */
 export function PaymentBatchFormPage() {
   const navigate = useNavigate()
-  const [client, setClient] = useState<ClientOption | null>(null)
+  // ASE-02 (regla 13): `?client_id=` elige el pagador desde la ficha de la aseguradora; elegir otro lo reemplaza.
+  const [searchParams] = useSearchParams()
+  const presetClientId = Number(searchParams.get('client_id')) || null
+  const presetClient = useQuery({
+    queryKey: ['clients', presetClientId],
+    queryFn: () => clientsApi.show(presetClientId!),
+    enabled: presetClientId !== null,
+  })
+  const [chosenClient, setClient] = useState<ClientOption | null | undefined>(undefined)
+  const client: ClientOption | null =
+    chosenClient !== undefined
+      ? chosenClient
+      : presetClient.data
+        ? { id: presetClient.data.id, name: presetClient.data.display_name, detail: presetClient.data.document_number }
+        : null
   const [method, setMethod] = useState<PaymentBatchMethod>('transfer')
   const [batchDate, setBatchDate] = useState(todayInput())
   const [reference, setReference] = useState('')
@@ -237,6 +251,7 @@ export function PaymentBatchFormPage() {
                               <div className="small text-secondary">
                                 {formatDate(invoice.issue_date)} · {invoice.condition}
                               </div>
+                              {invoice.claim_code && <div className="small text-secondary">Siniestro {invoice.claim_number ?? invoice.claim_code}</div>}
                             </td>
                             <td className="text-nowrap">
                               {formatDate(invoice.due_date)}

@@ -23,7 +23,7 @@ export interface UserNotification {
   message: string | null
   /** Documento que lo originó (o el cliente, en un seguimiento de cobranza); las cuentas por pagar vencidas no tienen. */
   subject: {
-    type: 'budget' | 'work_order' | 'operation_approval' | 'invoice_stamp' | 'client' | 'invoice' | 'payment_batch'
+    type: 'budget' | 'work_order' | 'operation_approval' | 'invoice_stamp' | 'client' | 'insurer' | 'invoice' | 'payment_batch'
     id: number
     code: string | null
   } | null
@@ -61,6 +61,8 @@ export function internalNotificationLink(notification: UserNotification): string
   if (notification.subject?.type === 'operation_approval') return '/operation-approvals'
   // COB-06: la ficha del cliente, con sus gestiones de cobranza.
   if (notification.subject?.type === 'client') return `/clients/${notification.subject.id}`
+  // ASE-02: la ficha de la aseguradora, con su cuenta y sus gestiones.
+  if (notification.subject?.type === 'insurer') return `/insurers/${notification.subject.id}`
   // CON-02a: la factura del cobro que no se acreditó, para anularlo.
   if (notification.subject?.type === 'invoice') return `/invoices/${notification.subject.id}`
   // CON-03: el lote de pago cuya transferencia no llegó, para anularlo.

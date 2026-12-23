@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Enums\FollowUpStatus;
+use App\Enums\InvoiceRecipientType;
 use App\Enums\PromiseStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\IndexCollectionActionRequest;
@@ -10,6 +11,7 @@ use App\Http\Requests\StoreCollectionActionRequest;
 use App\Http\Requests\UpdateCollectionActionRequest;
 use App\Http\Resources\CollectionActionResource;
 use App\Models\CollectionAction;
+use App\Models\Insurer;
 use App\Models\User;
 use App\Services\CollectionService;
 use App\Traits\ApiResponse;
@@ -24,7 +26,8 @@ class CollectionActionController extends Controller implements HasMiddleware
 {
     use ApiResponse;
 
-    private const RELATIONS = ['client', 'invoice', 'assignee', 'creator', 'followUpCloser'];
+    /** ASE-02: la aseguradora vigente del cliente y el siniestro de la factura (reglas 10 y 12 de docs/diseno-ase.md). */
+    private const RELATIONS = ['client.insurer', 'invoice.allocation.claim.reception.vehicle', 'assignee', 'creator', 'followUpCloser'];
 
     public function __construct(
         protected CollectionService $collectionService
@@ -47,6 +50,10 @@ class CollectionActionController extends Controller implements HasMiddleware
             ->withPromisePaid()
             ->with(self::RELATIONS)
             ->when($request->filled('client_id'), fn ($q) => $q->where('client_id', $request->client_id))
+            // ASE-02 (regla 11): clientes de aseguradoras, también de las eliminadas, como reports/receivables.
+            ->when($request->filled('recipient_type'), fn ($q) => InvoiceRecipientType::from($request->recipient_type) === InvoiceRecipientType::INSURER
+                ? $q->whereIn('client_id', Insurer::withTrashed()->select('client_id'))
+                : $q->whereNotIn('client_id', Insurer::withTrashed()->select('client_id')))
             ->when($request->filled('invoice_id'), fn ($q) => $q->where('invoice_id', $request->invoice_id))
             ->when($request->filled('result'), fn ($q) => $q->where('result', $request->result))
             ->when($request->filled('assigned_to'), fn ($q) => $q->where('assigned_to', $request->assigned_to))

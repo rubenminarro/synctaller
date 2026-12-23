@@ -1,9 +1,9 @@
 import type { StatusMap } from '@/components/ui/StatusBadge'
 import type { DeductibleBillingMode } from '@/features/claims/api'
 import type { ClaimStageValue } from '@/features/claims/stages'
-import type { Client } from '@/features/clients/api'
+import { statementParams, type Client, type ClientStatement, type StatementMovement, type StatementPendingInvoice, type StatementPeriod } from '@/features/clients/api'
 import { nullIfEmpty } from '@/lib/forms'
-import { deleteData, getData, getPage, patchData, postData, postWithMeta } from '@/services/api'
+import { deleteData, downloadFile, getData, getPage, patchData, postData, postWithMeta } from '@/services/api'
 import type { ListParams } from '@/types/api'
 
 export type InsurerStatus = 'active' | 'inactive'
@@ -148,6 +148,50 @@ export function requirementInput(values: { name: string; description: string; st
   }
 }
 
+/** ASE-01 (regla 2): el siniestro de una factura que sale de un reparto. */
+export interface StatementClaim {
+  id: number
+  code: string
+  claim_number: string | null
+  policy_number: string | null
+  plate: string | null
+  insured_name: string | null
+}
+
+export interface StatementAging {
+  not_overdue: string
+  days_1_30: string
+  days_31_60: string
+  days_61_90: string
+  days_over_90: string
+}
+
+/**
+ * Estado de cuenta por aseguradora (ASE-01, `GET insurers/{id}/statement`): el del cliente de la aseguradora, con el
+ * siniestro de cada factura, la antigüedad, el plazo de pago y el saldo por siniestro. Todo lo calcula la API.
+ */
+export interface InsurerStatement extends Omit<ClientStatement, 'summary' | 'movements' | 'pending_invoices'> {
+  insurer: {
+    id: number
+    code: string
+    status: { value: InsurerStatus; label: string }
+    payment_term_days: number | null
+    billing_recipient: Insurer['billing_recipient']
+  }
+  summary: ClientStatement['summary'] & { payment_term_days: number | null; aging: StatementAging }
+  movements: (StatementMovement & { claim: StatementClaim | null })[]
+  pending_invoices: (StatementPendingInvoice & { claim: StatementClaim | null })[]
+  by_claim: { claim: StatementClaim | null; invoices_count: number; balance: string; overdue: string; max_days_overdue: number }[]
+}
+
+/** ASE-02 (regla 9): los contactos que se sugieren en una gestión, primero los de Facturación (el orden del backend). */
+export function collectionContacts(insurer: Pick<Insurer, 'contacts'>): string[] {
+  const billing = insurer.contacts.filter((contact) => contact.role.value === 'billing')
+  const others = insurer.contacts.filter((contact) => contact.role.value !== 'billing')
+
+  return [...new Set([...billing, ...others].map((contact) => contact.name))]
+}
+
 export const insurersApi = {
   list: (params: ListParams) => getPage<InsurerSummary>('/insurers', params),
   show: (id: number) => getData<Insurer>(`/insurers/${id}`),
@@ -176,4 +220,8 @@ export const insurersApi = {
   updateRequirement: (id: number, requirementId: number, body: Partial<InsurerRequirementInput> & { sort_order?: number }) =>
     patchData<InsurerRequirement>(`/insurers/${id}/requirements/${requirementId}`, body),
   removeRequirement: (id: number, requirementId: number) => deleteData(`/insurers/${id}/requirements/${requirementId}`),
+  /** ASE-01: estado de cuenta (permiso `insurers.statement`), con el período y en CSV o PDF. */
+  statement: (id: number, period: StatementPeriod) => getData<InsurerStatement>(`/insurers/${id}/statement`, { ...statementParams(period) }),
+  downloadStatement: (id: number, format: 'csv' | 'pdf', period: StatementPeriod) =>
+    downloadFile(`/insurers/${id}/statement`, `estado-de-cuenta-aseguradora-${id}.${format}`, { ...statementParams(period), format }),
 }

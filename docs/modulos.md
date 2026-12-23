@@ -263,7 +263,7 @@ Todos **COMPLETADOS** según el [criterio](#criterio), salvo la caja (**EN DESAR
 |---|---|
 | Objetivo | Caja por puesto: sesiones, operaciones en efectivo y otros medios, y cierre con arqueo ([diseño](diseno-cob-caja.md)) |
 | Implementado | COB-01 (2026-12-16, historial 2.170): cajas con nombre, estado y usuarios autorizados; pantalla `/cash-registers`. COB-02 a COB-04 (2026-12-16, historial 2.171): sesiones con fondo inicial, cobros y pagos a proveedores vinculados a la sesión (selector de caja), movimientos manuales, ajuste para exigir caja en efectivo y cierre con arqueo (esperado, contado, diferencia justificada y aprobación por SEG-04); pantalla `/cash-sessions`. COB-05 (2026-12-17, historial 2.173): estado de cuenta del cliente (`GET clients/{id}/statement`, CSV y PDF) con resumen y facturas pendientes a hoy; tarjeta en la ficha del cliente. COB-06 (2026-12-17, historial 2.174): gestiones de cobranza con canal, resultado, promesa (estado derivado de pagos y retenciones), seguimiento con responsable y recordatorio en la bandeja; tarjeta en la ficha del cliente y pantalla `/collections` |
-| Pendiente | La cobranza por aseguradora (ASE-02) reutiliza las gestiones de COB-06 |
+| Pendiente | — (la cobranza por aseguradora, ASE-02, reutiliza las gestiones de COB-06 desde el 2026-12-22, historial 2.206; ver [aseguradoras](#aseguradoras-y-siniestros)) |
 | Reglas | `reglas-de-negocio.md` 6.41 a 6.43 |
 | Depende de | Pagos, pagos a proveedores, autorización adicional (SEG-04); el estado de cuenta, de `FinancialLedgerQuery` (FAC-07) y del reporte de cuentas por cobrar |
 | Tests | `CashRegister` 6, `CashSession` 8, `CashOperations` 4, `ClientStatement` 6, `CollectionAction` 9; escenarios `apertura` y `cierre` de `billing_concurrency.php` |
@@ -447,7 +447,7 @@ responsable.
 | Dato | Referencia |
 |---|---|
 | Diseño y validaciones | [`especificacion-aseguradoras.md`](especificacion-aseguradoras.md), versión 4 (cerrada el 2026-12-18, historial 2.190) |
-| Reglas vigentes | `reglas-de-negocio.md` 6.22 a 6.31, 6.33, 6.39 y 6.44 a 6.47 |
+| Reglas vigentes | `reglas-de-negocio.md` 6.22 a 6.31, 6.33, 6.39, 6.44 a 6.47 y 6.55 |
 | Decisiones | [historial](historial.md), secciones 2.59 a 2.75, 2.83 a 2.89, 2.136 a 2.139 |
 | Depende de | Clientes, recepción, presupuestos, OT, facturación, pagos y entrega |
 
@@ -474,6 +474,8 @@ responsable.
 | SIN-03 | Vigencia de las autorizaciones, motivo de rechazo por línea y requisitos de las aseguradoras (línea FCS, Fase 4) | COMPLETADO (2026-12-17, historial 2.181) | 6.46 | `InsurerAuthorizationValidity` 4, `InsurerRequirement` 4 |
 | SIN-04 | Línea de tiempo del siniestro (línea FCS, Fase 4) | COMPLETADO (2026-12-18, historial 2.183) | 6.47 | `ClaimTimeline` 6 |
 | SIN-05 | Regresión de R-1 y concurrencia del reparto: invariantes, comando `claims:check-allocations` y corrección de la confirmación (línea FCS, Fase 4) | COMPLETADO (2026-12-18, historial 2.185 y 2.186) | 6.27 (confirmación del reparto) | `AllocationIntegrity` 5 |
+| ASE-01 y ASE-02 | Estado de cuenta por aseguradora (siniestro por factura, antigüedad, plazo de pago y saldo por siniestro; CSV y PDF) y cobranza: gestiones, lotes y estado de cuenta en la ficha de la aseguradora, filtro por destinatario en "Cobranza" y recordatorio con enlace a la aseguradora (línea FCS, Fase 5, [diseño](diseno-ase.md)) | COMPLETADO (2026-12-22, historial 2.206) | 6.55 | `InsurerStatement` 6, `InsurerCollection` 3 |
+| ASE-03 | Reporte de aseguradoras (línea FCS, Fase 5) | PENDIENTE: entrega 2 del [diseño](diseno-ase.md) | — | — |
 
 El frontend cubre estas entregas (FA0–FA4, M10 y M12): ver la parte 3 del [historial](historial.md#3-frontend).
 

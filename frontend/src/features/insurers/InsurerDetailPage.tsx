@@ -15,13 +15,17 @@ import { showDeductibleMode } from '@/features/claims/api'
 import {
   INSURER_CONTACT_ROLES,
   INSURER_STATUS,
+  collectionContacts,
   insurersApi,
   type Insurer,
   type InsurerContact,
   type InsurerContactRole,
 } from '@/features/insurers/api'
 import { EditInsurerModal } from '@/features/insurers/InsurerFormModals'
+import { InsurerPaymentBatchesCard } from '@/features/insurers/InsurerPaymentBatchesCard'
 import { InsurerRequirementsCard } from '@/features/insurers/InsurerRequirementsCard'
+import { InsurerStatementCard } from '@/features/insurers/InsurerStatementCard'
+import { ClientCollectionActionsCard } from '@/features/collections/ClientCollectionActionsCard'
 import { nullIfEmpty } from '@/lib/forms'
 import { useApiMutation } from '@/lib/useApiMutation'
 import { validationErrors } from '@/services/api'
@@ -146,6 +150,25 @@ function InsurerDetail({ insurer }: { insurer: Insurer }) {
             <ContactsCard insurer={insurer} />
             <InsurerRequirementsCard insurer={insurer} />
           </div>
+          {/* ASE-01 y ASE-02: la cuenta y la cobranza de la aseguradora, con su cliente (P-2: tarjetas, como el cliente). */}
+          {can('insurers.statement') && (
+            <div className="col-12">
+              <InsurerStatementCard insurerId={insurer.id} />
+            </div>
+          )}
+          {can('collection-actions.index') && (
+            <div className="col-12">
+              <ClientCollectionActionsCard
+                client={{ id: insurer.client.id, name: insurer.client.display_name }}
+                contacts={collectionContacts(insurer)}
+              />
+            </div>
+          )}
+          {can('payment-batches.index') && (
+            <div className="col-12">
+              <InsurerPaymentBatchesCard clientId={insurer.client.id} />
+            </div>
+          )}
         </div>
       </PageBody>
       {editing && <EditInsurerModal insurer={insurer} onClose={() => setEditing(false)} />}

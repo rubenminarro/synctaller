@@ -1437,8 +1437,8 @@ Tarea COB-05 de la línea FCS, Fase 2A ([`diseno-cob-cobranza.md`](diseno-cob-co
   `FinancialLedgerQuery` (FAC-07). El resumen (`summary`: saldo, vencido, facturas pendientes, vencimiento más antiguo y
   máximo atraso) y las facturas pendientes (`pending_invoices`) son a hoy (`as_of`) y salen del mismo cálculo que el
   reporte de cuentas por cobrar con el cliente, así que el saldo coincide con ese reporte. Montos con IVA, en guaraníes.
-* **Aseguradoras:** el estado de cuenta del cliente de una aseguradora funciona igual; los datos del siniestro llegan con
-  ASE-01.
+* **Aseguradoras:** el estado de cuenta del cliente de una aseguradora funciona igual; con los datos del siniestro, el de
+  la aseguradora (ASE-01, 6.55). Las facturas pendientes traen también `claim_number` (6.55).
 * **PDF:** datos del taller y del cliente, período, fecha de emisión, resumen, movimientos con el saldo anterior y los
   totales, facturas pendientes y la leyenda "Documento informativo, sin valor fiscal". No se envía por email desde el
   sistema (P-4).
@@ -2033,3 +2033,33 @@ de la factura final confirmada por la contadora, historial 2.203). Implementado 
   Sin permisos ni series nuevas: la factura de anticipo usa el timbrado y la numeración de las facturas. El PDF es el de
   cualquier factura; la descripción de la línea identifica el anticipo. `InvoiceResource` y `ShowInvoiceResource` traen
   `kind`; `ShowInvoiceResource`, `deducted_in` en una factura de anticipo, y cada línea, `advance_invoice`.
+
+## 6.55 Estado de cuenta y cobranza por aseguradora
+
+Tareas ASE-01 y ASE-02 de la línea FCS, Fase 5 ([`diseno-ase.md`](diseno-ase.md), reglas 1 a 14, aprobado por el usuario
+el 2026-12-22, historial 2.205). Implementado el 2026-12-22 (historial 2.206; `InsurerStatementService`).
+
+* **Estado de cuenta** (`GET insurers/{insurer}/statement`, permiso `insurers.statement`, administrador y cajero;
+  migración `000118` para los talleres existentes): el del cliente de la aseguradora (6.42), sin saldos propios, con los
+  mismos `date_from`, `date_to` y `format` (`ClientStatementRequest`). Agrega `insurer` (`id`, `code`, `status`,
+  `payment_term_days` y `billing_recipient`), `summary.payment_term_days`, `summary.aging` (al día, 1 a 30, 31 a 60, 61 a
+  90 y más de 90 días de atraso, sobre las facturas pendientes, como `reports/receivables`) y `by_claim` (saldo, vencido y
+  máximo atraso por siniestro; las facturas sin siniestro, en una fila con `claim: null` al final).
+* **Siniestro por factura:** cada movimiento y cada factura pendiente trae `claim` (`id`, `code`, `claim_number`,
+  `policy_number`, `plate` e `insured_name`, el dueño de la recepción) si la factura sale del reparto de un siniestro
+  (`invoice.allocation.claim`); si no, `null`.
+* **Archivos:** `estado-de-cuenta-aseguradora-{id}[_{desde}_{hasta}].csv|pdf`, con las columnas del siniestro, la
+  antigüedad, el saldo por siniestro y la leyenda "Documento informativo, sin valor fiscal". No se envía por email.
+* **Aseguradora inactiva:** tiene estado de cuenta. **Eliminada:** `404 RESOURCE_NOT_FOUND`; su cliente conserva el suyo
+  (`clients/{id}/statement`).
+* **Gestiones de cobranza** (6.43, sin tabla, campo ni permiso nuevos): las de la aseguradora se registran con su cliente.
+  `GET collection-actions` acepta `recipient_type` (`customer` o `insurer`; otro valor, `VALIDATION_ERROR`), con el
+  criterio de `reports/receivables`: el cliente de una aseguradora, también eliminada. Cada gestión trae
+  `client.insurer` (`id`, `code` de la aseguradora vigente, o `null`) e `invoice.claim` (`id`, `code`, `claim_number`,
+  `plate`, o `null`). La persona contactada se guarda como texto; la pantalla sugiere los contactos de la aseguradora,
+  primero los de Facturación.
+* **Recordatorio:** el aviso `collection_follow_up` de una gestión cuyo cliente tiene una aseguradora vigente enlaza a la
+  aseguradora (`subject.type = insurer`); eliminada, vuelve a enlazar al cliente.
+* **Lotes:** sin cambios en sus reglas (6.50). La ficha de la aseguradora lista los de su cliente y abre el alta con el
+  pagador elegido (`/payment-batches/new?client_id=`). Las facturas pendientes de `reports/receivables` con `client_id`
+  (y del estado de cuenta del cliente) traen `claim_number`, el número del siniestro que da la aseguradora.

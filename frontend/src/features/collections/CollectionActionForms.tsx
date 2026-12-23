@@ -39,8 +39,9 @@ function AssigneeField({ value, onChange, errors, emptyLabel }: { value: string;
 /**
  * Alta de una gestión de cobranza (COB-06, reglas 7 a 12). Los campos de la promesa aparecen con el resultado "Promesa
  * de pago"; el responsable, con un próximo contacto. Registrarla cierra los seguimientos pendientes del cliente.
+ * `contacts` (ASE-02, regla 9): nombres que se sugieren para "Persona contactada"; se guarda el texto.
  */
-export function RegisterCollectionActionModal({ client, onClose }: { client: { id: number; name: string }; onClose: () => void }) {
+export function RegisterCollectionActionModal({ client, contacts, onClose }: { client: { id: number; name: string }; contacts?: string[]; onClose: () => void }) {
   const { can } = useAuth()
   const [values, setValues] = useState<CollectionActionFormValues>(EMPTY_COLLECTION_ACTION)
   const set = <K extends keyof CollectionActionFormValues>(field: K, value: CollectionActionFormValues[K]) => setValues((current) => ({ ...current, [field]: value }))
@@ -94,7 +95,14 @@ export function RegisterCollectionActionModal({ client, onClose }: { client: { i
           />
         </div>
         <div className="col-md-6">
-          <TextField label="Persona contactada" name="contact_name" maxLength={120} value={values.contact_name} onChange={(event) => set('contact_name', event.target.value)} errors={errors} />
+          <TextField label="Persona contactada" name="contact_name" maxLength={120} value={values.contact_name} onChange={(event) => set('contact_name', event.target.value)} errors={errors} list={contacts?.length ? 'collection-contact-suggestions' : undefined} />
+          {contacts && contacts.length > 0 && (
+            <datalist id="collection-contact-suggestions">
+              {contacts.map((name) => (
+                <option key={name} value={name} />
+              ))}
+            </datalist>
+          )}
         </div>
         {can('invoices.index') && (
           <div className="col-12">

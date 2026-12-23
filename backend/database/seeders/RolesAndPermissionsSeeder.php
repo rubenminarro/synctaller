@@ -141,6 +141,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'insurers.update',
             'insurers.destroy',
             'insurers.change-status',
+            'insurers.statement',
 
             /* claim permissions */
             'claims.index',
@@ -402,6 +403,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'reports.claims',
             'reports.issuer-snapshots',
             'reports.settlements',
+            'reports.insurers',
 
             /* inventory permissions */
             'inventory.index',
@@ -676,7 +678,7 @@ class RolesAndPermissionsSeeder extends Seeder
                     'vehicle-deliveries.index', 'vehicle-deliveries.show',
                     'vehicle-history.view',
                     'client-notifications.index', 'client-notifications.show', 'client-notifications.resend',
-                    'insurers.index', 'insurers.show',
+                    'insurers.index', 'insurers.show', 'insurers.statement',
                     'claims.index', 'claims.show',
                     'claim-stages.index', 'insurer-requirements.index',
                     'claim-documents.index', 'claim-documents.download',
@@ -685,7 +687,7 @@ class RolesAndPermissionsSeeder extends Seeder
                     'work-order-allocations.index', 'work-order-allocations.store', 'work-order-allocations.show',
                     'work-order-allocations.update', 'work-order-allocations.confirm', 'work-order-allocations.destroy',
                     'dashboard.view', 'reports.sales', 'reports.clients', 'reports.receivables', 'reports.claims',
-                    'reports.settlements',
+                    'reports.settlements', 'reports.insurers',
                 ],
             ],
             'deposito' => [

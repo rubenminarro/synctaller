@@ -117,6 +117,21 @@ describe('RegisterCollectionActionModal', () => {
       assigned_to: 3,
     })
   })
+
+  it('suggests the insurer contacts and sends the typed name (ASE-02)', async () => {
+    const user = userEvent.setup()
+    const create = vi.spyOn(collectionsApi, 'create').mockResolvedValue(action())
+    renderWithQuery(<RegisterCollectionActionModal client={{ id: 12, name: 'Seguros del Sur S.A.' }} contacts={['Marta', 'Luis']} onClose={vi.fn()} />)
+
+    const input = screen.getByLabelText('Persona contactada')
+    const list = document.getElementById(input.getAttribute('list') ?? '')
+    expect([...(list?.querySelectorAll('option') ?? [])].map((option) => option.getAttribute('value'))).toEqual(['Marta', 'Luis'])
+
+    await user.type(input, 'Marta')
+    await user.click(screen.getByRole('button', { name: 'Registrar' }))
+
+    await waitFor(() => expect(create).toHaveBeenCalledWith(expect.objectContaining({ client_id: 12, contact_name: 'Marta' })))
+  })
 })
 
 describe('EditCollectionActionModal', () => {

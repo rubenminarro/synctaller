@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\CollectionResult;
 use App\Enums\FollowUpStatus;
+use App\Enums\InvoiceRecipientType;
 use App\Enums\PromiseStatus;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -23,6 +24,7 @@ class IndexCollectionActionRequest extends FormRequest
     {
         return [
             'client_id' => ['nullable', 'integer'],
+            'recipient_type' => ['nullable', Rule::enum(InvoiceRecipientType::class)],
             'invoice_id' => ['nullable', 'integer'],
             'result' => ['nullable', Rule::enum(CollectionResult::class)],
             'assigned_to' => ['nullable', 'integer'],
@@ -39,6 +41,7 @@ class IndexCollectionActionRequest extends FormRequest
     {
         return [
             'client_id.integer' => 'El cliente debe ser un identificador válido.',
+            'recipient_type.enum' => 'El destinatario debe ser customer o insurer.',
             'invoice_id.integer' => 'La factura debe ser un identificador válido.',
             'result.enum' => 'El resultado debe ser promise, contacted, no_answer, dispute, wrong_contact u other.',
             'assigned_to.integer' => 'El responsable debe ser un identificador válido.',
