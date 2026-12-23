@@ -3131,6 +3131,46 @@ de su sección 9 respondidas según la propuesta. Solo documentación: el códig
 | P-7 Corrección de R-5 | Si no cumple el umbral, entra en la fase como entrega aparte con su diseño, antes del cierre | La fase no cierra con un problema de rendimiento conocido; la respuesta no cambia |
 | P-8 Deuda #33 | Fuera de VAL-02: sigue en la deuda técnica | No está en el plan ni es un flujo financiero de FCS |
 
+### 2.209 Permisos por endpoint y aislamiento de los avisos (VAL-03 y VAL-04, 2026-12-23)
+
+Entrega 1 de la Fase 6 ([diseño](diseno-val.md)): dos tests nuevos, sin cambios en el código de la aplicación. Ninguno
+encontró un error: los roles sembrados coinciden con la matriz y los avisos de un taller no salen de otro.
+
+**VAL-03**, `tests/Feature/Access/EndpointPermissionTest.php`, con la [matriz](matriz-permisos.md) como dato en
+`tests/Fixtures/permission-matrix.php` (149 permisos):
+
+* Los cinco roles del taller reciben exactamente los permisos de la matriz, y cada uno existe.
+* Toda ruta de `/api` (400) tiene un `permission:` que existe, salvo 14 con su motivo: el login y el logo (públicas), las
+  del propio usuario (`me/*`, `logout`, `cash-sessions/current`) y decidir o retirar una solicitud de SEG-04, que el
+  servicio controla con el `approve-*` de la operación.
+* Cada rol recibe `403 FORBIDDEN` en cada ruta cuyo permiso no tiene (más de 1000 combinaciones), y ningún rol del taller
+  pasa por las 16 anulaciones financieras.
+* En las 9 operaciones sensibles, quien pidió la solicitud recibe `403 OPERATION_APPROVAL_SELF` al aprobarla y al
+  rechazarla, aunque sea administrador; sin el `approve-*`, `403 FORBIDDEN`. Hasta ahora se probaba en 2.
+
+**VAL-04**, `tests/Feature/Tenancy/ReminderIsolationTest.php`: dos talleres reales con los mismos ids corren los avisos
+reales (`NotificationReminderService`) por la cola `database` de la central y un worker. El taller A solo da el aviso de
+timbrado; el B solo el email de la factura vencida de su aseguradora y el seguimiento de cobranza. Con su propio umbral
+(5 días contra 30), el timbrado de B no avisa, y el email de B no sale con el remitente de A.
+
+| Decisión | Resolución | Motivo |
+|---|---|---|
+| Cómo probar el 403 | Sin resolver los modelos de la ruta (`SubstituteBindings` fuera), con `1` en cada parámetro, en lugar de un documento real por ruta | Con un id inexistente la ruta responde 404 antes de mirar el permiso; así el middleware real se prueba en todas las rutas, no solo en las anulaciones, sin armar 16 documentos distintos |
+| Solicitudes de VAL-03 | Creadas directamente, sobre un documento que no existe | El control de la autoaprobación está antes de tocar el documento; la decisión completa con documento real ya la prueban los tests de SEG-04 |
+| Cola de VAL-04 | `database` y un worker, no `sync` | Con `sync` el job corría en el taller que dejó activo el comando: quitar `RunsInTenant` no hacía fallar el test |
+| Límite conocido | No detecta una ruta protegida con otro permiso existente (por ejemplo, el alta con el de consulta) | Haría falta la tabla ruta por rol, que P-2 descartó; en las anulaciones sí lo detecta, porque el test fija las 16 |
+
+Cada comprobación se probó quitándola: un `*.cancel` en el cajero, el control de la autoaprobación, una ruta sin
+permiso, un permiso mal escrito, la vuelta atrás de la configuración del taller y `RunsInTenant` hacen fallar el test que
+la cubre. El test de VAL-03 suma unos 35 segundos a la suite, casi todos en el recorrido de rutas por rol.
+
+Comprobaciones (corrida local en la rama `test/val-03-04-permisos-y-avisos`, sin la suite completa):
+
+* Backend (SQLite): `tests/Feature/Access` (26, 4551 aserciones, con `EndpointPermissionTest`: 5 nuevos), `Roles` (2),
+  `OperationApprovals` (12, 338), `Notifications` (17, 287) y `Tenancy` (138, 2848, con `ReminderIsolationTest`: 1
+  nuevo); Pint sin pendientes.
+* Sin cambios en el frontend ni en pantallas: sin revisión en el navegador.
+
 ---
 
 ## 3. Frontend
