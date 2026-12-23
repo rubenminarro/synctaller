@@ -18,6 +18,7 @@ import {
 import { BudgetsReportView } from '@/features/reports/BudgetsReportView'
 import { ClaimsReportView } from '@/features/reports/ClaimsReportView'
 import { ClientsReportView } from '@/features/reports/ClientsReportView'
+import { InsurersReportView } from '@/features/reports/InsurersReportView'
 import { InventoryReportView } from '@/features/reports/InventoryReportView'
 import { IssuerSnapshotsReportView } from '@/features/reports/IssuerSnapshotsReportView'
 import { ProductivityReportView } from '@/features/reports/ProductivityReportView'
@@ -43,6 +44,7 @@ const REPORTS: { key: ReportKey; label: string; view: ComponentType<ReportViewPr
   { key: 'clients', label: 'Clientes', view: ClientsReportView },
   { key: 'receivables', label: 'Cuentas por cobrar', view: ReceivablesReportView },
   { key: 'claims', label: 'Siniestros', view: ClaimsReportView },
+  { key: 'insurers', label: 'Aseguradoras', view: InsurersReportView },
   { key: 'issuer-snapshots', label: 'Sin copia del emisor', view: IssuerSnapshotsReportView },
   { key: 'settlements', label: 'Acreditaciones', view: SettlementsReportView },
 ]
@@ -82,7 +84,7 @@ export function ReportsPage() {
   const insurers = useQuery({
     queryKey: ['insurers', 'report-filter'],
     queryFn: () => insurersApi.list({ per_page: 100 }),
-    enabled: active.key === 'claims' && can('insurers.index'),
+    enabled: (active.key === 'claims' || active.key === 'insurers') && can('insurers.index'),
   })
 
   const params = reportParams(active.key, filters)
@@ -129,7 +131,7 @@ export function ReportsPage() {
                 <option value="month">Por mes</option>
               </select>
             )}
-            {active.key === 'claims' && (
+            {(active.key === 'claims' || active.key === 'insurers') && (
               <>
                 {can('insurers.index') && (
                   <select
@@ -146,17 +148,19 @@ export function ReportsPage() {
                     ))}
                   </select>
                 )}
-                <select
-                  className="form-select w-auto"
-                  aria-label="Estado"
-                  value={filters.status}
-                  onChange={(event) => setFilters({ status: event.target.value as ReportFilters['status'] })}
-                >
-                  <option value="">Todos los estados</option>
-                  <option value="open">Abiertos</option>
-                  <option value="closed">Cerrados</option>
-                  <option value="cancelled">Cancelados</option>
-                </select>
+                {active.key === 'claims' && (
+                  <select
+                    className="form-select w-auto"
+                    aria-label="Estado"
+                    value={filters.status}
+                    onChange={(event) => setFilters({ status: event.target.value as ReportFilters['status'] })}
+                  >
+                    <option value="">Todos los estados</option>
+                    <option value="open">Abiertos</option>
+                    <option value="closed">Cerrados</option>
+                    <option value="cancelled">Cancelados</option>
+                  </select>
+                )}
               </>
             )}
             <DownloadButton label="CSV" onDownload={() => reportsApi.download(reportPath(active.key, filters), 'csv', params)} />

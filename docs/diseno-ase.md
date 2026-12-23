@@ -8,7 +8,8 @@ el resumen del siniestro (M11, SIN-01 y SIN-03).
 
 **Estado:** APROBADO por el usuario el 2026-12-22, con las nueve preguntas de la sección 9 respondidas según la propuesta
 (historial 2.205). Entrega 1 (ASE-01 y ASE-02) implementada el 2026-12-22 (historial 2.206; reglas 6.55), con
-`claim_number` en las facturas pendientes de cuentas por cobrar para el formulario del lote. Falta la entrega 2 (ASE-03).
+`claim_number` en las facturas pendientes de cuentas por cobrar para el formulario del lote. Entrega 2 (ASE-03) implementada
+el 2026-12-23 (historial 2.207; reglas 6.56): la Fase 5 está completa.
 
 ## 1. Punto de partida
 

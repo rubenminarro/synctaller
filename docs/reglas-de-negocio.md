@@ -361,8 +361,8 @@ Cada cambio de regla actualiza este documento en la misma rama.
 
 * Solo lectura, JSON. Período por defecto: mes en curso. Ventas y clientes por fecha de emisión (con IVA);
   rentabilidad y productividad por cierre de la OT (sin IVA).
-* Permiso por reporte (`reports.sales|budgets|profitability|productivity|inventory|clients|receivables|claims|issuer-snapshots|settlements`); el
-  dashboard (`dashboard.view`) muestra solo los bloques permitidos. Cuentas por cobrar y siniestros: 6.30. Pendientes,
+* Permiso por reporte (`reports.sales|budgets|profitability|productivity|inventory|clients|receivables|claims|insurers|issuer-snapshots|settlements`); el
+  dashboard (`dashboard.view`) muestra solo los bloques permitidos. Cuentas por cobrar y siniestros: 6.30. Aseguradoras: 6.56. Pendientes,
   comisiones y diferencias de la acreditación de los cobros: 6.52.
 * **Documentos sin copia del emisor** (`GET reports/issuer-snapshots`, permiso `reports.issuer-snapshots`, solo
   administrador; FAC-01, historial 2.162): sin período, lista las facturas emitidas o anuladas y las notas de crédito sin
@@ -2063,3 +2063,44 @@ el 2026-12-22, historial 2.205). Implementado el 2026-12-22 (historial 2.206; `I
 * **Lotes:** sin cambios en sus reglas (6.50). La ficha de la aseguradora lista los de su cliente y abre el alta con el
   pagador elegido (`/payment-batches/new?client_id=`). Las facturas pendientes de `reports/receivables` con `client_id`
   (y del estado de cuenta del cliente) traen `claim_number`, el número del siniestro que da la aseguradora.
+
+## 6.56 Reporte de aseguradoras
+
+Tarea ASE-03 de la línea FCS, Fase 5 ([`diseno-ase.md`](diseno-ase.md), reglas 15 a 24, aprobado por el usuario el
+2026-12-22, historial 2.205). Implementado el 2026-12-23 (historial 2.207; `InsurerReportService`).
+
+* **Endpoint:** `GET reports/insurers`, permiso `reports.insurers` (administrador y cajero; la migración `000118` lo creó
+  con ASE-01). `date_from` y `date_to` (por defecto el mes en curso) e `insurer_id` opcional (`InsurersReportRequest`;
+  otro valor, `VALIDATION_ERROR`). JSON, `?format=csv` y `?format=pdf` (`reporte-aseguradoras_{desde}_{hasta}`).
+* **Universo (P-6):** los siniestros con la fecha del siniestro en el período, los de `reports/claims` sin filtro de
+  estado. Una fila por aseguradora con siniestros en el período (`insurers`), también inactiva o eliminada
+  (`insurer_status`: "Activa", "Inactiva" o "Eliminada"), y `totals` con `insurers_count`.
+* **Volumen y montos:** siniestros en total, abiertos, cerrados y cancelados; los montos suman las filas de
+  `reports/claims`, también las de los cancelados, y con el mismo período e `insurer_id` los totales coinciden con ese
+  reporte. Sin IVA: presupuestado a la aseguradora y autorizado, `authorized_percentage` (autorizado ÷ presupuestado ×
+  100, 2 decimales; `null` si lo presupuestado es cero) y `authorization_difference` (presupuestado − autorizado). Con
+  IVA: facturado neto de notas de crédito, cobrado y saldo, solo de los siniestros del período. Lo cobrado es el de
+  `reports/claims`: sin las retenciones, que bajan el saldo pero no son cobro.
+* **Tiempo de autorización (P-7):** por cada presupuesto no cancelado con líneas a cargo de la aseguradora, los días
+  corridos entre `insurer_sent_at` y `decided_at` de la autorización versión 1 del siniestro, de cualquier resultado.
+  Sin fecha de envío o sin autorización, cuenta como "sin dato" (`authorization_without_data_count`). Promedio con 1
+  decimal, mínimo y máximo; sin ninguno medido, `null`, nunca cero.
+* **Días de cobro (P-8):** sobre las facturas emitidas a la aseguradora por los siniestros (las del bloque de facturación
+  del resumen del siniestro), las de saldo cero miden los días corridos entre la emisión y la fecha más tardía de sus
+  cobros, notas de crédito, retenciones y aplicaciones de saldo vigentes. Promedio con 1 decimal y cantidad medida; el
+  plazo de pago de la aseguradora va al lado (`payment_term_days`, `null` el predeterminado). Las que tienen saldo no
+  entran: `unsettled_invoices_count` y `unsettled_max_days_overdue` (atraso como en `reports/receivables`).
+* **Motivos de rechazo:** las líneas parciales o no cubiertas de las autorizaciones vigentes de los presupuestos no
+  cancelados de los siniestros, por motivo (`reason`, `reason_label`, `lines_count` y `budgeted_total`, sin IVA), en
+  total (`rejection_reasons`) y por aseguradora (`rejection_reasons_by_insurer`), en el orden del enum. Las anteriores a
+  SIN-03, sin motivo, van como "Sin motivo registrado" (`reason: null`), al final.
+* **Por cobrar a hoy** (`receivables_as_of_today`): no depende del período. Los totales son los de
+  `reports/receivables?recipient_type=insurer`, y cada aseguradora con saldo trae los de su cliente (saldo, vencido,
+  tramos de antigüedad y máximo atraso), también si la aseguradora está eliminada. Con `insurer_id`, solo la suya.
+* **Rentabilidad (P-9)** (`profitability`), solo con `work-orders.view-economics`; sin el permiso no viene en el JSON,
+  el CSV ni el PDF. Sobre las OT no canceladas de las recepciones de los siniestros: venta, costo, margen y porcentaje
+  del cierre económico (sin IVA), las OT sin cierre y las de costo incompleto. Es la OT entera, también la porción del
+  dueño.
+* **Sin siniestros en el período:** totales en cero, listas vacías y promedios y porcentajes en `null`.
+* **Pantalla:** pestaña "Aseguradoras" de `/reports`, con el período y el filtro de aseguradora; cada aseguradora vigente
+  enlaza a su ficha si se tiene `insurers.show`.

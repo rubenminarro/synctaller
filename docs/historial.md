@@ -3065,6 +3065,49 @@ Verificación:
   de taller (la ficha sin las tarjetas y `403` en "Cobranza"). El número de siniestro en el lote se agregó después de la
   revisión y no se volvió a mirar en el navegador.
 
+### 2.207 Reporte de aseguradoras (ASE-03, 2026-12-23)
+
+Entrega 2 del [diseño de la Fase 5](diseno-ase.md) (2.205), autorizada por el usuario el 2026-12-23. Cierra la Fase 5.
+Reglas 6.56.
+
+* **Sin cálculos de dinero propios:** `InsurerReportService` agrupa por aseguradora las filas de
+  `ClaimSummaryService::report` (`reports/claims`), así que los montos y sus totales coinciden con ese reporte; el bloque a
+  hoy sale de `ReportService::receivables`. Los días de cobro toman las facturas del bloque de facturación del resumen de
+  cada siniestro. Endpoint en `ReportController::insurers`, con `InsurersReportRequest`; las etiquetas del CSV y el PDF,
+  en `ReportExportService`. Sin tablas, columnas, permisos ni `error_code` nuevos.
+* **Precisiones al diseño, al implementar (no son decisiones de negocio nuevas):**
+  * El tiempo de autorización mide los presupuestos no cancelados con líneas a cargo de la aseguradora: son los únicos
+    a los que se les puede registrar el envío (`BUDGET_INSURER_SEND_NOT_ALLOWED`). La fecha de envío nunca es posterior
+    a la primera decisión (SIN-01), así que no hay días negativos.
+  * Los motivos de rechazo cuentan las autorizaciones vigentes de presupuestos no cancelados, como el bloque de
+    presupuestos del resumen del siniestro. Las líneas anteriores a SIN-03 no tienen motivo: van como "Sin motivo
+    registrado".
+  * Una factura queda saldada con saldo cero; su fecha es la más tardía de sus cobros, notas de crédito, retenciones y
+    aplicaciones vigentes (las fechas de `FinancialLedgerQuery`).
+  * Con `insurer_id`, el bloque a hoy suma solo esa aseguradora; sin filtro, sus totales son los de `reports/receivables`.
+  * La rentabilidad cuenta cada OT una vez, aunque dos siniestros compartan la recepción.
+* **Frontend:** pestaña "Aseguradoras" en `/reports` (`InsurersReportView`): indicadores, tabla por aseguradora,
+  motivos de rechazo (en total y por aseguradora), cuentas por cobrar a hoy y, si el backend la manda, la rentabilidad.
+  El filtro de aseguradora de "Siniestros" vale también aquí; el de estado, no. "Sin dato" en vez de cero cuando no hay
+  medición.
+* **Observación de la revisión en el navegador:** en los datos de ejemplo, lo facturado a la aseguradora (1.650.000) no
+  es cobrado (0) más saldo (1.605.000): la diferencia es una retención. Es la definición de `reports/claims`, donde lo
+  cobrado no incluye las retenciones (6.30); el reporte la reutiliza sin cambios.
+
+Verificación:
+
+* Backend (SQLite): `InsurerReportTest` (5, nuevo): montos con datos conocidos (69,23 % autorizado, diferencia,
+  totales iguales a `reports/claims`), tiempo de autorización sin fecha de envío ("sin dato") y medido (4 días), días de
+  cobro solo con la factura saldada (10 días), motivos de rechazo, el bloque a hoy igual a `reports/receivables`,
+  siniestro cancelado y aseguradora eliminada, filtro `insurer_id`, período sin datos, validación, rentabilidad solo con
+  `work-orders.view-economics` (JSON, CSV y PDF) y permisos por rol. Con `tests/Feature/Reports`, `Access`, `Roles`,
+  `Seeders`, `Insurers` e `InsurerReportsTest`: 76 tests, 2482 aserciones. Pint sin pendientes. `InsurerReportTest` también
+  en MySQL 8.4.3 local (218 aserciones), en bases temporales borradas al terminar.
+* Frontend: Vitest de `src/features/reports` (14, con `InsurersReport.test.tsx` nuevo), ESLint y build.
+* Revisión en el navegador (SQLite) con el administrador (período amplio, filtro de aseguradora, enlace a la ficha,
+  rentabilidad, CSV y PDF), el cajero (sin la rentabilidad, CSV y PDF) y la recepcionista (sin la pestaña). La revisión
+  corrigió dos plurales ("1 cerrado", "1 factura").
+
 ---
 
 ## 3. Frontend

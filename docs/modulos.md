@@ -333,11 +333,11 @@ Todos **COMPLETADOS** según el [criterio](#criterio), salvo la caja (**EN DESAR
 | Campo | Detalle |
 |---|---|
 | Objetivo | Dar visibilidad del negocio |
-| Implementado | Ventas, presupuestos, rentabilidad, productividad, inventario, clientes, cuentas por cobrar, siniestros, documentos sin copia del emisor y acreditaciones (pendientes, comisiones y diferencias, CON-05); dashboard por permisos |
+| Implementado | Ventas, presupuestos, rentabilidad, productividad, inventario, clientes, cuentas por cobrar, siniestros, aseguradoras (ASE-03), documentos sin copia del emisor y acreditaciones (pendientes, comisiones y diferencias, CON-05); dashboard por permisos |
 | Pendiente | Nada conocido |
-| Reglas | `reglas-de-negocio.md` 6.14, 6.30 y 6.52 |
+| Reglas | `reglas-de-negocio.md` 6.14, 6.30, 6.52 y 6.56 |
 | Depende de | Casi todos los módulos, solo lectura |
-| Tests | `Report` 8, `ReportExport` 3, `InsurerReports` 4, `SettlementReport` 8 |
+| Tests | `Report` 8, `ReportExport` 3, `InsurerReports` 4, `SettlementReport` 8, `InsurerReport` 5 |
 
 ### Notificaciones por email (FASE 23)
 
@@ -447,7 +447,7 @@ responsable.
 | Dato | Referencia |
 |---|---|
 | Diseño y validaciones | [`especificacion-aseguradoras.md`](especificacion-aseguradoras.md), versión 4 (cerrada el 2026-12-18, historial 2.190) |
-| Reglas vigentes | `reglas-de-negocio.md` 6.22 a 6.31, 6.33, 6.39, 6.44 a 6.47 y 6.55 |
+| Reglas vigentes | `reglas-de-negocio.md` 6.22 a 6.31, 6.33, 6.39, 6.44 a 6.47, 6.55 y 6.56 |
 | Decisiones | [historial](historial.md), secciones 2.59 a 2.75, 2.83 a 2.89, 2.136 a 2.139 |
 | Depende de | Clientes, recepción, presupuestos, OT, facturación, pagos y entrega |
 
@@ -475,7 +475,7 @@ responsable.
 | SIN-04 | Línea de tiempo del siniestro (línea FCS, Fase 4) | COMPLETADO (2026-12-18, historial 2.183) | 6.47 | `ClaimTimeline` 6 |
 | SIN-05 | Regresión de R-1 y concurrencia del reparto: invariantes, comando `claims:check-allocations` y corrección de la confirmación (línea FCS, Fase 4) | COMPLETADO (2026-12-18, historial 2.185 y 2.186) | 6.27 (confirmación del reparto) | `AllocationIntegrity` 5 |
 | ASE-01 y ASE-02 | Estado de cuenta por aseguradora (siniestro por factura, antigüedad, plazo de pago y saldo por siniestro; CSV y PDF) y cobranza: gestiones, lotes y estado de cuenta en la ficha de la aseguradora, filtro por destinatario en "Cobranza" y recordatorio con enlace a la aseguradora (línea FCS, Fase 5, [diseño](diseno-ase.md)) | COMPLETADO (2026-12-22, historial 2.206) | 6.55 | `InsurerStatement` 6, `InsurerCollection` 3 |
-| ASE-03 | Reporte de aseguradoras (línea FCS, Fase 5) | PENDIENTE: entrega 2 del [diseño](diseno-ase.md) | — | — |
+| ASE-03 | Reporte de aseguradoras: volumen, autorizado y su porcentaje, tiempo de autorización, días de cobro, motivos de rechazo, cuentas por cobrar a hoy y rentabilidad (con `work-orders.view-economics`); pestaña "Aseguradoras" de `/reports` (línea FCS, Fase 5, [diseño](diseno-ase.md)) | COMPLETADO (2026-12-23, historial 2.207) | 6.56 | `InsurerReport` 5 |
 
 El frontend cubre estas entregas (FA0–FA4, M10 y M12): ver la parte 3 del [historial](historial.md#3-frontend).
 
