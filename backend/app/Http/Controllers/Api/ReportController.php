@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ClaimsReportRequest;
+use App\Http\Requests\InsurersReportRequest;
 use App\Http\Requests\ReceivablesReportRequest;
 use App\Http\Requests\ReportRequest;
 use App\Http\Requests\SettlementReportRequest;
 use App\Services\ClaimSummaryService;
+use App\Services\InsurerReportService;
 use App\Services\ReportExportService;
 use App\Services\ReportService;
 use App\Services\SettlementReportService;
@@ -42,7 +44,8 @@ class ReportController extends Controller implements HasMiddleware
         protected ReportService $reportService,
         protected ReportExportService $reportExportService,
         protected ClaimSummaryService $claimSummaryService,
-        protected SettlementReportService $settlementReportService
+        protected SettlementReportService $settlementReportService,
+        protected InsurerReportService $insurerReportService
     ) {}
 
     public static function middleware(): array
@@ -57,6 +60,7 @@ class ReportController extends Controller implements HasMiddleware
             new Middleware('permission:reports.clients', only: ['clients']),
             new Middleware('permission:reports.receivables', only: ['receivables']),
             new Middleware('permission:reports.claims', only: ['claims']),
+            new Middleware('permission:reports.insurers', only: ['insurers']),
             new Middleware('permission:reports.issuer-snapshots', only: ['issuerSnapshots']),
             new Middleware('permission:reports.settlements', only: ['settlementsPending', 'settlementsFees', 'settlementsDifferences']),
         ];
@@ -131,6 +135,20 @@ class ReportController extends Controller implements HasMiddleware
             $request->to(),
             $request->filled('insurer_id') ? (int) $request->insurer_id : null,
             $request->status()
+        ));
+    }
+
+    /**
+     * Aseguradoras del período (ASE-03): volumen, montos, autorización, cobro, rechazos y por cobrar a hoy. La
+     * rentabilidad, solo con work-orders.view-economics (también en el CSV y el PDF).
+     */
+    public function insurers(InsurersReportRequest $request)
+    {
+        return $this->report($request, 'aseguradoras', 'Reporte de aseguradoras', $this->insurerReportService->report(
+            $request->from(),
+            $request->to(),
+            $request->insurerId(),
+            $request->user()->can('work-orders.view-economics')
         ));
     }
 

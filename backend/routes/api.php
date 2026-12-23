@@ -564,6 +564,9 @@ Route::middleware('auth:sanctum')->scopeBindings()->group(function () {
 
     Route::get('reports/claims', [ReportController::class, 'claims'])->name('reports.claims');
 
+    // Reporte de aseguradoras (ASE-03).
+    Route::get('reports/insurers', [ReportController::class, 'insurers'])->name('reports.insurers');
+
     // Documentos sin copia de los datos del emisor (FAC-01).
     Route::get('reports/issuer-snapshots', [ReportController::class, 'issuerSnapshots'])->name('reports.issuer-snapshots');
 

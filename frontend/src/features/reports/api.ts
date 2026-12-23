@@ -233,6 +233,92 @@ export interface ClaimsReport {
   claims: ClaimsReportRow[]
 }
 
+/** Métricas de una aseguradora o del total en el reporte de aseguradoras (ASE-03). Importes como string (BCMath). */
+export interface InsurersReportMetrics {
+  claims_count: number
+  open_claims_count: number
+  closed_claims_count: number
+  cancelled_claims_count: number
+  /** Sin IVA. */
+  budgeted_insurer: string
+  authorized_total: string
+  /** `null` si no hubo nada presupuestado a la aseguradora. */
+  authorized_percentage: string | null
+  authorization_difference: string
+  /** Con IVA. */
+  invoiced_insurer: string
+  collected_insurer: string
+  balance_insurer: string
+  authorization_measured_count: number
+  authorization_without_data_count: number
+  /** `null` = "sin dato", nunca cero. */
+  authorization_average_days: string | null
+  authorization_min_days: number | null
+  authorization_max_days: number | null
+  collection_measured_count: number
+  collection_average_days: string | null
+  unsettled_invoices_count: number
+  unsettled_max_days_overdue: number | null
+}
+
+export interface InsurersReportInsurer {
+  insurer_id: number
+  insurer_code: string
+  insurer_name: string | null
+  /** "Activa", "Inactiva" o "Eliminada". */
+  insurer_status: string
+  /** `null`: el predeterminado. */
+  payment_term_days: number | null
+}
+
+export interface InsurersReportReason {
+  reason: string | null
+  reason_label: string
+  lines_count: number
+  budgeted_total: string
+}
+
+export interface InsurersReportAging {
+  invoices_count: number
+  balance: string
+  overdue: string
+  not_overdue: string
+  days_1_30: string
+  days_31_60: string
+  days_61_90: string
+  days_over_90: string
+}
+
+export interface InsurersReportEconomics {
+  work_orders_count: number
+  sale_total: string
+  cost_total: string
+  gross_margin: string
+  margin_percentage: string | null
+  without_closing_count: number
+  incomplete_cost_count: number
+}
+
+/** Aseguradoras con siniestros en el período (por fecha del siniestro), ASE-03. */
+export interface InsurersReport {
+  period: Period
+  totals: { insurers_count: number } & InsurersReportMetrics
+  insurers: (InsurersReportInsurer & InsurersReportMetrics)[]
+  rejection_reasons: InsurersReportReason[]
+  rejection_reasons_by_insurer: ({ insurer_id: number; insurer_name: string | null } & InsurersReportReason)[]
+  /** A hoy, sin período: lo de `reports/receivables` con `recipient_type=insurer`. */
+  receivables_as_of_today: {
+    as_of: string
+    totals: InsurersReportAging
+    insurers: (InsurersReportInsurer & InsurersReportAging & { max_days_overdue: number })[]
+  }
+  /** Solo con `work-orders.view-economics`. */
+  profitability?: {
+    totals: InsurersReportEconomics
+    insurers: ({ insurer_id: number; insurer_name: string | null } & InsurersReportEconomics)[]
+  }
+}
+
 /** Documentos sin copia de los datos del emisor (FAC-01). Sin período: lista todos. */
 export interface IssuerSnapshotsReport {
   totals: { invoices_count: number; credit_notes_count: number }
@@ -448,6 +534,7 @@ export type ReportKey =
   | 'clients'
   | 'receivables'
   | 'claims'
+  | 'insurers'
   | 'issuer-snapshots'
   | 'settlements'
 
@@ -498,7 +585,8 @@ export interface ReportFilters {
 
 /**
  * Parámetros del reporte activo, sin los filtros vacíos ni los de otros reportes: cuentas por cobrar es a hoy (sin
- * fechas) y filtra por destinatario y cliente; siniestros, por aseguradora y estado; ventas agrupa por día o mes; las
+ * fechas) y filtra por destinatario y cliente; siniestros, por aseguradora y estado; aseguradoras, por aseguradora;
+ * ventas agrupa por día o mes; las
  * acreditaciones, por cuenta y, según la vista, por medio (pendientes), procesadora (comisiones) o signo (diferencias).
  */
 export function reportParams(report: ReportKey, filters: ReportFilters): ReportParams {
@@ -512,9 +600,9 @@ export function reportParams(report: ReportKey, filters: ReportFilters): ReportP
     if (filters.recipient_type) params.recipient_type = filters.recipient_type
     if (filters.client_id !== null) params.client_id = filters.client_id
   }
-  if (report === 'claims') {
+  if (report === 'claims' || report === 'insurers') {
     if (filters.insurer_id) params.insurer_id = Number(filters.insurer_id)
-    if (filters.status) params.status = filters.status
+    if (report === 'claims' && filters.status) params.status = filters.status
   }
   if (report === 'settlements') {
     if (filters.bank_account_id) params.bank_account_id = Number(filters.bank_account_id)
@@ -535,6 +623,7 @@ export const reportsApi = {
   clients: (params: ReportParams) => getData<ClientsReport>('/reports/clients', { ...params }),
   receivables: (params: ReportParams) => getData<ReceivablesReport>('/reports/receivables', { ...params }),
   claims: (params: ReportParams) => getData<ClaimsReport>('/reports/claims', { ...params }),
+  insurers: (params: ReportParams) => getData<InsurersReport>('/reports/insurers', { ...params }),
   'issuer-snapshots': (params: ReportParams) => getData<IssuerSnapshotsReport>('/reports/issuer-snapshots', { ...params }),
   settlementsPending: (params: ReportParams) => getData<SettlementsPendingReport>('/reports/settlements/pending', { ...params }),
   settlementsFees: (params: ReportParams) => getData<SettlementsFeesReport>('/reports/settlements/fees', { ...params }),

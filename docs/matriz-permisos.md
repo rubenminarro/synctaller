@@ -233,4 +233,4 @@ implementada desde el 2026-12-18 (historial 2.183, reglas 6.47), sin permisos nu
 
 La cobranza por aseguradora (ASE-02) usa `collection-actions.*` y `payment-batches.*`. La rentabilidad del reporte solo
 con `work-orders.view-economics`. Los dos permisos existen desde ASE-01 y ASE-02 (2026-12-22, historial 2.206): en los
-talleres existentes los crea la migración `000118`; `reports.insurers` se usa desde ASE-03.
+talleres existentes los crea la migración `000118`; `reports.insurers` se usa desde ASE-03 (2026-12-23, historial 2.207).
