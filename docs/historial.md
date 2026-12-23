@@ -3108,6 +3108,29 @@ Verificación:
   rentabilidad, CSV y PDF), el cajero (sin la rentabilidad, CSV y PDF) y la recepcionista (sin la pestaña). La revisión
   corrigió dos plurales ("1 cerrado", "1 factura").
 
+### 2.208 Diseño de la validación integral (VAL-01 a VAL-07, 2026-12-23)
+
+Se escribió el [diseño de la Fase 6](diseno-val.md), la última de la línea FCS: la validación de las Fases 0 a 5 en
+conjunto. **No agrega funciones, tablas, rutas, permisos ni `error_code`**: agrega dos tests (permisos por endpoint
+contra la matriz, VAL-03, y aislamiento de los avisos entre talleres, VAL-04), un comando de solo lectura
+(`integrity:check`, VAL-05), un script de volumen (VAL-06) y corridas más amplias de lo que ya existe (VAL-01, VAL-02 y
+VAL-07). La fase valida y no corrige en silencio: cada hallazgo se corrige en su propia rama, con autorización, o pasa a la
+deuda técnica. El relevamiento encontró que los tests de `Tenancy` reemplazan el trabajo de los avisos en lugar de
+correrlo, que `OPERATION_APPROVAL_SELF` se prueba en 2 de las 9 operaciones sensibles y que `reports/insurers` recalcula
+las cuentas por cobrar una vez por aseguradora, además de R-5. El usuario lo aprobó el 2026-12-23 con las ocho preguntas
+de su sección 9 respondidas según la propuesta. Solo documentación: el código llega con cada entrega, en cuatro.
+
+| Decisión | Resolución | Motivo |
+|---|---|---|
+| P-1 Evidencia de VAL-01 | La corrida de la CI sobre el commit de `main` que cierra la fase, sin corrida local completa | La CI corre la suite sobre MySQL 9.7, la versión de producción; la local usa 8.4.3 |
+| P-2 Anexo ruta por rol | No se agrega a la matriz | El test de VAL-03 lo garantiza; un anexo quedaría viejo con cada ruta nueva |
+| P-3 Dónde corre VAL-05 | En el servidor, sobre una copia del piloto restaurada en una base temporal (`synctaller_<taller>_val`) que se borra al terminar | Los datos personales no salen del servidor y la revisión no toca la base en uso |
+| P-4 Efectivo sin sesión | Con `cash_session_required` apagado se informa aparte; no es un hallazgo | D-07a lo permite |
+| P-5 Volumen de VAL-06 | El del piloto, contado por el usuario en el servidor con una consulta de solo lectura que se prepara con la entrega 3 | Un volumen inventado no dice si el piloto va a tener problemas |
+| P-6 Umbral de VAL-06 | Menos de 3 segundos y de 128 MB de memoria pico, con 10 veces el volumen del piloto | Deja margen para el crecimiento del piloto y de los talleres nuevos |
+| P-7 Corrección de R-5 | Si no cumple el umbral, entra en la fase como entrega aparte con su diseño, antes del cierre | La fase no cierra con un problema de rendimiento conocido; la respuesta no cambia |
+| P-8 Deuda #33 | Fuera de VAL-02: sigue en la deuda técnica | No está en el plan ni es un flujo financiero de FCS |
+
 ---
 
 ## 3. Frontend
