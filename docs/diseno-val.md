@@ -7,7 +7,10 @@ agrega pruebas, un comando de solo lectura y un script de volumen, y corre lo qu
 **Estado:** APROBADO por el usuario el 2026-12-23, con las ocho preguntas de la sección 9 respondidas según la propuesta
 (historial 2.208). Entrega 1 (VAL-03 y VAL-04) implementada el 2026-12-23 (historial 2.209), con dos ajustes al diseño:
 el 403 se prueba sin resolver los modelos de la ruta, en lugar de armar un documento por ruta, y así se extiende a todas
-las rutas; y el aislamiento de los avisos corre con la cola `database` y un worker, no con `sync`.
+las rutas; y el aislamiento de los avisos corre con la cola `database` y un worker, no con `sync`. Entrega 2 (VAL-05,
+`integrity:check`) implementada el 2026-12-23 (historial 2.210; reglas 6.57), sin dos comparaciones del saldo que no
+podían fallar (contra `balanceSums` y contra `reports/receivables`); falta correrla en el servidor sobre la copia del
+piloto.
 
 **Aceptación del plan:** todo en verde, sin cambios en los `error_code` ni en los códigos HTTP existentes.
 
