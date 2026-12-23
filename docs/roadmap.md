@@ -151,6 +151,7 @@ Resultado de cada corrida de los tests: la local de cada entrega y la de la CI s
 
 | Fecha | Backend | Frontend | Notas |
 |---|---|---|---|
+| 2026-12-23 | 979 tests en verde, 26376 aserciones (antes del script de volumen de VAL-06); Pint sin pendientes | Sin corrida: el cambio no tocó el frontend (la CI lo omite por rutas) | Consulta de conteo del piloto para VAL-06 (historial 2.208). Corrida de la CI sobre `main` (`cc8003a`), no local |
 | 2026-12-23 | 979 tests en verde, 26376 aserciones (antes de VAL-06); Pint sin pendientes | Sin corrida: el cambio no tocó el frontend (la CI lo omite por rutas) | VAL-05, revisión de integridad (historial 2.210). Corrida de la CI sobre `main` (`cef77d6`), no local |
 | 2026-12-23 | Tests puntuales en verde (386 corridas, 11822 aserciones): `Integrity`, `Claims`, `Invoices`, `Payments`, `Cash`, `ClientCredits`, `Reports` y `Tenancy` (SQLite), e `Integrity` en MySQL 8.4.3; Pint sin pendientes | ESLint (sin cambios en el frontend) | VAL-05, revisión de integridad (historial 2.210). Corrida local en la rama `feature/val-05-integridad`, sin la suite completa. Sin pantallas: sin revisión en el navegador |
 | 2026-12-23 | 969 tests en verde, 26192 aserciones (antes de VAL-05); Pint sin pendientes | Sin corrida: el cambio no tocó el frontend (la CI lo omite por rutas) | VAL-03 y VAL-04, permisos por endpoint y aislamiento de los avisos (historial 2.209). Corrida de la CI sobre `main` (`04596d5`), no local |
