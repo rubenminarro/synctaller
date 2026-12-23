@@ -3201,6 +3201,35 @@ Comprobaciones (corrida local en la rama `feature/val-05-integridad`, sin la sui
 * `tests/Feature/Integrity` en MySQL 8.4.3 local (7 tests, 165 aserciones), en bases temporales borradas al terminar.
 * Sin cambios en el frontend ni en pantallas: ESLint sin errores y sin revisión en el navegador.
 
+### 2.211 Resultado de la revisión de integridad en el servidor (VAL-05, 2026-12-23)
+
+El usuario corrió `integrity:check` en el servidor el 2026-12-23, con la release `20261223151857-02acaa1`, siguiendo el
+runbook de [producción](produccion.md#runbook-procedimientos-operativos) ("Revisar la integridad de un taller"). Las
+copias se armaron con un respaldo hecho en el momento (`tenants:backup --tenant=N`), no con el de la noche, y se
+borraron al terminar. **Ningún hallazgo:** VAL-05 queda COMPLETADO.
+
+| Corrida | Resultado |
+|---|---|
+| Piloto (taller #2), copia `synctaller_autopora_val` del respaldo `2026-12-23-152503` | Código 0. Sin facturas emitidas ni anuladas (0 de 0 clientes), sin efectivo sin sesión ni documentos sin copia del emisor; reparto sin hallazgos. `claims:check-allocations --tenant=2` sobre su base, también código 0 |
+| Taller #1 (de prueba), copia `synctaller_prueba_val` del respaldo `2026-12-23-170147` | Código 0. 19 facturas de 11 clientes; 6 registros en efectivo sin sesión (2.729.000, del 2026-09-07 al 2026-11-14) esperables, anteriores a la primera sesión de caja (2026-12-23 16:39:35); 21 documentos sin copia del emisor esperables, anteriores al primero con copia (2026-12-23) |
+
+| Decisión | Resolución | Motivo |
+|---|---|---|
+| Cómo cerrar VAL-05 con el piloto sin facturas | El usuario decidió completar la prueba en el taller #1, no facturar en el piloto | Las facturas del piloto son registros fiscales reales: consumen su timbrado y no se borran. Sin facturas, en el piloto solo se pudo revisar el reparto |
+| Recorrido en el taller #1 | En la app de producción, antes del respaldo: primera sesión de caja, sesión obligatoria encendida, factura `001-001-0000019` emitida (guarda la copia del emisor), cobro parcial en efectivo con la caja abierta y nota de crédito | Cada revisión del comando tiene datos cargados por la app, en MySQL de producción, y no solo los de los tests |
+
+Con la caja cerrada y la sesión obligatoria encendida, la app rechazó otro cobro en efectivo: «Para operar en efectivo
+hay que abrir una caja: no tiene ninguna caja abierta en la que esté autorizado.» La revisión lo confirma del lado de
+los datos: el cobro nuevo tiene sesión y no aparece entre los registros en efectivo sin sesión.
+
+Observaciones de la corrida:
+
+* El despliegue aplicó 16 migraciones en cada taller: hasta ese día el servidor no tenía lo hecho en las fases recientes.
+  Por eso el taller #1 no tenía ningún documento con copia del emisor antes de la factura de la prueba.
+* Antes de la corrida sobre las copias, el comando se corrió una vez sobre las bases en uso de los dos talleres (sin
+  `--database`), con los mismos resultados. Es de solo lectura y no cambió nada, pero se apartó de lo decidido en P-3
+  (revisar una copia).
+
 ---
 
 ## 3. Frontend

@@ -9,8 +9,8 @@ agrega pruebas, un comando de solo lectura y un script de volumen, y corre lo qu
 el 403 se prueba sin resolver los modelos de la ruta, en lugar de armar un documento por ruta, y así se extiende a todas
 las rutas; y el aislamiento de los avisos corre con la cola `database` y un worker, no con `sync`. Entrega 2 (VAL-05,
 `integrity:check`) implementada el 2026-12-23 (historial 2.210; reglas 6.57), sin dos comparaciones del saldo que no
-podían fallar (contra `balanceSums` y contra `reports/receivables`); falta correrla en el servidor sobre la copia del
-piloto.
+podían fallar (contra `balanceSums` y contra `reports/receivables`); corrida en el servidor el 2026-12-23 sin hallazgos,
+sobre copias del piloto y del taller de prueba (historial 2.211).
 
 **Aceptación del plan:** todo en verde, sin cambios en los `error_code` ni en los códigos HTTP existentes.
 
