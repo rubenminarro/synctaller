@@ -2104,3 +2104,32 @@ Tarea ASE-03 de la línea FCS, Fase 5 ([`diseno-ase.md`](diseno-ase.md), reglas 
 * **Sin siniestros en el período:** totales en cero, listas vacías y promedios y porcentajes en `null`.
 * **Pantalla:** pestaña "Aseguradoras" de `/reports`, con el período y el filtro de aseguradora; cada aseguradora vigente
   enlaza a su ficha si se tiene `insurers.show`.
+
+## 6.57 Revisión de integridad de un taller
+
+Tarea VAL-05 de la línea FCS, Fase 6 ([`diseno-val.md`](diseno-val.md), aprobado por el usuario el 2026-12-23,
+historial 2.208). Implementado el 2026-12-23 (historial 2.210; `IntegrityCheckService`, comando `integrity:check`). Sin
+rutas, permisos ni `error_code`: es un comando de consola.
+
+* **Comando:** `php artisan integrity:check`, sobre cada taller con base (activo, suspendido o dado de baja sin la base
+  borrada), o uno con `--tenant=<id>`. Termina con código 1 si hay algún hallazgo, si el taller no existe o si una base
+  no se pudo revisar. `claims:check-allocations` sigue igual.
+* **Copia (`--database`):** exige `--tenant`. Revisa una copia restaurada del taller en lugar de su base, sin cambiar su
+  registro en la central: la copia se activa solo en memoria. La base sigue la convención (`synctaller_`), termina en
+  `_val`, existe y tiene tablas, y no es la del taller, la de otro taller, la central ni la de la conexión por defecto.
+  El procedimiento está en el runbook de [producción](produccion.md#runbook-procedimientos-operativos), "Revisar la
+  integridad de un taller".
+* **Solo lectura:** cada taller se revisa en una transacción que siempre se revierte, con el motor en solo lectura
+  (MySQL: `SET SESSION TRANSACTION READ ONLY`; SQLite: `query_only`). Una escritura falla.
+* **Hallazgos y notas:** un hallazgo es un error de datos; una nota cuenta lo revisado y lo que es esperable o está
+  permitido. La salida no lleva nombres de personas: ids, números de documento, fechas e importes.
+* **Saldo:** el de cada factura emitida (`Invoice::balance()`) entre 0 y el total; una factura anulada sin cobros, notas
+  de crédito, retenciones ni aplicaciones de saldo vigentes; y, por cliente, la suma de los saldos de sus facturas
+  emitidas igual al saldo final de su estado de cuenta (`FinancialLedgerQuery`).
+* **Reparto:** las invariantes de SIN-05 (`AllocationIntegrityService`), las mismas de `claims:check-allocations`.
+* **Efectivo sin sesión:** cobros, pagos a proveedores y devoluciones de saldo a favor vigentes en efectivo, sin sesión
+  de caja. Antes de la primera sesión del taller (`cash_sessions.opened_at`), esperables; después, con
+  `cash.session_required` apagado, permitidos (D-07a, 6.41) y se informan; registrados desde que se encendió (la última
+  modificación del ajuste guardado), hallazgos. El ajuste se lee de la base del taller, no de la configuración activa.
+* **Copia del emisor (FAC-01, 6.10):** una factura no borrador o una nota de crédito sin `issuer_snapshot`, con fecha de
+  emisión anterior o igual a la del primer documento que la tiene, es esperable (D-06b); posterior, un hallazgo.

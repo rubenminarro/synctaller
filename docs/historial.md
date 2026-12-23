@@ -3171,6 +3171,36 @@ Comprobaciones (corrida local en la rama `test/val-03-04-permisos-y-avisos`, sin
   nuevo); Pint sin pendientes.
 * Sin cambios en el frontend ni en pantallas: sin revisión en el navegador.
 
+### 2.210 Revisión de integridad de un taller (VAL-05, 2026-12-23)
+
+Entrega 2 de la Fase 6 ([diseño](diseno-val.md)): el comando `integrity:check` (`IntegrityCheckService`, reglas 6.57).
+Revisa en solo lectura los saldos, el reparto, el efectivo sin sesión de caja y la copia del emisor de cada taller, o de
+una copia restaurada con `--database`. El procedimiento sobre el servidor quedó en el runbook de
+[producción](produccion.md#runbook-procedimientos-operativos), "Revisar la integridad de un taller". Falta correrlo
+sobre una copia del piloto: lo hace el usuario después del despliegue, y su resultado se registra aparte.
+
+| Decisión | Resolución | Motivo |
+|---|---|---|
+| Comparaciones del saldo | Solo contra el estado de cuenta del cliente (`FinancialLedgerQuery`), que arma los movimientos documento por documento. Se quitaron las previstas contra `balanceSums`, contra `reports/receivables` y contra `paymentStatus()` | Las tres salen de `Invoice::balance()`: no podían fallar sin que fallara también la fórmula que comparan |
+| Ajuste `cash.session_required` | Se lee la fila de `system_settings` del taller; sin fila, el valor del `.env` | Desde la consola, activar el taller no aplica sus ajustes (lo hace `TenantRuntime::ensureReady()` en los requests y los jobs): leyendo la configuración, el comando habría ocultado los cobros sin sesión de un taller que la exige. Lo encontró el test |
+| Cortes de fecha | Salen de los datos: la primera sesión de caja, la última modificación del ajuste y el primer documento con copia del emisor | Las fechas de despliegue de cada taller no están en su base; con los datos, lo anterior a cada cambio queda como esperable sin una lista a mano |
+| Copia de la base | La copia se activa solo en memoria; su nombre termina en `_val` y no puede ser la base de ningún taller | El taller sigue en su base mientras se revisa la copia, y un error de tipeo no apunta a la base en uso |
+| Solo lectura | Transacción que siempre se revierte, con el motor en solo lectura | Una escritura por error falla en el motor, no depende de que el código no la haga |
+
+Cada revisión se probó quitándola: el saldo negativo, la factura anulada con documentos vigentes, la comparación con el
+estado de cuenta, la sesión obligatoria, la copia del emisor posterior, el modo de solo lectura y el cambio de base con
+`--database` hacen fallar el test que la cubre. En MySQL 8.4.3, con `SET SESSION TRANSACTION READ ONLY` el `INSERT` falla
+(`ERROR 1792`) y, al volver a `READ WRITE`, la base acepta escrituras. En MySQL, el test que comprueba que la revisión no
+cambia nada listaba las tablas de todas las bases del servidor: ahora lista solo las de la base del taller.
+
+Comprobaciones (corrida local en la rama `feature/val-05-integridad`, sin la suite completa):
+
+* Backend (SQLite): `tests/Feature/Integrity` (7 nuevos, 165 aserciones), `Claims` (94, 3000), `Invoices` (84, 2986),
+  `Payments` (15, 474), `Cash` (18, 478), `ClientCredits` (8, 524), `Reports` (19, 1328) y `Tenancy` (141 corridas,
+  2867, con `IntegrityCheckDatabaseTest`: 3 nuevos); Pint sin pendientes.
+* `tests/Feature/Integrity` en MySQL 8.4.3 local (7 tests, 165 aserciones), en bases temporales borradas al terminar.
+* Sin cambios en el frontend ni en pantallas: ESLint sin errores y sin revisión en el navegador.
+
 ---
 
 ## 3. Frontend
