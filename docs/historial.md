@@ -3284,6 +3284,28 @@ Comprobaciones (corrida local en la rama `test/val-06-mediciones`, sin la suite 
 * Taller de demostración, base central y storage temporales, borrados al terminar. Pint sin pendientes. Sin cambios en pantallas: sin
   revisión en el navegador.
 
+### 2.213 Diseño de la corrección de R-5 (VAL-06, 2026-12-23)
+
+Se escribió el [diseño de la corrección de R-5](diseno-r5.md), la entrega aparte que preveía P-7 de la Fase 6 (2.208), con el
+reporte de aseguradoras incluido por decisión del usuario. Los reportes pasan a traer de la base solo las facturas con saldo, los
+estados de cuenta arman sus movimientos sin modelos y los reportes de siniestros precargan sus datos en lote. **Los números y el
+contrato en JSON y CSV no cambian.** El usuario lo aprobó el 2026-12-23 con las cinco preguntas de su sección 9 respondidas según la
+propuesta. Solo documentación: el código llega con cada entrega.
+
+El relevamiento, con prototipos sobre las 50 000 facturas de 2.212, encontró dos cosas que VAL-06 no había medido:
+`reports/clients` repite el problema (28,0 s y 686 MB), y el PDF no puede cumplir el umbral con listados largos, porque lo que
+cuesta es dibujar la tabla (1000 filas, 30,8 s y 470 MB, sobre un límite de 256 MB en producción). La consulta propuesta trae las mismas
+1225 facturas y el mismo saldo que `reports/receivables` en 1,0 s y 42 MB, contra 75,2 s y 978 MB. Las bases temporales se borraron al
+terminar.
+
+| Decisión | Resolución | Motivo |
+|---|---|---|
+| P-1 `reports/clients` | Entra en la corrección | Es el mismo problema y usa la misma consulta |
+| P-2 Umbral del PDF | 10 segundos y 200 MB, con hasta 250 filas. JSON y CSV mantienen los 3 segundos y 128 MB | Dibujar 250 filas ya tarda más de 3 segundos |
+| P-3 PDF de más de 250 filas | Los reportes imprimen las primeras 250 de cada tabla, con una leyenda que remite al CSV y los totales completos; los estados de cuenta no se recortan: `422 VALIDATION_ERROR`, que pide acortar el período o usar el CSV | El estado de cuenta se entrega y tiene que estar completo |
+| P-4 Entregas | Tres: saldos y estados de cuenta; siniestros y aseguradoras; límite del PDF y mediciones de cierre | Cada una se compara por separado contra la versión anterior |
+| P-5 Gestión de cobranza y aviso de vencidas | Pasan a la misma consulta, en la entrega 1 | Un solo criterio de factura con saldo |
+
 ---
 
 ## 3. Frontend

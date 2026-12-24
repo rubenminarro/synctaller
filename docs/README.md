@@ -38,6 +38,7 @@ la discrepancia se registra en la [deuda técnica](deuda-tecnica.md).
 | [`diseno-cob-saldos.md`](diseno-cob-saldos.md) | Diseño de COB-07 a COB-09 (Fase 2B): saldos a favor, anticipos y notas de crédito sobre lo cobrado |
 | [`diseno-ase.md`](diseno-ase.md) | Diseño de ASE-01 a ASE-03 (Fase 5): estado de cuenta, cobranza y reporte de aseguradoras |
 | [`diseno-val.md`](diseno-val.md) | Diseño de VAL-01 a VAL-07 (Fase 6): validación integral de la línea FCS |
+| [`diseno-r5.md`](diseno-r5.md) | Diseño de la corrección de R-5 (Fase 6): volumen de los reportes de saldos y de aseguradoras |
 
 Fuera de `docs/`: las convenciones del backend y del frontend están en `backend/CLAUDE.md` y `frontend/CLAUDE.md`, y el
 contrato de la API es el código (`backend/routes/api.php`, los Form Requests y los Resources, con el formato común de
