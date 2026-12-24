@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Enums\CollectionResult;
 use App\Enums\FollowUpStatus;
-use App\Enums\InvoiceStatus;
 use App\Models\CollectionAction;
 use App\Models\Invoice;
 use App\Models\User;
@@ -152,10 +151,7 @@ class CollectionService
      */
     public function clientBalance(int $clientId): string
     {
-        return Invoice::where('client_id', $clientId)
-            ->where('status', InvoiceStatus::ISSUED)
-            ->with(['payments', 'creditNotes', 'withholdings', 'creditApplications', 'generatedCredits'])
-            ->get()
+        return Invoice::outstanding($clientId, ['id', 'total'])->get()
             ->reduce(fn (string $sum, Invoice $invoice) => bcadd($sum, $invoice->balance(), 2), '0.00');
     }
 

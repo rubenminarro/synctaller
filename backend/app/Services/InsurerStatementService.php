@@ -38,7 +38,7 @@ class InsurerStatementService
     {
         $insurer->loadMissing(['client', 'contacts']);
         $statement = $this->clientStatement->build($insurer->client, $from, $to);
-        $claims = $this->claimsByInvoice($insurer);
+        $claims = $this->claimsByInvoice($insurer, collect([...$statement['movements'], ...$statement['pending_invoices']])->pluck('invoice_id')->unique());
         $withClaim = fn (array $row) => [...$row, 'claim' => $claims[$row['invoice_id']] ?? null];
 
         $pending = collect($statement['pending_invoices'])->map($withClaim)->values();
@@ -64,13 +64,17 @@ class InsurerStatementService
     }
 
     /**
-     * Siniestro de cada factura del cliente de la aseguradora que sale de un reparto (regla 2), por id de factura.
+     * Siniestro de las facturas indicadas del cliente de la aseguradora que salen de un reparto (regla 2), por id de
+     * factura.
      *
+     * @param  Collection<int, int>  $invoiceIds
      * @return array<int, array<string, mixed>>
      */
-    private function claimsByInvoice(Insurer $insurer): array
+    private function claimsByInvoice(Insurer $insurer, Collection $invoiceIds): array
     {
-        return Invoice::where('client_id', $insurer->client_id)
+        return Invoice::select(['id', 'allocation_id'])
+            ->where('client_id', $insurer->client_id)
+            ->whereIntegerInRaw('id', $invoiceIds->all())
             ->whereNotNull('allocation_id')
             ->with(['allocation.claim.reception.vehicle', 'allocation.claim.reception.client'])
             ->get()

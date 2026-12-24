@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Enums\ClientNotificationType;
 use App\Enums\InvoiceCondition;
-use App\Enums\InvoiceStatus;
 use App\Enums\MaintenanceStatus;
 use App\Models\Client;
 use App\Models\Insurer;
@@ -54,17 +53,14 @@ class NotificationReminderService
         // La factura de una aseguradora vigente lleva sus avisos de cobro, no los del cliente (M11, reglas 6.39).
         $insurerClients = Insurer::pluck('client_id')->flip();
 
-        return Invoice::query()
-            ->where('status', InvoiceStatus::ISSUED)
+        return Invoice::outstanding()
             ->where('condition', InvoiceCondition::CREDIT)
             ->whereNotNull('due_date')
             ->whereDate('due_date', '<=', $limit->toDateString())
             ->whereIn('client_id', Client::select('id'))
-            ->tap(fn ($q) => Invoice::balanceSums($q))
             ->with('client')
             ->orderBy('id')
             ->get()
-            ->filter(fn (Invoice $invoice) => bccomp($invoice->balance(), '0', 2) > 0)
             ->filter(function (Invoice $invoice) use ($today, $repeat, $insurerClients) {
                 $days = (int) $today->diffInDays($invoice->due_date, false);
                 $insurer = $insurerClients->has($invoice->client_id);
