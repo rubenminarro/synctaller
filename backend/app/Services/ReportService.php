@@ -27,6 +27,7 @@ use App\Models\WorkOrder;
 use App\Models\WorkOrderClosing;
 use App\Models\WorkOrderCommission;
 use App\Models\WorkOrderItemMechanic;
+use App\Support\DateRange;
 use App\Support\Decimal;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
@@ -130,24 +131,22 @@ class ReportService
     {
         $invoices = Invoice::query()
             ->where('status', InvoiceStatus::ISSUED)
-            ->whereDate('issue_date', '>=', $from->toDateString())
-            ->whereDate('issue_date', '<=', $to->toDateString())
+            ->tap(fn ($q) => DateRange::apply($q, 'issue_date', $from, $to))
+            // El orden de by_condition sale del de las facturas.
+            ->orderBy('id')
             ->get();
 
         $cancelled = Invoice::query()
             ->where('status', InvoiceStatus::CANCELLED)
-            ->whereDate('issue_date', '>=', $from->toDateString())
-            ->whereDate('issue_date', '<=', $to->toDateString())
+            ->tap(fn ($q) => DateRange::apply($q, 'issue_date', $from, $to))
             ->get();
 
         $creditNotes = InvoiceCreditNote::registered()
-            ->whereDate('issue_date', '>=', $from->toDateString())
-            ->whereDate('issue_date', '<=', $to->toDateString())
+            ->tap(fn ($q) => DateRange::apply($q, 'issue_date', $from, $to))
             ->get();
 
         $withholdings = InvoiceWithholding::registered()
-            ->whereDate('withholding_date', '>=', $from->toDateString())
-            ->whereDate('withholding_date', '<=', $to->toDateString())
+            ->tap(fn ($q) => DateRange::apply($q, 'withholding_date', $from, $to))
             ->get();
 
         $format = $groupBy === 'day' ? 'Y-m-d' : 'Y-m';
@@ -408,7 +407,7 @@ class ReportService
 
         $insurerClients = $this->insurerClientIds();
 
-        $receivables = Invoice::where('status', InvoiceStatus::ISSUED)->with(['client', 'payments', 'creditNotes', 'withholdings', 'creditApplications', 'generatedCredits'])->get()
+        $receivables = Invoice::outstanding()->with('client')->orderBy('id')->get()
             ->map(fn (Invoice $i) => ['invoice' => $i, 'balance' => $i->balance()])
             ->filter(fn ($row) => bccomp($row['balance'], '0', 2) > 0)
             ->groupBy(fn ($row) => $row['invoice']->client_id)
@@ -515,9 +514,9 @@ class ReportService
         $today = now()->startOfDay();
         $insurerClients = $this->insurerClientIds();
 
-        $rows = Invoice::where('status', InvoiceStatus::ISSUED)
-            ->when($clientId, fn ($q) => $q->where('client_id', $clientId))
-            ->with(['client', 'payments', 'creditNotes', 'withholdings', 'creditApplications', 'generatedCredits', 'workOrder', 'allocation.claim'])
+        $rows = Invoice::outstanding($clientId)
+            // La OT y el siniestro solo se muestran en el detalle de un cliente.
+            ->with($clientId ? ['client', 'workOrder', 'allocation.claim'] : ['client'])
             ->orderBy('id')
             ->get()
             ->map(function (Invoice $invoice) use ($today, $insurerClients) {
@@ -627,7 +626,7 @@ class ReportService
 
     private function receivablesTotal(): string
     {
-        return Invoice::where('status', InvoiceStatus::ISSUED)->with(['payments', 'creditNotes', 'withholdings', 'creditApplications', 'generatedCredits'])->get()
+        return Invoice::outstanding(columns: ['id', 'total'])->get()
             ->reduce(fn (string $sum, Invoice $i) => bcadd($sum, $i->balance(), 2), '0.00');
     }
 

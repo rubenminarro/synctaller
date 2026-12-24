@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Reports;
 
+use App\Models\Invoice;
+use App\Models\Payment;
 use Tests\Feature\Invoices\InvoiceTestCase;
 
 class ReportTest extends InvoiceTestCase
@@ -64,6 +66,36 @@ class ReportTest extends InvoiceTestCase
 
         $this->getJson('/api/reports/sales?group_by=week')->assertStatus(422)->assertJsonPath('error_code', 'VALIDATION_ERROR');
         $this->getJson('/api/reports/sales?date_from=2026-02-01&date_to=2026-01-01')->assertStatus(422);
+    }
+
+    /**
+     * El primer y el último día del período entran; el anterior y el siguiente, no.
+     */
+    public function test_sales_report_includes_both_ends_of_the_period(): void
+    {
+        [$first, $second] = Invoice::orderBy('id')->pluck('id')->all();
+
+        foreach ([
+            ['2026-01-01', '2026-01-31', 2],
+            ['2025-12-31', '2026-01-31', 1],
+            ['2026-01-01', '2026-02-01', 1],
+            ['2025-12-31', '2026-02-01', 0],
+        ] as [$firstDate, $secondDate, $expected]) {
+            // Por la consulta: la factura emitida es inmutable en el modelo. SQLite guarda la fecha con hora.
+            Invoice::whereKey($first)->toBase()->update(['issue_date' => $firstDate.' 00:00:00']);
+            Invoice::whereKey($second)->toBase()->update(['issue_date' => $secondDate.' 00:00:00']);
+            Payment::query()->toBase()->update(['payment_date' => $firstDate.' 00:00:00']);
+
+            $this->getJson('/api/reports/sales?date_from=2026-01-01&date_to=2026-01-31')
+                ->assertOk()
+                ->assertJsonPath('data.totals.invoices_count', $expected)
+                ->assertJsonPath('data.collected.payments_count', $firstDate === '2026-01-01' ? 1 : 0);
+        }
+
+        Payment::query()->toBase()->update(['payment_date' => '2026-01-31 00:00:00']);
+        $this->getJson('/api/reports/sales?date_from=2026-01-31&date_to=2026-01-31')
+            ->assertOk()
+            ->assertJsonPath('data.collected.payments_count', 1);
     }
 
     public function test_budgets_report(): void

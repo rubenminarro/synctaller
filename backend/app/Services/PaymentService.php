@@ -18,6 +18,7 @@ use App\Models\Payment;
 use App\Models\PaymentBatch;
 use App\Models\PaymentSettlement;
 use App\Models\User;
+use App\Support\DateRange;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
@@ -220,9 +221,7 @@ class PaymentService
      */
     public function summary(CarbonInterface $from, CarbonInterface $to): array
     {
-        $inPeriod = fn ($query) => $query
-            ->whereDate('payment_date', '>=', $from->toDateString())
-            ->whereDate('payment_date', '<=', $to->toDateString());
+        $inPeriod = fn ($query) => DateRange::apply($query, 'payment_date', $from, $to);
 
         $rows = Payment::query()
             ->registered()

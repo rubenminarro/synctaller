@@ -5,8 +5,10 @@ namespace App\Services;
 use App\Enums\ClientCreditStatus;
 use App\Enums\CreditNoteStatus;
 use App\Enums\InvoiceStatus;
+use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\WithholdingStatus;
+use App\Enums\WithholdingTax;
 use App\Models\Client;
 use App\Models\ClientCredit;
 use App\Models\ClientCreditApplication;
@@ -17,6 +19,9 @@ use App\Models\Payment;
 use App\Support\Decimal;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 
 /**
@@ -67,11 +72,7 @@ class FinancialLedgerQuery
 
         $movements = $this->movements($client)
             ->filter(fn (array $movement) => $to === null || $movement['date'] <= $to->toDateString())
-            ->sortBy([
-                ['date', 'asc'],
-                fn (array $a, array $b) => self::ORDER[$a['type']] <=> self::ORDER[$b['type']],
-                ['sequence', 'asc'],
-            ])
+            ->sort(fn (array $a, array $b) => [$a['date'], self::ORDER[$a['type']], $a['sequence']] <=> [$b['date'], self::ORDER[$b['type']], $b['sequence']])
             ->values();
 
         $before = $from === null ? collect() : $movements->filter(fn (array $movement) => $movement['date'] < $from->toDateString());
@@ -100,95 +101,115 @@ class FinancialLedgerQuery
     }
 
     /**
-     * Todos los movimientos del cliente, sin filtrar por período.
+     * Todos los movimientos del cliente, sin filtrar por período. Lee filas simples y solo las columnas que usa: una
+     * aseguradora puede tener decenas de miles de movimientos, y armar un modelo por cada uno no entra en memoria (R-5).
      *
      * @return Collection<int, array<string, mixed>>
      */
     private function movements(Client $client): Collection
     {
-        $invoices = Invoice::query()
-            ->where('client_id', $client->id)
-            ->whereIn('status', [InvoiceStatus::ISSUED, InvoiceStatus::CANCELLED])
-            ->whereNotNull('issue_date')
-            ->with([
-                'payments' => fn ($q) => $q->orderBy('id'),
-                'creditNotes' => fn ($q) => $q->orderBy('id'),
-                'withholdings' => fn ($q) => $q->orderBy('id'),
-                'creditApplications.credit',
-                'generatedCredits',
-            ])
-            ->orderBy('id')
-            ->get();
-
-        $movements = collect();
+        $invoices = $this->clientInvoices($client)
+            ->get(['id', 'number', 'issue_date', 'total', 'status', 'cancelled_at'])
+            ->keyBy('id');
+        $movements = [];
 
         foreach ($invoices as $invoice) {
-            $movements->push($this->movement($invoice, 'invoice', $invoice, $invoice->issue_date, debit: $invoice->total, description: "Factura {$invoice->number}"));
+            $movements[] = $this->movement($invoice, 'invoice', $invoice->id, $invoice->issue_date, debit: $invoice->total, number: $invoice->number, description: "Factura {$invoice->number}");
 
-            if ($invoice->status === InvoiceStatus::CANCELLED && $invoice->cancelled_at !== null) {
-                $movements->push($this->movement($invoice, 'invoice_cancellation', $invoice, $invoice->cancelled_at, credit: $invoice->total, description: "Anulación de la factura {$invoice->number}"));
-            }
-
-            foreach ($invoice->payments as $payment) {
-                $movements->push(...$this->paymentMovements($invoice, $payment));
-            }
-
-            foreach ($invoice->creditNotes as $note) {
-                $movements->push(...$this->creditNoteMovements($invoice, $note));
-            }
-
-            foreach ($invoice->withholdings as $withholding) {
-                $movements->push(...$this->withholdingMovements($invoice, $withholding));
-            }
-
-            foreach ($invoice->generatedCredits as $credit) {
-                $movements->push(...$this->generatedCreditMovements($invoice, $credit));
-            }
-
-            foreach ($invoice->creditApplications as $application) {
-                $movements->push(...$this->applicationMovements($invoice, $application));
+            if ($invoice->status === InvoiceStatus::CANCELLED->value && $invoice->cancelled_at !== null) {
+                $movements[] = $this->movement($invoice, 'invoice_cancellation', $invoice->id, $invoice->cancelled_at, credit: $invoice->total, number: $invoice->number, description: "Anulación de la factura {$invoice->number}");
             }
         }
 
-        return $movements;
+        foreach ($this->documents(Payment::query(), $client, ['invoice_id', 'payment_date', 'amount', 'method', 'receipt_number']) as $payment) {
+            array_push($movements, ...$this->paymentMovements($invoices[$payment->invoice_id], $payment));
+        }
+
+        foreach ($this->documents(InvoiceCreditNote::query(), $client, ['invoice_id', 'issue_date', 'total', 'number']) as $note) {
+            array_push($movements, ...$this->creditNoteMovements($invoices[$note->invoice_id], $note));
+        }
+
+        foreach ($this->documents(InvoiceWithholding::query(), $client, ['invoice_id', 'withholding_date', 'amount', 'tax', 'certificate_number']) as $withholding) {
+            array_push($movements, ...$this->withholdingMovements($invoices[$withholding->invoice_id], $withholding));
+        }
+
+        foreach ($this->documents(ClientCredit::query(), $client, ['source_invoice_id', 'credit_date', 'amount', 'code']) as $credit) {
+            array_push($movements, ...$this->generatedCreditMovements($invoices[$credit->source_invoice_id], $credit));
+        }
+
+        $applications = $this->documents(ClientCreditApplication::query(), $client, ['invoice_id', 'client_credit_id', 'application_date', 'amount', 'code']);
+        $creditCodes = ClientCredit::query()->toBase()
+            ->whereIntegerInRaw('id', $applications->pluck('client_credit_id')->unique()->all())
+            ->pluck('code', 'id');
+
+        foreach ($applications as $application) {
+            array_push($movements, ...$this->applicationMovements($invoices[$application->invoice_id], $application, $creditCodes[$application->client_credit_id] ?? null));
+        }
+
+        return collect($movements);
     }
 
-    private function paymentMovements(Invoice $invoice, Payment $payment): array
+    /**
+     * Las facturas del cliente que tienen movimientos: emitidas y anuladas. Una anulada sin emitir no tiene fecha.
+     */
+    private function clientInvoices(Client $client): Builder
+    {
+        return Invoice::query()->toBase()
+            ->where('client_id', $client->id)
+            ->whereIn('status', [InvoiceStatus::ISSUED->value, InvoiceStatus::CANCELLED->value])
+            ->whereNotNull('issue_date');
+    }
+
+    /**
+     * Los documentos de esas facturas, también los anulados. La primera columna es la de la factura.
+     *
+     * @param  EloquentBuilder<Model>  $query
+     * @param  list<string>  $columns
+     * @return Collection<int, \stdClass>
+     */
+    private function documents(EloquentBuilder $query, Client $client, array $columns): Collection
+    {
+        return $query->toBase()
+            ->whereIn($columns[0], $this->clientInvoices($client)->select('id'))
+            ->get(['id', 'status', 'cancelled_at', ...$columns]);
+    }
+
+    private function paymentMovements(object $invoice, object $payment): array
     {
         $label = $payment->receipt_number ? "del pago {$payment->receipt_number}" : "del pago #{$payment->id}";
-        $method = $payment->method ? ' en '.mb_strtolower($payment->method->label()) : '';
-        $movements = [$this->movement($invoice, 'payment', $payment, $payment->payment_date, credit: $payment->amount, number: $payment->receipt_number,
+        $method = $payment->method ? ' en '.mb_strtolower(PaymentMethod::from($payment->method)->label()) : '';
+        $movements = [$this->movement($invoice, 'payment', $payment->id, $payment->payment_date, credit: $payment->amount, number: $payment->receipt_number,
             description: 'Pago'.($payment->receipt_number ? " {$payment->receipt_number}" : '')."{$method} de la factura {$invoice->number}")];
 
-        if ($payment->status === PaymentStatus::CANCELLED && $payment->cancelled_at !== null) {
-            $movements[] = $this->movement($invoice, 'payment_cancellation', $payment, $payment->cancelled_at, debit: $payment->amount, number: $payment->receipt_number,
+        if ($payment->status === PaymentStatus::CANCELLED->value && $payment->cancelled_at !== null) {
+            $movements[] = $this->movement($invoice, 'payment_cancellation', $payment->id, $payment->cancelled_at, debit: $payment->amount, number: $payment->receipt_number,
                 description: "Anulación {$label} de la factura {$invoice->number}");
         }
 
         return $movements;
     }
 
-    private function creditNoteMovements(Invoice $invoice, InvoiceCreditNote $note): array
+    private function creditNoteMovements(object $invoice, object $note): array
     {
-        $movements = [$this->movement($invoice, 'credit_note', $note, $note->issue_date, credit: $note->total, number: $note->number,
+        $movements = [$this->movement($invoice, 'credit_note', $note->id, $note->issue_date, credit: $note->total, number: $note->number,
             description: "Nota de crédito {$note->number} de la factura {$invoice->number}")];
 
-        if ($note->status === CreditNoteStatus::CANCELLED && $note->cancelled_at !== null) {
-            $movements[] = $this->movement($invoice, 'credit_note_cancellation', $note, $note->cancelled_at, debit: $note->total, number: $note->number,
+        if ($note->status === CreditNoteStatus::CANCELLED->value && $note->cancelled_at !== null) {
+            $movements[] = $this->movement($invoice, 'credit_note_cancellation', $note->id, $note->cancelled_at, debit: $note->total, number: $note->number,
                 description: "Anulación de la nota de crédito {$note->number} de la factura {$invoice->number}");
         }
 
         return $movements;
     }
 
-    private function withholdingMovements(Invoice $invoice, InvoiceWithholding $withholding): array
+    private function withholdingMovements(object $invoice, object $withholding): array
     {
-        $tax = $withholding->tax?->label() ?? '';
-        $movements = [$this->movement($invoice, 'withholding', $withholding, $withholding->withholding_date, credit: $withholding->amount, number: $withholding->certificate_number,
+        $tax = $withholding->tax ? WithholdingTax::from($withholding->tax)->label() : '';
+        $movements = [$this->movement($invoice, 'withholding', $withholding->id, $withholding->withholding_date, credit: $withholding->amount, number: $withholding->certificate_number,
             description: "Retención de {$tax} {$withholding->certificate_number} de la factura {$invoice->number}")];
 
-        if ($withholding->status === WithholdingStatus::CANCELLED && $withholding->cancelled_at !== null) {
-            $movements[] = $this->movement($invoice, 'withholding_cancellation', $withholding, $withholding->cancelled_at, debit: $withholding->amount, number: $withholding->certificate_number,
+        if ($withholding->status === WithholdingStatus::CANCELLED->value && $withholding->cancelled_at !== null) {
+            $movements[] = $this->movement($invoice, 'withholding_cancellation', $withholding->id, $withholding->cancelled_at, debit: $withholding->amount, number: $withholding->certificate_number,
                 description: "Anulación de la retención {$withholding->certificate_number} de la factura {$invoice->number}");
         }
 
@@ -199,13 +220,13 @@ class FinancialLedgerQuery
      * COB-09: lo que la nota de crédito superó del saldo pasa a saldo a favor y vuelve a la factura como cargo, para que
      * su saldo no quede negativo.
      */
-    private function generatedCreditMovements(Invoice $invoice, ClientCredit $credit): array
+    private function generatedCreditMovements(object $invoice, object $credit): array
     {
-        $movements = [$this->movement($invoice, 'client_credit', $credit, $credit->credit_date, debit: $credit->amount, number: $credit->code,
+        $movements = [$this->movement($invoice, 'client_credit', $credit->id, $credit->credit_date, debit: $credit->amount, number: $credit->code,
             description: "Excedente de la factura {$invoice->number} al saldo a favor {$credit->code}")];
 
-        if ($credit->status === ClientCreditStatus::CANCELLED && $credit->cancelled_at !== null) {
-            $movements[] = $this->movement($invoice, 'client_credit_cancellation', $credit, $credit->cancelled_at, credit: $credit->amount, number: $credit->code,
+        if ($credit->status === ClientCreditStatus::CANCELLED->value && $credit->cancelled_at !== null) {
+            $movements[] = $this->movement($invoice, 'client_credit_cancellation', $credit->id, $credit->cancelled_at, credit: $credit->amount, number: $credit->code,
                 description: "Anulación del saldo a favor {$credit->code} de la factura {$invoice->number}");
         }
 
@@ -215,14 +236,13 @@ class FinancialLedgerQuery
     /**
      * COB-07: la aplicación de un saldo a favor baja el saldo de la factura, como un pago, sin movimiento de dinero.
      */
-    private function applicationMovements(Invoice $invoice, ClientCreditApplication $application): array
+    private function applicationMovements(object $invoice, object $application, ?string $creditCode): array
     {
-        $credit = $application->credit?->code;
-        $movements = [$this->movement($invoice, 'credit_application', $application, $application->application_date, credit: $application->amount, number: $application->code,
-            description: "Aplicación del saldo a favor {$credit} a la factura {$invoice->number}")];
+        $movements = [$this->movement($invoice, 'credit_application', $application->id, $application->application_date, credit: $application->amount, number: $application->code,
+            description: "Aplicación del saldo a favor {$creditCode} a la factura {$invoice->number}")];
 
-        if ($application->status === PaymentStatus::CANCELLED && $application->cancelled_at !== null) {
-            $movements[] = $this->movement($invoice, 'credit_application_cancellation', $application, $application->cancelled_at, debit: $application->amount, number: $application->code,
+        if ($application->status === PaymentStatus::CANCELLED->value && $application->cancelled_at !== null) {
+            $movements[] = $this->movement($invoice, 'credit_application_cancellation', $application->id, $application->cancelled_at, debit: $application->amount, number: $application->code,
                 description: "Anulación de la aplicación {$application->code} a la factura {$invoice->number}");
         }
 
@@ -230,30 +250,31 @@ class FinancialLedgerQuery
     }
 
     /**
-     * Un movimiento. La fecha de una anulación es el día en que se anuló, en la zona del taller.
+     * Un movimiento. La fecha de una anulación es el día en que se anuló, en la zona del taller: la base guarda las fechas
+     * en esa zona (APP_TIMEZONE), así que alcanza con los primeros diez caracteres.
      */
     private function movement(
-        Invoice $invoice,
+        object $invoice,
         string $type,
-        Invoice|Payment|InvoiceCreditNote|InvoiceWithholding|ClientCredit|ClientCreditApplication $document,
-        CarbonInterface $date,
+        int $documentId,
+        string $date,
         string $description,
         mixed $debit = '0',
         mixed $credit = '0',
         ?string $number = null,
     ): array {
         return [
-            'date' => CarbonImmutable::parse($date)->setTimezone(config('app.timezone'))->toDateString(),
+            'date' => substr($date, 0, 10),
             'type' => $type,
-            'document_id' => $document->id,
-            'document_number' => $document instanceof Invoice ? $invoice->number : $number,
+            'document_id' => $documentId,
+            'document_number' => $number,
             'invoice_id' => $invoice->id,
             'invoice_number' => $invoice->number,
             'description' => $description,
             'debit' => Decimal::of($debit, 2),
             'credit' => Decimal::of($credit, 2),
             // Desempate estable dentro del mismo día y tipo: el orden de alta.
-            'sequence' => $document->id,
+            'sequence' => $documentId,
         ];
     }
 

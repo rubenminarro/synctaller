@@ -33,6 +33,18 @@ class Invoice extends Model
      */
     private const CANCELLATION_FIELDS = ['status', 'cancelled_at', 'cancelled_by', 'cancellation_reason', 'cancellation_reason_code', 'updated_at'];
 
+    /**
+     * Los documentos que forman balance(): relación => [columna, nombre de la suma, signo en el saldo]. Un documento nuevo
+     * en la fórmula se agrega también acá (lo comprueba OutstandingInvoicesTest).
+     */
+    private const BALANCE_DOCUMENTS = [
+        'payments' => ['amount', 'paid_total', '-'],
+        'creditNotes' => ['total', 'credited_total', '-'],
+        'withholdings' => ['amount', 'withheld_total', '-'],
+        'creditApplications' => ['amount', 'applied_credit_total', '-'],
+        'generatedCredits' => ['amount', 'generated_credit_total', '+'],
+    ];
+
     protected $attributes = [
         'kind' => 'standard',
     ];
@@ -387,12 +399,44 @@ class Invoice extends Model
      */
     public static function balanceSums(Builder $query): Builder
     {
-        return $query
-            ->withSum(['payments as paid_total' => fn ($q) => $q->registered()], 'amount')
-            ->withSum(['creditNotes as credited_total' => fn ($q) => $q->registered()], 'total')
-            ->withSum(['withholdings as withheld_total' => fn ($q) => $q->registered()], 'amount')
-            ->withSum(['creditApplications as applied_credit_total' => fn ($q) => $q->registered()], 'amount')
-            ->withSum(['generatedCredits as generated_credit_total' => fn ($q) => $q->registered()], 'amount');
+        foreach (self::BALANCE_DOCUMENTS as $relation => [$column, $alias]) {
+            $query->withSum(["{$relation} as {$alias}" => fn ($q) => $q->registered()], $column);
+        }
+
+        return $query;
+    }
+
+    /**
+     * Facturas emitidas con saldo, de todos los clientes o de uno (R-5, docs/diseno-r5.md). El SQL solo elige cuáles traer:
+     * el importe lo da balance(), con las sumas que ya vienen calculadas. Las sumas van agrupadas por factura y no como
+     * subconsulta de cada fila, que con decenas de miles de facturas tarda más del doble.
+     *
+     * @param  list<string>  $columns  Las de la factura; balance() necesita `total`
+     */
+    public function scopeOutstanding(Builder $query, ?int $clientId = null, array $columns = ['*']): Builder
+    {
+        $query->select(array_map(fn (string $column) => "invoices.{$column}", $columns))
+            ->where('invoices.status', InvoiceStatus::ISSUED)
+            ->when($clientId, fn (Builder $q) => $q->where('invoices.client_id', $clientId));
+        $balance = 'invoices.total';
+
+        foreach (self::BALANCE_DOCUMENTS as $relation => [$column, $alias, $sign]) {
+            $documents = $this->{$relation}();
+            $key = $documents->getForeignKeyName();
+            $sums = $documents->getRelated()->newQuery()
+                ->registered()
+                ->whereNotNull($key)
+                ->when($clientId, fn (Builder $q) => $q->whereIn($key, self::query()->select('id')->where('client_id', $clientId)))
+                ->selectRaw("{$key} as {$alias}_invoice, SUM({$column}) as {$alias}_sum")
+                ->groupBy($key);
+
+            $query->leftJoinSub($sums, "{$alias}_documents", "{$alias}_invoice", '=', 'invoices.id')
+                ->selectRaw("COALESCE({$alias}_sum, 0) as {$alias}");
+            $balance .= " {$sign} COALESCE({$alias}_sum, 0)";
+        }
+
+        // Redondeado: SQLite suma los decimales en punto flotante.
+        return $query->whereRaw("ROUND({$balance}, 2) > 0");
     }
 
     /**

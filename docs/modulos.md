@@ -337,7 +337,7 @@ Todos **COMPLETADOS** según el [criterio](#criterio), salvo la caja (**EN DESAR
 | Pendiente | Nada conocido |
 | Reglas | `reglas-de-negocio.md` 6.14, 6.30, 6.52 y 6.56 |
 | Depende de | Casi todos los módulos, solo lectura |
-| Tests | `Report` 8, `ReportExport` 3, `InsurerReports` 4, `SettlementReport` 8, `InsurerReport` 5 |
+| Tests | `Report` 9, `ReportExport` 3, `InsurerReports` 4, `SettlementReport` 8, `InsurerReport` 5 |
 
 ### Notificaciones por email (FASE 23)
 

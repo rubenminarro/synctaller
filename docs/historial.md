@@ -3306,6 +3306,48 @@ terminar.
 | P-4 Entregas | Tres: saldos y estados de cuenta; siniestros y aseguradoras; límite del PDF y mediciones de cierre | Cada una se compara por separado contra la versión anterior |
 | P-5 Gestión de cobranza y aviso de vencidas | Pasan a la misma consulta, en la entrega 1 | Un solo criterio de factura con saldo |
 
+### 2.214 Saldos y estados de cuenta sin cargar todas las facturas (R-5, entrega 1, 2026-12-24)
+
+Entrega 1 de la [corrección de R-5](diseno-r5.md) (2.213), en la rama `fix/r5-saldos`. **Los números y el contrato en JSON y CSV no
+cambian.** Sin migraciones, rutas, permisos ni `error_code` nuevos.
+
+| Tema | Resolución |
+|---|---|
+| Facturas con saldo | `Invoice::outstanding()` las elige en SQL, con las sumas de cada documento agrupadas por factura. `Invoice::balance()` sigue siendo la única fórmula del importe, y las dos leen los documentos de la misma lista (`BALANCE_DOCUMENTS`). La usan cuentas por cobrar, el tablero, `reports/clients` (P-1), el saldo de la gestión de cobranza y el aviso de vencidas (P-5) |
+| Estados de cuenta | `FinancialLedgerQuery` arma los movimientos con filas simples, sin modelos; el de la aseguradora busca el siniestro solo de las facturas que muestra |
+| Filtros por fecha del tablero | Fuera del diseño (sección 8), agregado por decisión del usuario el 2026-12-24: el reporte de ventas y el resumen de caja, que alimentan el tablero, filtran por un rango (`App\Support\DateRange`) en lugar de `whereDate`, que envuelve la columna en `date()` y no usa su índice. El límite superior es «menor que el día siguiente», porque SQLite guarda la fecha con hora. Los demás `whereDate` del sistema no se tocaron |
+| Orden de "por condición" | El reporte de ventas ordena sus facturas por id: el orden de esas filas salía del de lectura, que cambia al usar el índice |
+
+Segundos y memoria pico con las 50 000 facturas de 2.212 (MySQL 8.4.3 local):
+
+| Endpoint | Antes | Ahora | Umbral (P-6 de la Fase 6; PDF, P-2 de 2.213) |
+|---|---|---|---|
+| `reports/receivables` (JSON) | 75,2 s, 978 MB | 2,0 s, 52 MB | Cumple |
+| `reports/receivables` (CSV) | 73,8 s, 978 MB | 1,9 s, 52 MB | Cumple |
+| `reports/receivables` (PDF) | 79,3 s, 990 MB | 14,0 s, 198 MB | No cumple: entrega 3 |
+| Estado de cuenta del cliente | 1,6 s, 46 MB | 0,6 s, 40 MB | Cumple |
+| Estado de cuenta de la aseguradora más grande, toda la historia | 14,2 s, 160 MB | 3,9 s, 116 MB | No cumple: es el caso sin garantía del diseño (punto 8). Con el mes en curso, cerca de 1 s medido en el servicio |
+| `dashboard` (administrador) | 52,5 s, 662 MB | 1,7 s, 44 MB | Cumple |
+
+* **El tablero se midió otro día que el resto, con la máquina más rápida.** Antes del cambio de fechas había dado 3,8 s. Alternando las
+  dos versiones en las mismas condiciones, ese cambio lo baja de unos 1,9 a 1,5 s: en un equipo tan lento como en la primera medición
+  puede quedar cerca de los 3 s.
+* `reports/clients`, que el script no mide todavía, pasó de 28,0 a 2,2 s medido en el servicio. `reports/insurers` es de la entrega 2.
+
+Comprobaciones (corrida local, sin la suite completa):
+
+* **Mismos resultados que `main`**, sobre las 50 000 facturas con anulaciones de cada tipo de documento: cuentas por cobrar (completo, de
+  un cliente y de una aseguradora), `reports/clients`, las ventas del tablero, los estados de cuenta con y sin período y el saldo de la
+  gestión de cobranza. En el CSV del estado de cuenta solo difiere la hora de emisión. El filtro de cuentas por cobrar por tipo de destinatario no se comparó con
+  `main`. El cambio de fechas se comparó aparte con la versión anterior, en seis períodos: ventas, resumen de caja y tablero, idénticos.
+* **Tests nuevos:** `OutstandingInvoicesTest` (la consulta contra `balance()` con cada documento vigente y anulado, el libro de movimientos
+  con todos los tipos, y que las facturas saldadas no se carguen) y los bordes del período en `ReportTest`. Ningún test existente se
+  modificó.
+* **SQLite:** 124 tests y 5319 aserciones, en verde. **MySQL 8.4.3:** los de saldos, estados de cuenta, reportes, cobros, notas de crédito y retenciones, también en
+  verde (los de estados de cuenta, antes del cambio de fechas, que no los toca).
+* Bases y storage temporales, borrados al terminar. Sin cambios en pantallas: sin revisión en el navegador. La que prevé el diseño
+  queda pendiente, con propuesta de hacerla al final de las tres entregas.
+
 ---
 
 ## 3. Frontend
