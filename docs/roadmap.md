@@ -151,6 +151,7 @@ Resultado de cada corrida de los tests: la local de cada entrega y la de la CI s
 
 | Fecha | Backend | Frontend | Notas |
 |---|---|---|---|
+| 2026-12-23 | 979 tests en verde, 26376 aserciones (antes de la corrección de R-5); Pint sin pendientes | Sin corrida: el cambio no tocó el frontend (la CI lo omite por rutas) | VAL-06, volumen de los reportes de saldos (historial 2.212). Corrida de la CI sobre `main` (`06b036f`), no local |
 | 2026-12-23 | Sin tests de la suite: el cambio no toca el código de la aplicación. `tests/Manual/receivables_volume.php` en MySQL 8.4.3 con 5000, 15 000 y 50 000 facturas: 6 de 7 endpoints no cumplen el umbral; Pint sin pendientes | Sin corrida: el cambio no tocó el frontend | VAL-06, volumen de los reportes de saldos (historial 2.212). Corrida local en la rama `test/val-06-mediciones`. Sin pantallas: sin revisión en el navegador |
 | 2026-12-23 | 979 tests en verde, 26376 aserciones (antes del script de volumen de VAL-06); Pint sin pendientes | Sin corrida: el cambio no tocó el frontend (la CI lo omite por rutas) | Consulta de conteo del piloto para VAL-06 (historial 2.208). Corrida de la CI sobre `main` (`cc8003a`), no local |
 | 2026-12-23 | 979 tests en verde, 26376 aserciones (antes de VAL-06); Pint sin pendientes | Sin corrida: el cambio no tocó el frontend (la CI lo omite por rutas) | VAL-05, revisión de integridad (historial 2.210). Corrida de la CI sobre `main` (`cef77d6`), no local |
