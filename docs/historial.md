@@ -3230,6 +3230,60 @@ Observaciones de la corrida:
   `--database`), con los mismos resultados. Es de solo lectura y no cambió nada, pero se apartó de lo decidido en P-3
   (revisar una copia).
 
+### 2.212 Volumen de los reportes de saldos (VAL-06, 2026-12-23)
+
+Entrega 3 de la Fase 6 ([diseño](diseno-val.md)): el script `backend/tests/Manual/receivables_volume.php` y sus mediciones, sin
+cambios en el código de la aplicación. **R-5 se confirma:** seis de los siete endpoints medidos no cumplen el umbral de P-6, y ya
+fallan con 5000 facturas. La corrección es una entrega aparte, con su diseño (P-7).
+
+**Conteo del piloto (P-5):** el usuario corrió `receivables_volume_count.sql` en el servidor el 2026-12-23. El piloto tiene 1
+cliente, 2 recepciones (la última del 2026-12-06), 1 OT completada y ninguna factura: no sirve como base ni para proyectar.
+
+| Decisión | Resolución | Motivo |
+|---|---|---|
+| Volumen (reemplaza lo decidido en P-5 y P-6) | Fijo: 50 000 facturas, 5000 clientes y 30 aseguradoras, la alternativa de P-5, con dos escalones previos de 5000 y 15 000. Decisión del usuario del 2026-12-23 | 10 veces el volumen del piloto es cero; los escalones muestran desde qué tamaño falla |
+| Umbral | Sin cambios: menos de 3 segundos y de 128 MB por endpoint, exigido con 50 000 facturas | El de P-6 |
+| Ritmo de los datos | 600 facturas por mes hacia atrás desde hoy, en los tres escalones | El volumen alarga la historia y no el mes en curso: así se ve solo el efecto de R-5 |
+| Cómo se mide | Por el endpoint real (token y permisos), un proceso por medición y la mediana de tres; una sola corrida si pasa de 9 segundos | La memoria pico es la de una petición, y repetir no cambia una falla clara |
+
+Segundos y memoria pico por escalón (MySQL 8.4.3 y PHP 8.5.13 locales, en una notebook de 2,2 GHz):
+
+| Endpoint | 5000 facturas | 15 000 facturas | 50 000 facturas | Umbral |
+|---|---|---|---|---|
+| `reports/receivables` (JSON) | 7,1 s, 130 MB | 22,8 s, 310 MB | 75,2 s, 978 MB | No cumple |
+| `reports/receivables` (CSV) | 7,2 s, 130 MB | 23,3 s, 310 MB | 73,8 s, 978 MB | No cumple |
+| `reports/receivables` (PDF) | 14,5 s, 150 MB | 28,5 s, 324 MB | 79,3 s, 990 MB | No cumple |
+| Estado de cuenta del cliente (50, 150 y 500 facturas) | 0,5 s, 38 MB | 0,7 s, 40 MB | 1,6 s, 46 MB | Cumple |
+| Estado de cuenta de la aseguradora (375, 1125 y 3750 facturas) | 3,1 s, 48 MB | 4,8 s, 70 MB | 14,2 s, 160 MB | No cumple |
+| `reports/insurers` (mes en curso) | 32,1 s, 134 MB | 41,5 s, 314 MB | 110,3 s, 982 MB | No cumple |
+| `dashboard` (administrador) | 5,9 s, 98 MB | 13,0 s, 222 MB | 52,5 s, 662 MB | No cumple |
+
+* **Efecto en producción:** los segundos dependen de la máquina y el servidor puede ser más rápido; la memoria, mucho menos.
+  PHP-FPM tiene un límite de 256 MB (`deploy/php-fpm/synctaller.conf`): interpolando, `reports/receivables` dejaría de
+  responder (`500`) cerca de las 12 000 facturas emitidas y el tablero, cerca de las 17 700. Son unos 10 y 15 años con 100
+  facturas por mes, o 20 y 30 meses con 600. El piloto no está cerca.
+* **Causa de R-5:** el tiempo no está en las consultas (5,9 de 75,2 segundos) sino en armar en memoria todas las facturas emitidas
+  con sus relaciones, cuando solo 1225 de 50 019 tienen saldo.
+* **Precargar las sumas no alcanza:** `Invoice::balanceSums` sobre las 50 000, aun sin modelos, tarda 6 segundos y llega a 250 MB.
+  La corrección que esbozaba el diseño tiene que dejar en SQL también el filtro de las que tienen saldo.
+* **Hallazgo aparte de R-5:** `reports/insurers` hace 6494 consultas para los 140 siniestros del mes, con cualquier volumen: 17
+  segundos con 1000 facturas. La mitad (3215 consultas, 7 segundos) es `ClaimSummaryService::report`, que resume cada siniestro
+  por separado y que también usa `reports/claims`. Corregir solo R-5 no lo lleva al umbral.
+* **PDF:** dibujar la tabla de clientes suma unos 5 a 7 segundos a los del reporte: tampoco cumpliría solo con R-5 corregido.
+
+Límites: no carga líneas de factura ni de OT, así que los bloques del tablero ajenos a los saldos trabajan con pocos datos; los
+siniestros cargados no tienen presupuesto de la aseguradora ni autorizaciones, así que `reports/insurers` puede tardar más con
+datos reales.
+
+Comprobaciones (corrida local en la rama `test/val-06-mediciones`, sin la suite completa):
+
+* En cada escalón, la cantidad de facturas con saldo y el saldo total de `reports/receivables` coinciden con los calculados en SQL, y
+  ninguna factura cargada queda con saldo negativo.
+* La primera corrida no concentraba facturas en el cliente medido; se corrigió, el script ahora lo comprueba y esa fila se midió
+  de nuevo con los datos recargados. Las demás filas son de la primera corrida.
+* Taller de demostración, base central y storage temporales, borrados al terminar. Pint sin pendientes. Sin cambios en pantallas: sin
+  revisión en el navegador.
+
 ---
 
 ## 3. Frontend

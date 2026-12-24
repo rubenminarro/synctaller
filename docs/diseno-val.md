@@ -10,7 +10,9 @@ el 403 se prueba sin resolver los modelos de la ruta, en lugar de armar un docum
 las rutas; y el aislamiento de los avisos corre con la cola `database` y un worker, no con `sync`. Entrega 2 (VAL-05,
 `integrity:check`) implementada el 2026-12-23 (historial 2.210; reglas 6.57), sin dos comparaciones del saldo que no
 podían fallar (contra `balanceSums` y contra `reports/receivables`); corrida en el servidor el 2026-12-23 sin hallazgos,
-sobre copias del piloto y del taller de prueba (historial 2.211).
+sobre copias del piloto y del taller de prueba (historial 2.211). Entrega 3 (VAL-06, script y mediciones) hecha el
+2026-12-23 (historial 2.212): el piloto no tiene facturas, así que el volumen de P-5 y P-6 pasó a ser fijo (50 000
+facturas, con escalones de 5000 y 15 000), y R-5 no cumple el umbral; falta el diseño de su corrección (P-7).
 
 **Aceptación del plan:** todo en verde, sin cambios en los `error_code` ni en los códigos HTTP existentes.
 
