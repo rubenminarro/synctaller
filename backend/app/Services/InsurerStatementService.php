@@ -212,6 +212,8 @@ class InsurerStatementService
      */
     public function pdf(array $statement): array
     {
+        $this->clientStatement->ensurePdfFits(count($statement['movements']) + count($statement['pending_invoices']) + count($statement['by_claim']));
+
         return $this->documentPdfService->render('pdf.insurer-statement', $this->filename($statement, 'pdf'), [
             'title' => 'Estado de cuenta de la aseguradora',
             'statement' => $statement,

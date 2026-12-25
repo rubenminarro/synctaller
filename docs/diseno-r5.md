@@ -9,7 +9,11 @@ el PDF de los listados muy largos (P-3).
 (historial 2.213). Entrega 1 (saldos y estados de cuenta) implementada el 2026-12-24 (historial 2.214), con un agregado
 decidido por el usuario: los filtros por fecha del reporte de ventas y del resumen de caja, que usa el tablero y la sección 8 dejaba
 fuera de alcance. Entrega 2 (siniestros y aseguradoras) implementada el 2026-12-24 (historial 2.215), con métodos aparte para la lectura en
-lote en lugar del punto 11, por decisión del usuario; `reports/insurers` quedó en el límite de los 3 segundos. Entrega 3 pendiente.
+lote en lugar del punto 11, por decisión del usuario; `reports/insurers` quedó en el límite de los 3 segundos. Entrega 3 (límite del PDF, mediciones finales y cierre) implementada el
+2026-12-25 (historial 2.216), con cuatro cambios aprobados por el usuario ese día: además de las 250 filas por tabla, un tope de 4000 celdas
+por documento (punto 14); en el estado de cuenta de la aseguradora cuentan también las filas de "Saldo por siniestro" (punto 15); el
+`422` lleva un mensaje propio, porque la descarga no muestra los errores por campo; y los motivos de rechazo y la rentabilidad de
+`reports/insurers` se leen en lote. **R-5 corregido:** los 13 endpoints medidos cumplen su umbral.
 
 ## 1. Punto de partida
 

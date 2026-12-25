@@ -3388,6 +3388,58 @@ Comprobaciones (corrida local, sin la suite completa):
 * Bases y storage temporales, borrados al terminar. Sin cambios en pantallas: la revisión en el navegador sigue prevista para el final de las
   tres entregas.
 
+### 2.216 Límite del PDF y cierre de R-5 (R-5, entrega 3, 2026-12-25)
+
+Entrega 3 y última de la [corrección de R-5](diseno-r5.md) (2.213), en la rama `fix/r5-pdf`. **Los números y el contrato en JSON y CSV no
+cambian.** Sin migraciones, rutas, permisos ni `error_code` nuevos.
+
+| Tema | Resolución |
+|---|---|
+| PDF de los reportes | Hasta 250 filas por tabla (P-3) y, agregado al diseño, hasta 4000 celdas por documento: las tablas chicas van enteras y las largas se reparten el resto. Una tabla recortada lleva la leyenda con el total de filas. Decisión del usuario del 2026-12-25 |
+| Por qué un tope de celdas | El tiempo de dibujo depende de las celdas: con datos inventados, 250 filas de 9 columnas tardaron 2,9 s y 102 MB; de 21 (siniestros), 7,6 s y 200 MB; y tres tablas de 250 × 12, 15,3 s y 294 MB, más que los 256 MB de producción |
+| PDF de los estados de cuenta | Con más de 250 filas, `422 VALIDATION_ERROR` en `format`. En el de la aseguradora cuentan también las de "Saldo por siniestro", que se dibujan igual (decisión del usuario del 2026-12-25; el diseño contaba solo movimientos y pendientes) |
+| Mensaje del `422` | Propio (`ClientException`), no el de la validación: la descarga muestra `message`, y el genérico "Los datos proporcionados no son válidos." no decía qué hacer |
+| Motivos de rechazo y rentabilidad de `reports/insurers` | Se leen una vez para todas las aseguradoras, en lugar de una por aseguradora. La entrega 2 los había dejado como estaban; el diseño no los mencionaba. Incluidos por decisión del usuario del 2026-12-25 |
+
+Mediciones finales con las 50 000 facturas (MySQL 8.4.3 local, mediana de tres, con la máquina libre):
+
+| Endpoint | VAL-06 (2.212) | Final | Umbral |
+|---|---|---|---|
+| `reports/receivables` (JSON) | 75,2 s, 978 MB | 1,2 s, 52 MB | 3 s, 128 MB |
+| `reports/receivables` (CSV) | 73,8 s, 978 MB | 1,3 s, 52 MB | 3 s, 128 MB |
+| `reports/clients` | — | 1,5 s, 54 MB | 3 s, 128 MB |
+| `reports/claims` (mes en curso) | — | 0,8 s, 48 MB | 3 s, 128 MB |
+| `reports/insurers` (mes en curso) | 110,3 s, 982 MB | 1,6 s, 48 MB, 48 consultas | 3 s, 128 MB |
+| Estado de cuenta del cliente, toda la historia | 1,6 s, 46 MB | 0,3 s, 40 MB | 3 s, 128 MB |
+| Estado de cuenta de la aseguradora más grande, toda la historia | 14,2 s, 160 MB | 2,2 s, 116 MB | 3 s, 128 MB |
+| `dashboard` (administrador) | 52,5 s, 662 MB | 1,8 s, 44 MB | 3 s, 128 MB |
+| PDF de `reports/receivables` (250 de 444 filas) | 79,3 s, 990 MB | 4,6 s, 128 MB | 10 s, 200 MB |
+| PDF de `reports/claims`, un trimestre (190 de 556 filas) | — | 8,9 s, 186 MB | 10 s, 200 MB |
+| PDF de `reports/insurers` | — | 3,7 s, 94 MB | 10 s, 200 MB |
+| PDF del estado de cuenta del cliente, 15 meses | — | 1,8 s, 82 MB | 10 s, 200 MB |
+| PDF del estado de cuenta de la aseguradora, 15 días | — | 3,0 s, 100 MB | 10 s, 200 MB |
+
+* **Los tiempos dependen de la carga de la máquina.** Con otros procesos corriendo, el PDF de siniestros llegó a 25 s, el tablero a 4,1 s y
+  el estado de cuenta de la aseguradora a 3,6 s. La memoria y la cantidad de consultas no cambiaron.
+* **El PDF de siniestros queda con poco margen**, en tiempo y en memoria. Bajar el tope de celdas lo aliviaría.
+* **Una aseguradora muy grande no puede descargar el PDF de un mes:** la de la prueba tiene 120 movimientos, 90 facturas pendientes y 90
+  siniestros, 300 filas. Con 15 días (240 filas) sí, o el CSV. Las pendientes son a hoy, así que acortar el período no las reduce.
+
+Comprobaciones (corrida local, sin la suite completa):
+
+* **Mismas respuestas que `main`** en JSON y CSV, sobre la base de volumen con casos agregados (aseguradora eliminada, presupuestos y OT
+  cancelados, líneas sin motivo y recepciones con dos siniestros, 19 de ellas de distinta aseguradora en los tres últimos meses):
+  `reports/insurers` con cinco combinaciones de filtros, `reports/claims`, `reports/receivables`, `reports/clients` y los dos estados
+  de cuenta. En los estados de cuenta en CSV se dejó afuera la hora de emisión.
+* **Tests nuevos:** el recorte y su leyenda, el reparto de celdas, el `422` de los dos estados de cuenta con 250 y 251 filas, y los motivos y
+  la rentabilidad de cada aseguradora contra su propio reporte. `ClaimReportsBatchTest` comprueba ahora que las consultas no
+  crecen tampoco con las aseguradoras.
+* **SQLite:** 146 tests y 4446 aserciones, en verde. **MySQL 8.4.3:** 40 tests y 1704 aserciones, en verde.
+* **Navegador (las tres entregas), con administrador y cajero sobre SQLite:** tablero, reportes de clientes, cuentas por cobrar, siniestros y
+  aseguradoras, y los dos estados de cuenta, sin errores. El mensaje del `422` se lee en el aviso, y el cajero no ve la
+  rentabilidad.
+* Bases y storage temporales, borrados al terminar.
+
 ---
 
 ## 3. Frontend

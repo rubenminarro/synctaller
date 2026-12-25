@@ -266,7 +266,7 @@ Todos **COMPLETADOS** según el [criterio](#criterio), salvo la caja (**EN DESAR
 | Pendiente | — (la cobranza por aseguradora, ASE-02, reutiliza las gestiones de COB-06 desde el 2026-12-22, historial 2.206; ver [aseguradoras](#aseguradoras-y-siniestros)) |
 | Reglas | `reglas-de-negocio.md` 6.41 a 6.43 |
 | Depende de | Pagos, pagos a proveedores, autorización adicional (SEG-04); el estado de cuenta, de `FinancialLedgerQuery` (FAC-07) y del reporte de cuentas por cobrar |
-| Tests | `CashRegister` 6, `CashSession` 8, `CashOperations` 4, `ClientStatement` 6, `CollectionAction` 9; escenarios `apertura` y `cierre` de `billing_concurrency.php` |
+| Tests | `CashRegister` 6, `CashSession` 8, `CashOperations` 4, `ClientStatement` 7, `CollectionAction` 9; escenarios `apertura` y `cierre` de `billing_concurrency.php` |
 
 ### Saldos a favor y anticipos (FCS Fase 2B, COB-07 a COB-09)
 
@@ -337,7 +337,7 @@ Todos **COMPLETADOS** según el [criterio](#criterio), salvo la caja (**EN DESAR
 | Pendiente | Nada conocido |
 | Reglas | `reglas-de-negocio.md` 6.14, 6.30, 6.52 y 6.56 |
 | Depende de | Casi todos los módulos, solo lectura |
-| Tests | `Report` 9, `ReportExport` 3, `InsurerReports` 4, `SettlementReport` 8, `InsurerReport` 5, `ClaimReportsBatch` 4 |
+| Tests | `Report` 9, `ReportExport` 5, `InsurerReports` 4, `SettlementReport` 8, `InsurerReport` 5, `ClaimReportsBatch` 5 |
 
 ### Notificaciones por email (FASE 23)
 
@@ -360,7 +360,7 @@ Todos **COMPLETADOS** según el [criterio](#criterio), salvo la caja (**EN DESAR
 | Pendiente | Nada conocido |
 | Reglas | `reglas-de-negocio.md` 6.18 |
 | Depende de | Reportes y documentos |
-| Tests | `DocumentPdf` 5, `ReportExport` 3 |
+| Tests | `DocumentPdf` 5, `ReportExport` 5 |
 
 ### Notificaciones por WhatsApp
 
@@ -474,7 +474,7 @@ responsable.
 | SIN-03 | Vigencia de las autorizaciones, motivo de rechazo por línea y requisitos de las aseguradoras (línea FCS, Fase 4) | COMPLETADO (2026-12-17, historial 2.181) | 6.46 | `InsurerAuthorizationValidity` 4, `InsurerRequirement` 4 |
 | SIN-04 | Línea de tiempo del siniestro (línea FCS, Fase 4) | COMPLETADO (2026-12-18, historial 2.183) | 6.47 | `ClaimTimeline` 6 |
 | SIN-05 | Regresión de R-1 y concurrencia del reparto: invariantes, comando `claims:check-allocations` y corrección de la confirmación (línea FCS, Fase 4) | COMPLETADO (2026-12-18, historial 2.185 y 2.186) | 6.27 (confirmación del reparto) | `AllocationIntegrity` 5 |
-| ASE-01 y ASE-02 | Estado de cuenta por aseguradora (siniestro por factura, antigüedad, plazo de pago y saldo por siniestro; CSV y PDF) y cobranza: gestiones, lotes y estado de cuenta en la ficha de la aseguradora, filtro por destinatario en "Cobranza" y recordatorio con enlace a la aseguradora (línea FCS, Fase 5, [diseño](diseno-ase.md)) | COMPLETADO (2026-12-22, historial 2.206) | 6.55 | `InsurerStatement` 6, `InsurerCollection` 3 |
+| ASE-01 y ASE-02 | Estado de cuenta por aseguradora (siniestro por factura, antigüedad, plazo de pago y saldo por siniestro; CSV y PDF) y cobranza: gestiones, lotes y estado de cuenta en la ficha de la aseguradora, filtro por destinatario en "Cobranza" y recordatorio con enlace a la aseguradora (línea FCS, Fase 5, [diseño](diseno-ase.md)) | COMPLETADO (2026-12-22, historial 2.206) | 6.55 | `InsurerStatement` 7, `InsurerCollection` 3 |
 | ASE-03 | Reporte de aseguradoras: volumen, autorizado y su porcentaje, tiempo de autorización, días de cobro, motivos de rechazo, cuentas por cobrar a hoy y rentabilidad (con `work-orders.view-economics`); pestaña "Aseguradoras" de `/reports` (línea FCS, Fase 5, [diseño](diseno-ase.md)) | COMPLETADO (2026-12-23, historial 2.207) | 6.56 | `InsurerReport` 5 |
 
 El frontend cubre estas entregas (FA0–FA4, M10 y M12): ver la parte 3 del [historial](historial.md#3-frontend).

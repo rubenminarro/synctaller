@@ -29,6 +29,9 @@
                     @endforeach
                 </tbody>
             </table>
+            @if ($section['total_rows'] > count($section['rows']))
+                <div class="legend">Se muestran {{ count($section['rows']) }} de {{ $section['total_rows'] }} filas. La lista completa está en el CSV.</div>
+            @endif
         @endif
     @endforeach
 @endsection

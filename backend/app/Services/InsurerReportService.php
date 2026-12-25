@@ -281,16 +281,21 @@ class InsurerReportService
      */
     private function rejectionReasons(Collection $groups, Collection $insurers): array
     {
-        $byInsurer = $groups->flatMap(function (Collection $group, int $insurerId) use ($insurers) {
-            $items = InsurerAuthorizationItem::query()
-                ->whereIn('decision', [InsurerAuthorizationDecision::PARTIAL, InsurerAuthorizationDecision::NOT_COVERED])
-                ->whereHas('authorization', fn ($q) => $q
-                    ->whereIn('claim_id', $group->pluck('claim_id'))
-                    ->where('status', InsurerAuthorizationStatus::CURRENT)
-                    ->whereHas('budget', fn ($b) => $b->where('status', '!=', BudgetStatus::CANCELLED)))
-                ->get();
+        $insurerByClaim = $groups->flatten(1)->pluck('claim')->pluck('insurer_id', 'id');
+        // Una sola lectura para todas las aseguradoras (R-5).
+        $items = InsurerAuthorizationItem::query()
+            ->whereIn('decision', [InsurerAuthorizationDecision::PARTIAL, InsurerAuthorizationDecision::NOT_COVERED])
+            ->whereHas('authorization', fn ($q) => $q
+                ->whereIn('claim_id', $insurerByClaim->keys())
+                ->where('status', InsurerAuthorizationStatus::CURRENT)
+                ->whereHas('budget', fn ($b) => $b->where('status', '!=', BudgetStatus::CANCELLED)))
+            ->with('authorization')
+            ->orderBy('id')
+            ->get()
+            ->groupBy(fn (InsurerAuthorizationItem $item) => $insurerByClaim[$item->authorization->claim_id]);
 
-            return $this->byReason($items)->map(fn (array $row) => [
+        $byInsurer = $groups->flatMap(function (Collection $group, int $insurerId) use ($insurers, $items) {
+            return $this->byReason($items[$insurerId] ?? collect())->map(fn (array $row) => [
                 'insurer_id' => $insurerId,
                 'insurer_name' => $insurers[$insurerId]->client?->display_name,
                 ...$row,
@@ -384,12 +389,13 @@ class InsurerReportService
      */
     private function profitability(Collection $groups, Collection $insurers): array
     {
-        $workOrders = fn (Collection $rows) => WorkOrder::whereIn('reception_id', $rows->pluck('claim')->pluck('reception_id'))
+        // Una sola lectura para todas las aseguradoras (R-5). Las OT de una recepción cuentan una vez en cada una.
+        $receptionIds = fn (Collection $rows) => $rows->pluck('claim')->pluck('reception_id')->unique();
+        $all = WorkOrder::whereIn('reception_id', $receptionIds($groups->flatten(1)))
             ->where('status', '!=', WorkOrderStatus::CANCELLED)
             ->with('closing')
             ->get();
-
-        $all = $workOrders($groups->flatten(1));
+        $byReception = $all->toBase()->groupBy('reception_id');
 
         return [
             'totals' => $this->economics($all),
@@ -397,7 +403,7 @@ class InsurerReportService
                 ->map(fn (Collection $group, int $id) => [
                     'insurer_id' => $id,
                     'insurer_name' => $insurers[$id]->client?->display_name,
-                    ...$this->economics($workOrders($group)),
+                    ...$this->economics($receptionIds($group)->flatMap(fn (int $receptionId) => $byReception[$receptionId] ?? [])),
                 ])
                 ->sortBy(fn (array $row) => mb_strtolower((string) $row['insurer_name']))
                 ->values(),

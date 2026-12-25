@@ -181,6 +181,40 @@ class ClientStatementTest extends ClaimTestCase
         $this->assertStringStartsWith('%PDF', $pdf);
     }
 
+    /**
+     * R-5, docs/diseno-r5.md, sección 4: el estado de cuenta no se recorta. Con más de 250 filas entre movimientos y
+     * pendientes, el PDF se rechaza con un mensaje que dice qué hacer; la pantalla y el CSV no tienen límite.
+     */
+    public function test_the_pdf_is_rejected_with_more_than_250_rows(): void
+    {
+        $this->actingAsAdmin();
+        [$clientId, , $credit] = $this->clientWithDebt();
+        // Dos facturas y un cobro (3 movimientos) y 2 pendientes: con 245 cobros más son 250 filas.
+        $this->repeatPayment($credit['id'], 245);
+        $this->getJson("/api/clients/{$clientId}/statement")->assertOk()->assertJsonCount(248, 'data.movements')->assertJsonCount(2, 'data.pending_invoices');
+        $this->get("/api/clients/{$clientId}/statement?format=pdf")->assertOk()->assertHeader('Content-Type', 'application/pdf');
+
+        $this->repeatPayment($credit['id'], 1);
+        $message = 'El estado de cuenta tiene 251 filas y el PDF admite hasta 250. Elija un período más corto o descargue el CSV.';
+        $this->get("/api/clients/{$clientId}/statement?format=pdf")
+            ->assertStatus(422)
+            ->assertJsonPath('error_code', 'VALIDATION_ERROR')
+            ->assertJsonPath('message', $message)
+            ->assertJsonPath('errors.format', [$message]);
+        $this->get("/api/clients/{$clientId}/statement?format=csv")->assertOk();
+        $this->getJson("/api/clients/{$clientId}/statement")->assertOk()->assertJsonCount(249, 'data.movements');
+
+        // Con un período más corto, sí: los cobros son de hace 40 días.
+        $this->get("/api/clients/{$clientId}/statement?format=pdf&date_from=".now()->subDays(5)->toDateString())->assertOk();
+    }
+
+    /** Cobros de 1 guaraní iguales al primero de la factura, cargados directo. */
+    private function repeatPayment(int $invoiceId, int $times): void
+    {
+        $payment = collect((array) DB::table('payments')->where('invoice_id', $invoiceId)->orderBy('id')->first())->except('id')->all();
+        DB::table('payments')->insert(array_map(fn () => [...$payment, 'receipt_number' => 'R5-'.($n = self::uniqueDigits()), 'receipt_sequence' => 900000 + (int) $n, 'amount' => 1], range(1, $times)));
+    }
+
     public function test_only_the_administrator_and_the_cashier_see_the_statement(): void
     {
         $client = Client::create(['document_number' => 'QA-STMT-2', 'first_name' => 'Con', 'last_name' => 'Permiso', 'phone' => '0981000000', 'email' => 'qa-stmt-2@example.com']);

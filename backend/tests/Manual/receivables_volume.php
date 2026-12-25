@@ -23,7 +23,7 @@
  *
  * Mide cada endpoint en un proceso propio, con la autenticación y los permisos reales: el tiempo de la segunda petición del
  * proceso (la primera, GET /api/me, carga el framework), la memoria pico y las consultas. Informa la mediana. Sale con 1
- * si algún endpoint supera el umbral de P-6 o si los totales no coinciden con los calculados en SQL.
+ * si algún endpoint supera su umbral (P-6 de la Fase 6; el PDF, P-2 del diseño de R-5) o si los totales no coinciden con los calculados en SQL.
  */
 
 use App\Models\Tenant;
@@ -46,6 +46,9 @@ const INSURERS = 30;
 const CHUNK = 1000;
 const MAX_SECONDS = 3.0;
 const MAX_MEGABYTES = 128.0;
+// El PDF tiene su propio umbral (P-2 del diseño de R-5): dibujar la tabla cuesta más que calcularla.
+const MAX_PDF_SECONDS = 10.0;
+const MAX_PDF_MEGABYTES = 200.0;
 
 function fail(string $message): never
 {
@@ -272,9 +275,9 @@ for ($from = $loaded + 1; $from <= $target; $from += CHUNK) {
         load('insurer_authorizations', [...$templates['authorization'], 'version' => 1], [
             'id' => $id, 'budget_id' => $id, 'claim_id' => $id, 'decided_at' => $day, 'authorized_total' => "(CASE WHEN {$partial} THEN {$base} / 2 ELSE {$base} END)", ...$timestamps,
         ], $from, $to, $isInsurer);
-        load('insurer_authorization_items', [...$templates['authorizationItem'], 'rejection_reason' => null], [
+        load('insurer_authorization_items', $templates['authorizationItem'], [
             'id' => $id, 'insurer_authorization_id' => $id, 'budget_item_id' => $id, 'budgeted_total' => $base,
-            'decision' => "(CASE WHEN {$partial} THEN 'partial' ELSE 'authorized' END)", 'authorized_total' => "(CASE WHEN {$partial} THEN {$base} / 2 ELSE {$base} END)", ...$timestamps,
+            'rejection_reason' => "(CASE WHEN {$partial} THEN 'price_adjusted' END)", 'decision' => "(CASE WHEN {$partial} THEN 'partial' ELSE 'authorized' END)", 'authorized_total' => "(CASE WHEN {$partial} THEN {$base} / 2 ELSE {$base} END)", ...$timestamps,
         ], $from, $to, $isInsurer);
         load('budget_client_acceptances', $templates['acceptance'], ['id' => $id, 'budget_id' => $id, 'decided_at' => $moment, 'owner_amount' => '100000', ...$timestamps], $from, $to, $isInsurer);
         load('work_order_allocations', [...$templates['allocation'], 'version' => 1, 'superseded_by_id' => null, 'superseded_at' => null], [
@@ -356,6 +359,8 @@ $admin = User::role('administrador')->orderBy('id')->first() ?? fail('La demo no
 $token = $admin->createToken('val-06');
 $bigClient = BASE_ID + 1;
 $bigInsurer = BASE_ID + 1;
+// Los PDF de los estados de cuenta, con un período cerca de las 250 filas que admiten.
+$since = fn (string $interval) => now()->sub($interval)->toDateString();
 $endpoints = [
     'Cuentas por cobrar (JSON)' => 'reports/receivables',
     'Cuentas por cobrar (CSV)' => 'reports/receivables?format=csv',
@@ -366,6 +371,10 @@ $endpoints = [
     'Reporte de siniestros (mes)' => 'reports/claims',
     'Reporte de aseguradoras (mes)' => 'reports/insurers',
     'Tablero' => 'dashboard',
+    'Reporte de siniestros (PDF, trimestre)' => "reports/claims?format=pdf&date_from={$since('3 months')}",
+    'Reporte de aseguradoras (PDF)' => 'reports/insurers?format=pdf',
+    'Estado de cuenta del cliente (PDF)' => "clients/{$bigClient}/statement?format=pdf&date_from={$since('15 months')}",
+    'Estado de cuenta de aseguradora (PDF)' => "insurers/{$bigInsurer}/statement?format=pdf&date_from={$since('15 days')}",
 ];
 $endpoints = array_filter($endpoints, fn (string $name) => $filter === '' || mb_stripos($name, $filter) !== false, ARRAY_FILTER_USE_KEY) ?: fail('Ningún endpoint coincide con el filtro.');
 $failures = 0;
@@ -411,7 +420,8 @@ try {
 
         usort($runs, fn (array $a, array $b) => $a['seconds'] <=> $b['seconds']);
         $median = $runs[intdiv(count($runs), 2)];
-        $passes = $median['seconds'] < MAX_SECONDS && $median['megabytes'] < MAX_MEGABYTES;
+        [$maxSeconds, $maxMegabytes] = str_contains($path, 'format=pdf') ? [MAX_PDF_SECONDS, MAX_PDF_MEGABYTES] : [MAX_SECONDS, MAX_MEGABYTES];
+        $passes = $median['seconds'] < $maxSeconds && $median['megabytes'] < $maxMegabytes;
         $failures += $passes ? 0 : 1;
         printf("| %s | %.2f | %.2f | %.0f | %d | %d | %s |\n", $name, $median['seconds'], $median['query_seconds'], $median['megabytes'], $median['queries'], $median['bytes'] / 1024, $passes ? 'cumple' : 'NO CUMPLE');
 
@@ -425,5 +435,5 @@ try {
     $token->accessToken->delete();
 }
 
-echo PHP_EOL.'Umbral (P-6): menos de '.MAX_SECONDS.' s y de '.MAX_MEGABYTES.' MB. '.($failures === 0 ? 'Todo cumple.' : "{$failures} sin cumplir.").PHP_EOL;
+echo PHP_EOL.'Umbral: menos de '.MAX_SECONDS.' s y de '.MAX_MEGABYTES.' MB; el PDF, '.MAX_PDF_SECONDS.' s y '.MAX_PDF_MEGABYTES.' MB. '.($failures === 0 ? 'Todo cumple.' : "{$failures} sin cumplir.").PHP_EOL;
 exit($failures === 0 ? 0 : 1);
