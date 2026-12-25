@@ -111,7 +111,7 @@ Sobre `main` en `6cb2f35`. Se revisaron servicios, modelos, migraciones, rutas, 
 
 | # | Riesgo | Seguimiento |
 |---|---|---|
-| R-5 | `ReportService::receivables` carga en memoria todas las facturas emitidas con saldo | VAL-06: confirmado el 2026-12-23 (historial 2.212); su corrección tiene [diseño](diseno-r5.md) aprobado el 2026-12-23 (historial 2.213), en tres entregas: la 1 (saldos y estados de cuenta) hecha el 2026-12-24 (historial 2.214) |
+| R-5 | `ReportService::receivables` carga en memoria todas las facturas emitidas con saldo | VAL-06: confirmado el 2026-12-23 (historial 2.212); su corrección tiene [diseño](diseno-r5.md) aprobado el 2026-12-23 (historial 2.213), en tres entregas: la 1 (saldos y estados de cuenta) hecha el 2026-12-24 (historial 2.214) y la 2 (siniestros y aseguradoras) ese mismo día (2.215) |
 
 ### 2.4 Mejoras funcionales
 

@@ -36,8 +36,17 @@ class AllocationBillingService
      */
     public function billedByLine(WorkOrderAllocation $allocation, bool $issuedOnly = false): Collection
     {
+        return $this->billedForLines($allocation->lines()->pluck('id'), $issuedOnly);
+    }
+
+    /**
+     * @param  Collection<int, int>  $lineIds  líneas de uno o de varios repartos
+     * @return Collection<int, string>
+     */
+    private function billedForLines(Collection $lineIds, bool $issuedOnly): Collection
+    {
         $statuses = $issuedOnly ? [InvoiceStatus::ISSUED] : InvoiceStatus::currentStatuses();
-        $items = InvoiceItem::whereIn('allocation_line_id', $allocation->lines()->pluck('id'))
+        $items = InvoiceItem::whereIn('allocation_line_id', $lineIds)
             ->whereHas('invoice', fn ($q) => $q->whereIn('status', $statuses))
             ->get();
         $credited = $this->creditedByInvoiceItem($items->pluck('id'));
@@ -269,9 +278,30 @@ class AllocationBillingService
             return false;
         }
 
-        $billed = $this->billedByLine($allocation, issuedOnly: true);
+        return $this->portionsInvoiced($allocation->lines()->get(), $this->billedByLine($allocation, issuedOnly: true));
+    }
 
-        return $allocation->lines()->get()
+    /**
+     * isFullyInvoiced() de varios repartos con una sola lectura (R-5), por id de reparto. Usa las líneas ya cargadas en cada
+     * uno (`lines`): es para los reportes; un control antes de escribir usa isFullyInvoiced(), que siempre lee de la base.
+     *
+     * @param  Collection<int, WorkOrderAllocation>  $allocations
+     * @return Collection<int, bool>
+     */
+    public function fullyInvoiced(Collection $allocations): Collection
+    {
+        $billed = $this->billedForLines($allocations->flatMap(fn (WorkOrderAllocation $allocation) => $allocation->lines->pluck('id')), issuedOnly: true);
+
+        return $allocations->mapWithKeys(fn (WorkOrderAllocation $allocation) => [$allocation->id => $this->portionsInvoiced($allocation->lines, $billed)]);
+    }
+
+    /**
+     * @param  Collection<int, WorkOrderAllocationLine>  $lines
+     * @param  Collection<int, string>  $billed
+     */
+    private function portionsInvoiced(Collection $lines, Collection $billed): bool
+    {
+        return $lines
             ->reject(fn (WorkOrderAllocationLine $line) => $line->portion_type === AllocationPortionType::WORKSHOP_ABSORBED)
             ->every(fn (WorkOrderAllocationLine $line) => bccomp($billed[$line->id] ?? '0.00', Decimal::of($line->amount, 2), 2) >= 0);
     }

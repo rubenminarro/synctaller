@@ -16,8 +16,10 @@
  *
  * Datos: 600 facturas por mes hacia atrás desde hoy (el volumen alarga la historia, no el mes en curso), una OT completada por
  * factura y un cliente cada 10 facturas. El 30 % es de 30 aseguradoras (una concentra la cuarta parte), con su siniestro y su
- * reparto; un cliente concentra el 1 %. Queda pendiente el 40 % de los últimos 90 días y un 1 % de todo lo anterior. No carga líneas
- * de factura ni de OT: los reportes medidos no las leen, salvo los bloques del tablero ajenos a los saldos.
+ * reparto; un cliente concentra el 1 %. Queda pendiente el 40 % de los últimos 90 días y un 1 % de todo lo anterior. Los siniestros del
+ * último mes están abiertos, y todos tienen presupuesto con una línea de la aseguradora y otra del dueño, autorización, aceptación y
+ * reparto facturado (R-5, entrega 2). No carga líneas de OT ni de las facturas sin siniestro: solo las leen los bloques del tablero
+ * ajenos a los saldos.
  *
  * Mide cada endpoint en un proceso propio, con la autenticación y los permisos reales: el tiempo de la segunda petición del
  * proceso (la primera, GET /api/me, carga el framework), la memoria pico y las consultas. Informa la mediana. Sale con 1
@@ -207,6 +209,10 @@ $pending = '((n <= 1800 AND n % 5 < 2) OR n % 100 = 7)';
 $due = "({$total} - {$withheld} - {$credited} - {$applied})";
 // Pagada: el 25 % en dos cobros. Pendiente: una de cada tres con un cobro parcial del 30 %.
 $first = "(CASE WHEN {$pending} THEN ROUND({$total} * 0.3) WHEN n % 4 = 0 THEN ROUND({$due} * 0.4) ELSE {$due} END)";
+// Sin IVA: lo que se presupuesta, autoriza, reparte y factura a la aseguradora. Una de cada siete se autoriza a la mitad, y una de cada
+// cincuenta queda sin facturar en su reparto.
+$base = "({$total} - {$vat})";
+$partial = 'n % 7 = 0';
 $timestamps = ['created_at' => $moment, 'updated_at' => $moment];
 
 $invoice = $row('invoices', ['status' => 'issued', 'kind' => 'standard', 'allocation_id' => null]);
@@ -223,6 +229,12 @@ $templates = [
     'allocation' => $row('work_order_allocations', ['status' => 'confirmed']),
     'note' => $row('invoice_credit_notes', ['status' => 'registered']),
     'withholding' => $row('invoice_withholdings', ['status' => 'registered']),
+    'budgetItem' => [...$row('budget_items', ['responsibility' => 'insurer']), 'part_id' => null, 'service_id' => null],
+    'authorization' => [...$row('insurer_authorizations', ['status' => 'current']), 'valid_until' => null],
+    'authorizationItem' => $row('insurer_authorization_items'),
+    'acceptance' => [...$row('budget_client_acceptances', ['kind' => 'approval']), 'insurer_authorization_id' => null],
+    'allocationLine' => [...$row('work_order_allocation_lines', ['portion_type' => 'insurer_covered']), 'internal_exception_id' => null],
+    'invoiceItem' => $row('invoice_items'),
 ];
 
 $loadedClients = max(0, (int) DB::table('clients')->whereBetween('id', [BASE_ID + 1, INSURER_CLIENT_ID])->max('id') - BASE_ID);
@@ -244,16 +256,27 @@ for ($from = $loaded + 1; $from <= $target; $from += CHUNK) {
     $to = $from + CHUNK - 1;
     DB::transaction(function () use (
         $templates, $invoice, $payment, $workOrder, $user, $from, $to, $id, $day, $moment, $isInsurer, $insurer, $owner, $total, $vat,
-        $withheld, $pending, $due, $first, $timestamps
+        $withheld, $pending, $due, $first, $base, $partial, $timestamps
     ) {
         load('receptions', $templates['reception'], ['id' => $id, 'client_id' => $owner, 'vehicle_id' => $owner, 'reception_date' => $day, ...$timestamps], $from, $to);
-        load('budgets', $templates['budget'], ['id' => $id, 'reception_id' => $id, 'code' => "CONCAT('VOL-', n)", 'approved_at' => $moment, ...$timestamps], $from, $to);
+        load('budgets', $templates['budget'], ['id' => $id, 'reception_id' => $id, 'code' => "CONCAT('VOL-', n)", 'approved_at' => $moment, 'insurer_sent_at' => "(CASE WHEN {$isInsurer} THEN DATE_SUB({$day}, INTERVAL n % 9 DAY) END)", ...$timestamps], $from, $to);
         load('work_orders', $workOrder, ['id' => $id, 'reception_id' => $id, 'budget_id' => $id, 'code' => "CONCAT('VOL-', n)", 'started_at' => $moment, 'completed_at' => $moment, ...$timestamps], $from, $to);
         load('work_order_closings', $templates['closing'], ['id' => $id, 'work_order_id' => $id, 'closed_at' => $moment, ...$timestamps], $from, $to);
         load('claims', [...$templates['claim'], 'insured_client_id' => null], [
             'id' => $id, 'code' => "CONCAT('VOL-', n)", 'reception_id' => $id, 'insurer_id' => BASE_ID." + {$insurer}",
-            'claim_number' => "CONCAT('VOL-', n)", 'loss_date' => $day, 'closed_at' => $moment, ...$timestamps,
+            'claim_number' => "CONCAT('VOL-', n)", 'loss_date' => $day, 'status' => "(CASE WHEN n <= 600 THEN 'open' ELSE 'closed' END)",
+            'closed_at' => "(CASE WHEN n > 600 THEN {$moment} END)", ...$timestamps,
         ], $from, $to, $isInsurer);
+        load('budget_items', $templates['budgetItem'], ['id' => $id, 'budget_id' => $id, 'quantity' => '1', 'unit_price' => $base, 'total' => $base, ...$timestamps], $from, $to, $isInsurer);
+        load('budget_items', [...$templates['budgetItem'], 'responsibility' => 'owner'], ['id' => '5000000 + n', 'budget_id' => $id, 'quantity' => '1', 'unit_price' => '100000', 'total' => '100000', ...$timestamps], $from, $to, $isInsurer);
+        load('insurer_authorizations', [...$templates['authorization'], 'version' => 1], [
+            'id' => $id, 'budget_id' => $id, 'claim_id' => $id, 'decided_at' => $day, 'authorized_total' => "(CASE WHEN {$partial} THEN {$base} / 2 ELSE {$base} END)", ...$timestamps,
+        ], $from, $to, $isInsurer);
+        load('insurer_authorization_items', [...$templates['authorizationItem'], 'rejection_reason' => null], [
+            'id' => $id, 'insurer_authorization_id' => $id, 'budget_item_id' => $id, 'budgeted_total' => $base,
+            'decision' => "(CASE WHEN {$partial} THEN 'partial' ELSE 'authorized' END)", 'authorized_total' => "(CASE WHEN {$partial} THEN {$base} / 2 ELSE {$base} END)", ...$timestamps,
+        ], $from, $to, $isInsurer);
+        load('budget_client_acceptances', $templates['acceptance'], ['id' => $id, 'budget_id' => $id, 'decided_at' => $moment, 'owner_amount' => '100000', ...$timestamps], $from, $to, $isInsurer);
         load('work_order_allocations', [...$templates['allocation'], 'version' => 1, 'superseded_by_id' => null, 'superseded_at' => null], [
             'id' => $id, 'work_order_id' => $id, 'work_order_closing_id' => $id, 'claim_id' => $id, 'sale_total' => $total, 'confirmed_at' => $moment, ...$timestamps,
         ], $from, $to, $isInsurer);
@@ -268,6 +291,12 @@ for ($from = $loaded + 1; $from <= $target; $from += CHUNK) {
             'total_10' => $total, 'iva_10' => $vat, 'total' => $total,
             'issue_date' => $day, 'issued_at' => $moment, ...$timestamps,
         ], $from, $to);
+        load('work_order_allocation_lines', $templates['allocationLine'], [
+            'id' => $id, 'work_order_allocation_id' => $id, 'budget_item_id' => $id, 'client_id' => INSURER_CLIENT_ID." + {$insurer}", 'insurer_authorization_item_id' => $id, 'amount' => $base, ...$timestamps,
+        ], $from, $to, $isInsurer);
+        load('invoice_items', $templates['invoiceItem'], [
+            'id' => $id, 'invoice_id' => $id, 'allocation_line_id' => $id, 'quantity' => '1', 'unit_price' => $total, 'base_total' => $base, 'total' => $total, ...$timestamps,
+        ], $from, $to, "{$isInsurer} AND n % 50 <> 11");
         load('invoice_withholdings', $templates['withholding'], [
             'id' => $id, 'invoice_id' => $id, 'tax' => "'vat'", 'amount' => $withheld, 'certificate_number' => "CONCAT('VOL-', n)", 'withholding_date' => $day, ...$timestamps,
         ], $from, $to, $isInsurer);
@@ -290,7 +319,7 @@ for ($from = $loaded + 1; $from <= $target; $from += CHUNK) {
 
 if ($loaded < $target) {
     // Sin estadísticas al día, MySQL puede elegir un mal plan justo después de la carga.
-    foreach (['clients', 'invoices', 'payments', 'invoice_credit_notes', 'invoice_withholdings', 'client_credits', 'client_credit_applications', 'claims', 'work_order_allocations', 'work_orders', 'receptions'] as $table) {
+    foreach (['clients', 'invoices', 'payments', 'invoice_credit_notes', 'invoice_withholdings', 'client_credits', 'client_credit_applications', 'claims', 'work_order_allocations', 'work_orders', 'receptions', 'budgets', 'budget_items', 'insurer_authorizations', 'insurer_authorization_items', 'budget_client_acceptances', 'work_order_allocation_lines', 'invoice_items'] as $table) {
         DB::select("ANALYZE TABLE `{$table}`");
     }
 }
@@ -333,6 +362,8 @@ $endpoints = [
     'Cuentas por cobrar (PDF)' => 'reports/receivables?format=pdf',
     'Estado de cuenta del cliente' => "clients/{$bigClient}/statement",
     'Estado de cuenta de aseguradora' => "insurers/{$bigInsurer}/statement",
+    'Clientes' => 'reports/clients',
+    'Reporte de siniestros (mes)' => 'reports/claims',
     'Reporte de aseguradoras (mes)' => 'reports/insurers',
     'Tablero' => 'dashboard',
 ];

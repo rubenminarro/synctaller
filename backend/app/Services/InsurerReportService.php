@@ -11,7 +11,6 @@ use App\Enums\InsurerAuthorizationStatus;
 use App\Enums\InsurerRejectionReason;
 use App\Enums\InvoiceCondition;
 use App\Enums\InvoiceRecipientType;
-use App\Enums\InvoiceStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\WithholdingStatus;
 use App\Enums\WorkOrderStatus;
@@ -19,7 +18,6 @@ use App\Models\Budget;
 use App\Models\Claim;
 use App\Models\Client;
 use App\Models\Insurer;
-use App\Models\InsurerAuthorization;
 use App\Models\InsurerAuthorizationItem;
 use App\Models\Invoice;
 use App\Models\WorkOrder;
@@ -46,11 +44,8 @@ class InsurerReportService
     /** Montos que se suman de las filas de reports/claims. */
     private const AMOUNTS = ['budgeted_insurer', 'authorized_total', 'invoiced_insurer', 'collected_insurer', 'balance_insurer'];
 
-    /** @var array<int, array{days: int[], without_data: int}> mediciones de autorización por siniestro */
-    private array $authorizationsByClaim = [];
-
-    /** @var array<int, int[]> facturas emitidas a la aseguradora por siniestro */
-    private array $invoicesByClaim = [];
+    /** Siniestros o facturas que se leen juntos: acota la memoria sin volver a una consulta por siniestro (R-5). */
+    private const CHUNK = 500;
 
     public function __construct(
         protected ClaimSummaryService $claimSummary,
@@ -59,11 +54,16 @@ class InsurerReportService
 
     public function report(CarbonInterface $from, CarbonInterface $to, ?int $insurerId, bool $withEconomics): array
     {
-        $this->authorizationsByClaim = [];
-        $this->invoicesByClaim = [];
-        $claimRows = collect($this->claimSummary->report($from, $to, $insurerId, null)['claims']);
-        $claims = Claim::whereIn('id', $claimRows->pluck('claim_id'))->get()->keyBy('id');
-        $rows = $claimRows->map(fn (array $row) => [...$row, 'claim' => $claims[$row['claim_id']]]);
+        $claimRows = $this->claimSummary->claimRows($from, $to, $insurerId, null);
+        $authorizations = $this->authorizationsByClaim($claimRows->pluck('claim'));
+        $collections = $this->collectionByInvoice($claimRows->pluck('insurer_invoice_ids')->flatten()->unique());
+        // Las mediciones de cada siniestro, una vez por reporte: sirven a su aseguradora y a los totales.
+        $rows = $claimRows->map(fn (array $row) => [
+            ...$row['row'],
+            'claim' => $row['claim'],
+            'authorizations' => $authorizations[$row['claim']->id],
+            'collections' => array_intersect_key($collections, array_flip($row['insurer_invoice_ids'])),
+        ]);
         $groups = $rows->groupBy(fn (array $row) => $row['claim']->insurer_id);
         $insurers = $this->insurers($groups->keys());
 
@@ -121,8 +121,8 @@ class InsurerReportService
     {
         $status = fn (ClaimStatus $status) => $rows->filter(fn (array $row) => $row['claim']->status === $status)->count();
         $amounts = collect(self::AMOUNTS)->mapWithKeys(fn (string $key) => [$key => $this->sum($rows->pluck($key))])->all();
-        $authorization = $this->authorizationTimes($rows->pluck('claim'));
-        $collection = $this->collectionDays($rows->pluck('claim'));
+        $authorization = $this->authorizationTimes($rows->pluck('authorizations'));
+        $collection = $this->collectionDays($rows->pluck('collections'));
 
         return [
             'claims_count' => $rows->count(),
@@ -144,10 +144,11 @@ class InsurerReportService
     /**
      * Regla 19 (P-7): días corridos del envío a la aseguradora a la decisión de la autorización versión 1, por cada
      * presupuesto vigente con líneas de la aseguradora. Sin fecha de envío o sin respuesta: "sin dato", nunca cero.
+     *
+     * @param  Collection<int, array{days: int[], without_data: int}>  $measures  las de authorizationsByClaim()
      */
-    private function authorizationTimes(Collection $claims): array
+    private function authorizationTimes(Collection $measures): array
     {
-        $measures = $claims->map(fn (Claim $claim) => $this->claimAuthorizations($claim));
         $days = $measures->flatMap(fn (array $measure) => $measure['days']);
 
         return [
@@ -160,66 +161,62 @@ class InsurerReportService
     }
 
     /**
-     * Las mediciones de un siniestro, una vez por reporte (sirven a su aseguradora y a los totales).
+     * Las mediciones de cada siniestro, por id.
      *
-     * @return array{days: int[], without_data: int}
+     * @param  Collection<int, Claim>  $claims
+     * @return array<int, array{days: int[], without_data: int}>
      */
-    private function claimAuthorizations(Claim $claim): array
+    private function authorizationsByClaim(Collection $claims): array
     {
-        if (isset($this->authorizationsByClaim[$claim->id])) {
-            return $this->authorizationsByClaim[$claim->id];
-        }
+        $measures = [];
 
-        $days = [];
-        $withoutData = 0;
-        $budgets = Budget::where('reception_id', $claim->reception_id)
-            ->where('status', '!=', BudgetStatus::CANCELLED)
-            ->whereHas('items', fn ($q) => $q->where('responsibility', BudgetItemResponsibility::INSURER))
-            ->get();
+        foreach ($claims->chunk(self::CHUNK) as $chunk) {
+            $budgets = Budget::whereIn('reception_id', $chunk->pluck('reception_id')->unique())
+                ->where('status', '!=', BudgetStatus::CANCELLED)
+                ->whereHas('items', fn ($q) => $q->where('responsibility', BudgetItemResponsibility::INSURER))
+                ->with(['insurerAuthorizations' => fn ($q) => $q->where('version', 1)])
+                ->orderBy('id')
+                ->get()
+                ->groupBy('reception_id');
 
-        foreach ($budgets as $budget) {
-            $first = InsurerAuthorization::where('budget_id', $budget->id)
-                ->where('claim_id', $claim->id)
-                ->where('version', 1)
-                ->first();
+            foreach ($chunk as $claim) {
+                $measures[$claim->id] = ['days' => [], 'without_data' => 0];
 
-            if ($budget->insurer_sent_at === null || $first === null) {
-                $withoutData++;
+                foreach ($budgets[$claim->reception_id] ?? [] as $budget) {
+                    $first = $budget->insurerAuthorizations->firstWhere('claim_id', $claim->id);
 
-                continue;
+                    if ($budget->insurer_sent_at === null || $first === null) {
+                        $measures[$claim->id]['without_data']++;
+
+                        continue;
+                    }
+
+                    $measures[$claim->id]['days'][] = (int) $budget->insurer_sent_at->copy()->startOfDay()->diffInDays($first->decided_at->copy()->startOfDay());
+                }
             }
-
-            $days[] = (int) $budget->insurer_sent_at->copy()->startOfDay()->diffInDays($first->decided_at->copy()->startOfDay());
         }
 
-        return $this->authorizationsByClaim[$claim->id] = ['days' => $days, 'without_data' => $withoutData];
+        return $measures;
     }
 
     /**
      * Regla 21 (P-8): de las facturas emitidas a la aseguradora por los siniestros, las saldadas miden los días entre
      * la emisión y el último cobro, retención, nota de crédito o aplicación de saldo vigente; las que tienen saldo se
      * cuentan aparte, con su atraso máximo (como reports/receivables).
+     *
+     * @param  Collection<int, array<int, array{days: ?int, overdue: ?int}>>  $collections  las de collectionByInvoice(), por siniestro
      */
-    private function collectionDays(Collection $claims): array
+    private function collectionDays(Collection $collections): array
     {
-        $days = collect();
-        $unsettled = collect();
-        $today = now()->startOfDay();
+        // Por id de factura: la de dos siniestros de la misma recepción cuenta una vez.
+        $invoices = [];
 
-        foreach ($this->insurerInvoices($claims) as $invoice) {
-            if (bccomp($invoice->balance(), '0', 2) > 0) {
-                $due = $invoice->condition === InvoiceCondition::CREDIT && $invoice->due_date ? $invoice->due_date : $invoice->issue_date;
-                $unsettled->push($due->lt($today) ? (int) $due->diffInDays($today) : 0);
-
-                continue;
-            }
-
-            $settledOn = $this->settledOn($invoice);
-
-            if ($settledOn !== null) {
-                $days->push(max(0, (int) $invoice->issue_date->copy()->startOfDay()->diffInDays($settledOn)));
-            }
+        foreach ($collections as $claimInvoices) {
+            $invoices += $claimInvoices;
         }
+
+        $days = collect($invoices)->pluck('days')->whereNotNull();
+        $unsettled = collect($invoices)->pluck('overdue')->whereNotNull();
 
         return [
             'collection_measured_count' => $days->count(),
@@ -230,24 +227,39 @@ class InsurerReportService
     }
 
     /**
-     * Facturas emitidas a la aseguradora de cada siniestro: las del bloque de facturación de su resumen (sin repetir).
+     * La medición de cada factura, por id: los días de cobro de una saldada (null sin ningún documento vigente) o el atraso
+     * de una con saldo.
      *
-     * @return Collection<int, Invoice>
+     * @param  Collection<int, int>  $ids
+     * @return array<int, array{days: ?int, overdue: ?int}>
      */
-    private function insurerInvoices(Collection $claims): Collection
+    private function collectionByInvoice(Collection $ids): array
     {
-        $ids = $claims
-            ->flatMap(fn (Claim $claim) => $this->invoicesByClaim[$claim->id] ??= collect($this->claimSummary->summary($claim, [ClaimSummaryService::BILLING])['billing']['invoices'])
-                ->where('recipient_type', InvoiceRecipientType::INSURER->value)
-                ->where('status', InvoiceStatus::ISSUED->value)
-                ->pluck('invoice_id')
-                ->all())
-            ->unique();
+        $measures = [];
+        $today = now()->startOfDay();
 
-        return Invoice::whereIn('id', $ids)
-            ->with(['payments', 'creditNotes', 'withholdings', 'creditApplications', 'generatedCredits'])
-            ->orderBy('id')
-            ->get();
+        foreach ($ids->chunk(self::CHUNK) as $chunk) {
+            $invoices = Invoice::whereIn('id', $chunk)
+                ->with(['payments', 'creditNotes', 'withholdings', 'creditApplications', 'generatedCredits'])
+                ->get();
+
+            foreach ($invoices as $invoice) {
+                if (bccomp($invoice->balance(), '0', 2) > 0) {
+                    $due = $invoice->condition === InvoiceCondition::CREDIT && $invoice->due_date ? $invoice->due_date : $invoice->issue_date;
+                    $measures[$invoice->id] = ['days' => null, 'overdue' => $due->lt($today) ? (int) $due->diffInDays($today) : 0];
+
+                    continue;
+                }
+
+                $settledOn = $this->settledOn($invoice);
+                $measures[$invoice->id] = [
+                    'days' => $settledOn === null ? null : max(0, (int) $invoice->issue_date->copy()->startOfDay()->diffInDays($settledOn)),
+                    'overdue' => null,
+                ];
+            }
+        }
+
+        return $measures;
     }
 
     private function settledOn(Invoice $invoice): ?CarbonInterface
@@ -334,8 +346,8 @@ class InsurerReportService
      */
     private function receivables(?int $insurerId): array
     {
-        $all = $this->reports->receivables(InvoiceRecipientType::INSURER);
-        $clientIds = collect($all['clients'])->pluck('client_id');
+        $all = $this->reports->receivablesByClient(InvoiceRecipientType::INSURER);
+        $clientIds = $all['clients']->pluck('client_id');
         $insurers = Insurer::withTrashed()
             ->whereIn('client_id', $clientIds)
             ->orderByRaw('deleted_at is null desc')
@@ -346,12 +358,12 @@ class InsurerReportService
         $clients = Client::withTrashed()->whereIn('id', $clientIds)->get()->keyBy('id');
         $insurers->each(fn (Insurer $insurer) => $insurer->setRelation('client', $clients[$insurer->client_id] ?? null));
 
-        $rows = collect($all['clients'])
+        $rows = $all['clients']
             ->filter(fn (array $row) => isset($insurers[$row['client_id']]))
             ->filter(fn (array $row) => ! $insurerId || $insurers[$row['client_id']]->id === $insurerId)
             ->map(fn (array $row) => [
                 ...$this->insurerColumns($insurers[$row['client_id']]),
-                ...$this->reports->receivables(null, $row['client_id'])['totals'],
+                ...$row['totals'],
                 'max_days_overdue' => $row['max_days_overdue'],
             ])
             ->values();

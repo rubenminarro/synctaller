@@ -97,12 +97,24 @@ class OwnerShareService
      */
     public function lastAcceptance(Budget $budget): ?BudgetClientAcceptance
     {
-        return $budget->clientAcceptances()
+        return $this->lastAcceptances([$budget->id])->first();
+    }
+
+    /**
+     * lastAcceptance() de varios presupuestos en una consulta (R-5), por id de presupuesto; sin los que no tienen ninguna.
+     *
+     * @param  int[]  $budgetIds
+     * @return Collection<int, BudgetClientAcceptance>
+     */
+    public function lastAcceptances(array $budgetIds): Collection
+    {
+        return BudgetClientAcceptance::whereIn('budget_id', $budgetIds)
             ->whereIn('kind', ClientAcceptanceKind::acceptances())
-            ->reorder()
             ->orderByDesc('decided_at')
             ->orderByDesc('id')
-            ->first();
+            ->get()
+            ->unique('budget_id')
+            ->keyBy('budget_id');
     }
 
     /**

@@ -11,12 +11,15 @@ use App\Enums\InvoiceRecipientType;
 use App\Enums\InvoiceStatus;
 use App\Enums\WorkOrderStatus;
 use App\Models\Budget;
+use App\Models\BudgetClientAcceptance;
 use App\Models\Claim;
+use App\Models\InsurerAuthorization;
 use App\Models\Invoice;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderAllocation;
 use App\Support\Decimal;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 
 /**
@@ -41,6 +44,9 @@ class ClaimSummaryService
     /** Sin bloque propio: habilita la alerta de los requisitos pendientes (SIN-03, regla 17). */
     public const REQUIREMENTS = 'requirements';
 
+    /** Siniestros que el reporte carga juntos: acota la memoria sin volver a una consulta por siniestro (R-5). */
+    private const CHUNK = 500;
+
     public function __construct(
         protected OwnerShareService $ownerShare,
         protected AllocationBillingService $allocationBilling,
@@ -53,30 +59,101 @@ class ClaimSummaryService
      */
     public function summary(Claim $claim, array $blocks): array
     {
-        $claim->loadMissing(['insurer.client', 'reception.vehicle', 'reception.client']);
-        $workOrders = WorkOrder::where('reception_id', $claim->reception_id)
+        return $this->summaries($claim->newCollection([$claim]), $blocks)[$claim->id];
+    }
+
+    /**
+     * El resumen de cada siniestro, por id. Lee los datos de todos juntos (R-5, docs/diseno-r5.md): la cantidad de consultas no
+     * depende de cuántos son.
+     *
+     * @param  EloquentCollection<int, Claim>  $claims
+     * @param  string[]  $blocks
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function summaries(EloquentCollection $claims, array $blocks): Collection
+    {
+        $claims->loadMissing(['insurer.client', 'reception.vehicle', 'reception.client']);
+        $receptionIds = $claims->pluck('reception_id')->unique();
+        $workOrders = WorkOrder::whereIn('reception_id', $receptionIds)
             ->where('status', '!=', WorkOrderStatus::CANCELLED)
             ->with(['budget.items', 'confirmedAllocation.lines'])
             ->orderBy('id')
             ->get();
+        $withBilling = in_array(self::BILLING, $blocks, true);
+        $budgets = in_array(self::BUDGETS, $blocks, true) ? $this->loadBudgets($receptionIds) : null;
+        $invoices = $withBilling ? $this->loadInvoices($workOrders) : null;
+        $fullyInvoiced = $withBilling ? $this->allocationBilling->fullyInvoiced($workOrders->pluck('confirmedAllocation')->filter()) : collect();
+        $expired = $this->authorizations
+            ->expiredForClaims($claims->where('status', ClaimStatus::OPEN)->pluck('id')->all())
+            ->groupBy('claim_id');
+        $workOrders = $workOrders->groupBy('reception_id');
 
-        $data = ['claim' => $this->header($claim)];
+        return $claims->toBase()->mapWithKeys(function (Claim $claim) use ($blocks, $workOrders, $budgets, $invoices, $fullyInvoiced, $expired) {
+            $claimWorkOrders = ($workOrders[$claim->reception_id] ?? collect())->toBase();
+            $data = ['claim' => $this->header($claim)];
 
-        if (in_array(self::BUDGETS, $blocks, true)) {
-            $data['budgets'] = $this->budgets($claim);
-        }
+            if ($budgets !== null) {
+                $data['budgets'] = $this->budgets($claim, $budgets[$claim->reception_id] ?? collect());
+            }
 
-        if (in_array(self::ALLOCATIONS, $blocks, true)) {
-            $data['allocations'] = $this->allocations($claim, $workOrders);
-        }
+            if (in_array(self::ALLOCATIONS, $blocks, true)) {
+                $data['allocations'] = $this->allocations($claim, $claimWorkOrders);
+            }
 
-        if (in_array(self::BILLING, $blocks, true)) {
-            $data['billing'] = $this->billing($claim, $workOrders);
-        }
+            if ($invoices !== null) {
+                $data['billing'] = $this->billing($claim, $claimWorkOrders
+                    ->flatMap(fn (WorkOrder $workOrder) => $invoices[$workOrder->id] ?? [])
+                    ->sortBy('id')
+                    ->values());
+            }
 
-        $data['alerts'] = $this->alerts($claim, $workOrders, $blocks);
+            $data['alerts'] = $this->alerts($claim, $claimWorkOrders, $blocks, $expired[$claim->id] ?? collect(), $fullyInvoiced);
 
-        return $data;
+            return [$claim->id => $data];
+        });
+    }
+
+    /**
+     * Presupuestos no cancelados con su última aceptación y sus autorizaciones vigentes, por recepción.
+     *
+     * @return Collection<int, Collection<int, array{budget: Budget, acceptance: ?BudgetClientAcceptance, authorizations: Collection<int, InsurerAuthorization>}>>
+     */
+    private function loadBudgets(Collection $receptionIds): Collection
+    {
+        $budgets = Budget::whereIn('reception_id', $receptionIds)
+            ->where('status', '!=', BudgetStatus::CANCELLED)
+            ->with([
+                'items',
+                'parent',
+                'insurerAuthorizations' => fn ($q) => $q->where('status', InsurerAuthorizationStatus::CURRENT),
+            ])
+            ->orderBy('id')
+            ->get();
+        $acceptances = $this->ownerShare->lastAcceptances($budgets->modelKeys());
+
+        return $budgets->toBase()
+            ->map(fn (Budget $budget) => [
+                'budget' => $budget,
+                'acceptance' => $acceptances[$budget->id] ?? null,
+                'authorizations' => $budget->insurerAuthorizations,
+            ])
+            ->groupBy(fn (array $row) => $row['budget']->reception_id);
+    }
+
+    /**
+     * Facturas vigentes de las OT, por OT.
+     *
+     * @return Collection<int, Collection<int, Invoice>>
+     */
+    private function loadInvoices(Collection $workOrders): Collection
+    {
+        return Invoice::whereIn('work_order_id', $workOrders->pluck('id'))
+            ->whereIn('status', InvoiceStatus::currentStatuses())
+            ->with(['payments', 'creditNotes', 'withholdings', 'creditApplications', 'generatedCredits', 'workOrder'])
+            ->orderBy('id')
+            ->get()
+            ->toBase()
+            ->groupBy('work_order_id');
     }
 
     /**
@@ -84,42 +161,7 @@ class ClaimSummaryService
      */
     public function report(CarbonInterface $from, CarbonInterface $to, ?int $insurerId, ?ClaimStatus $status): array
     {
-        $rows = Claim::query()
-            ->whereDate('loss_date', '>=', $from->toDateString())
-            ->whereDate('loss_date', '<=', $to->toDateString())
-            ->when($insurerId, fn ($q) => $q->where('insurer_id', $insurerId))
-            ->when($status, fn ($q) => $q->where('status', $status))
-            ->orderBy('loss_date')
-            ->orderBy('id')
-            ->get()
-            ->map(function (Claim $claim) {
-                $summary = $this->summary($claim, [self::BUDGETS, self::ALLOCATIONS, self::BILLING]);
-                $billing = collect($summary['billing']['by_recipient'])->keyBy('recipient_type');
-
-                return [
-                    'claim_id' => $claim->id,
-                    'code' => $claim->code,
-                    'claim_number' => $claim->claim_number,
-                    'insurer_name' => $summary['claim']['insurer_name'],
-                    'status' => $claim->status->label(),
-                    'loss_date' => $claim->loss_date->toDateString(),
-                    'plate' => $summary['claim']['plate'],
-                    'deductible_amount' => $summary['claim']['deductible_amount'],
-                    'budgeted_insurer' => $summary['budgets']['totals']['insurer_amount'],
-                    'authorized_total' => $summary['budgets']['totals']['authorized_total'],
-                    'accepted_owner_amount' => $summary['budgets']['totals']['accepted_owner_amount'],
-                    'allocated_insurer' => $summary['allocations']['totals']['insurer_amount'],
-                    'allocated_owner' => $summary['allocations']['totals']['owner_amount'],
-                    'allocated_workshop' => $summary['allocations']['totals']['workshop_amount'],
-                    'invoiced_insurer' => $billing[InvoiceRecipientType::INSURER->value]['net_invoiced'],
-                    'collected_insurer' => $billing[InvoiceRecipientType::INSURER->value]['collected'],
-                    'balance_insurer' => $billing[InvoiceRecipientType::INSURER->value]['balance'],
-                    'invoiced_customer' => $billing[InvoiceRecipientType::CUSTOMER->value]['net_invoiced'],
-                    'collected_customer' => $billing[InvoiceRecipientType::CUSTOMER->value]['collected'],
-                    'balance_customer' => $billing[InvoiceRecipientType::CUSTOMER->value]['balance'],
-                    'alerts_count' => count($summary['alerts']),
-                ];
-            });
+        $rows = $this->claimRows($from, $to, $insurerId, $status)->pluck('row');
 
         $amounts = ['budgeted_insurer', 'authorized_total', 'accepted_owner_amount', 'allocated_insurer', 'allocated_owner',
             'allocated_workshop', 'invoiced_insurer', 'collected_insurer', 'balance_insurer', 'invoiced_customer',
@@ -132,6 +174,69 @@ class ClaimSummaryService
                 ...collect($amounts)->mapWithKeys(fn (string $key) => [$key => $this->sum($rows->pluck($key))])->all(),
             ],
             'claims' => $rows->values(),
+        ];
+    }
+
+    /**
+     * Las filas de report(), cada una con su siniestro (sin relaciones cargadas) y los ids de las facturas emitidas a la
+     * aseguradora, que usa el reporte de aseguradoras.
+     *
+     * @return Collection<int, array{claim: Claim, row: array<string, mixed>, insurer_invoice_ids: int[]}>
+     */
+    public function claimRows(CarbonInterface $from, CarbonInterface $to, ?int $insurerId, ?ClaimStatus $status): Collection
+    {
+        return Claim::query()
+            ->whereDate('loss_date', '>=', $from->toDateString())
+            ->whereDate('loss_date', '<=', $to->toDateString())
+            ->when($insurerId, fn ($q) => $q->where('insurer_id', $insurerId))
+            ->when($status, fn ($q) => $q->where('status', $status))
+            ->orderBy('loss_date')
+            ->orderBy('id')
+            ->get()
+            ->chunk(self::CHUNK)
+            ->flatMap(function (EloquentCollection $claims) {
+                $summaries = $this->summaries($claims, [self::BUDGETS, self::ALLOCATIONS, self::BILLING]);
+
+                return $claims->toBase()->map(fn (Claim $claim) => $this->claimRow($claim->unsetRelations(), $summaries[$claim->id]));
+            })
+            ->toBase()
+            ->values();
+    }
+
+    private function claimRow(Claim $claim, array $summary): array
+    {
+        $billing = collect($summary['billing']['by_recipient'])->keyBy('recipient_type');
+
+        return [
+            'claim' => $claim,
+            'insurer_invoice_ids' => collect($summary['billing']['invoices'])
+                ->where('recipient_type', InvoiceRecipientType::INSURER->value)
+                ->where('status', InvoiceStatus::ISSUED->value)
+                ->pluck('invoice_id')
+                ->all(),
+            'row' => [
+                'claim_id' => $claim->id,
+                'code' => $claim->code,
+                'claim_number' => $claim->claim_number,
+                'insurer_name' => $summary['claim']['insurer_name'],
+                'status' => $claim->status->label(),
+                'loss_date' => $claim->loss_date->toDateString(),
+                'plate' => $summary['claim']['plate'],
+                'deductible_amount' => $summary['claim']['deductible_amount'],
+                'budgeted_insurer' => $summary['budgets']['totals']['insurer_amount'],
+                'authorized_total' => $summary['budgets']['totals']['authorized_total'],
+                'accepted_owner_amount' => $summary['budgets']['totals']['accepted_owner_amount'],
+                'allocated_insurer' => $summary['allocations']['totals']['insurer_amount'],
+                'allocated_owner' => $summary['allocations']['totals']['owner_amount'],
+                'allocated_workshop' => $summary['allocations']['totals']['workshop_amount'],
+                'invoiced_insurer' => $billing[InvoiceRecipientType::INSURER->value]['net_invoiced'],
+                'collected_insurer' => $billing[InvoiceRecipientType::INSURER->value]['collected'],
+                'balance_insurer' => $billing[InvoiceRecipientType::INSURER->value]['balance'],
+                'invoiced_customer' => $billing[InvoiceRecipientType::CUSTOMER->value]['net_invoiced'],
+                'collected_customer' => $billing[InvoiceRecipientType::CUSTOMER->value]['collected'],
+                'balance_customer' => $billing[InvoiceRecipientType::CUSTOMER->value]['balance'],
+                'alerts_count' => count($summary['alerts']),
+            ],
         ];
     }
 
@@ -157,21 +262,14 @@ class ClaimSummaryService
     /**
      * Presupuestos no cancelados de la recepción. Los totales suman solo los aprobados (los que pasan a OT).
      */
-    private function budgets(Claim $claim): array
+    private function budgets(Claim $claim, Collection $budgets): array
     {
-        $rows = Budget::where('reception_id', $claim->reception_id)
-            ->where('status', '!=', BudgetStatus::CANCELLED)
-            ->with(['items', 'parent'])
-            ->orderBy('id')
-            ->get()
-            ->map(function (Budget $budget) use ($claim) {
-                $authorization = $budget->insurerAuthorizations()
-                    ->where('claim_id', $claim->id)
-                    ->where('status', InsurerAuthorizationStatus::CURRENT)
-                    ->first();
+        $rows = $budgets
+            ->map(function (array $loaded) use ($claim) {
+                ['budget' => $budget, 'acceptance' => $acceptance] = $loaded;
+                $authorization = $loaded['authorizations']->firstWhere('claim_id', $claim->id);
                 $insurer = $this->sum($budget->items->where('responsibility', BudgetItemResponsibility::INSURER)->pluck('total'));
                 $subtotal = Decimal::of($budget->subtotal, 2);
-                $acceptance = $this->ownerShare->lastAcceptance($budget);
 
                 return [
                     'budget_id' => $budget->id,
@@ -222,7 +320,7 @@ class ClaimSummaryService
                 'work_order_id' => $workOrder->id,
                 'work_order_code' => $workOrder->code,
                 'work_order_status' => $workOrder->status->label(),
-                'requires_allocation' => $workOrder->budget !== null && $this->ownerShare->hasInsurerItems($workOrder->budget),
+                'requires_allocation' => $this->hasInsurerItems($workOrder),
                 'allocation_version' => $allocation?->version,
                 'insurer_amount' => $portion(fn ($type) => $type === AllocationPortionType::INSURER_COVERED),
                 'owner_amount' => $portion(fn ($type) => $type->isOwner()),
@@ -249,14 +347,10 @@ class ClaimSummaryService
      * Facturas vigentes de las OT de la recepción, por destinatario: la aseguradora del siniestro o los demás. Los
      * totales suman solo las emitidas; los borradores se listan y se cuentan aparte.
      */
-    private function billing(Claim $claim, Collection $workOrders): array
+    private function billing(Claim $claim, Collection $invoices): array
     {
         $insurerClientId = $claim->insurer?->client_id;
-        $invoices = Invoice::whereIn('work_order_id', $workOrders->pluck('id'))
-            ->whereIn('status', InvoiceStatus::currentStatuses())
-            ->with(['payments', 'creditNotes', 'withholdings', 'creditApplications', 'generatedCredits', 'workOrder'])
-            ->orderBy('id')
-            ->get()
+        $invoices = $invoices
             ->map(function (Invoice $invoice) use ($insurerClientId) {
                 $type = $invoice->client_id === $insurerClientId ? InvoiceRecipientType::INSURER : InvoiceRecipientType::CUSTOMER;
                 $issued = $invoice->status === InvoiceStatus::ISSUED;
@@ -317,9 +411,11 @@ class ClaimSummaryService
     /**
      * Lo que falta para cerrar el siniestro, según los bloques visibles.
      *
+     * @param  Collection<int, InsurerAuthorization>  $expired  autorizaciones vencidas del siniestro (solo abierto)
+     * @param  Collection<int, bool>  $fullyInvoiced  repartos con todas sus porciones facturadas, por id
      * @return string[]
      */
-    private function alerts(Claim $claim, Collection $workOrders, array $blocks): array
+    private function alerts(Claim $claim, Collection $workOrders, array $blocks, Collection $expired, Collection $fullyInvoiced): array
     {
         $alerts = [];
 
@@ -336,10 +432,8 @@ class ClaimSummaryService
         }
 
         // SIN-03, regla 6: autorización vencida antes de empezar la OT. Solo se señala (P-1).
-        if ($claim->status === ClaimStatus::OPEN) {
-            foreach ($this->authorizations->expiredForClaims([$claim->id]) as $authorization) {
-                $alerts[] = "La autorización del presupuesto {$authorization->budget->code} venció el {$authorization->valid_until->format('d/m/Y')}: confirme con la aseguradora antes de empezar.";
-            }
+        foreach ($expired as $authorization) {
+            $alerts[] = "La autorización del presupuesto {$authorization->budget->code} venció el {$authorization->valid_until->format('d/m/Y')}: confirme con la aseguradora antes de empezar.";
         }
 
         // SIN-03, regla 17: requisitos de la aseguradora sin marcar. Nunca bloquean (D-11).
@@ -352,7 +446,7 @@ class ClaimSummaryService
         }
 
         foreach ($workOrders as $workOrder) {
-            if ($workOrder->status !== WorkOrderStatus::COMPLETED || ! $workOrder->budget || ! $this->ownerShare->hasInsurerItems($workOrder->budget)) {
+            if ($workOrder->status !== WorkOrderStatus::COMPLETED || ! $this->hasInsurerItems($workOrder)) {
                 continue;
             }
 
@@ -362,12 +456,18 @@ class ClaimSummaryService
                 if (in_array(self::ALLOCATIONS, $blocks, true)) {
                     $alerts[] = "La OT {$workOrder->code} no tiene un reparto confirmado.";
                 }
-            } elseif (in_array(self::BILLING, $blocks, true) && ! $this->allocationBilling->isFullyInvoiced($allocation)) {
+            } elseif (in_array(self::BILLING, $blocks, true) && ! $fullyInvoiced[$allocation->id]) {
                 $alerts[] = "Al reparto de la OT {$workOrder->code} le faltan porciones por facturar o emitir.";
             }
         }
 
         return $alerts;
+    }
+
+    /** Como OwnerShareService::hasInsurerItems(), con los ítems ya cargados. */
+    private function hasInsurerItems(WorkOrder $workOrder): bool
+    {
+        return $workOrder->budget !== null && $workOrder->budget->items->contains('responsibility', BudgetItemResponsibility::INSURER);
     }
 
     private function confirmedAllocation(WorkOrder $workOrder, Claim $claim): ?WorkOrderAllocation
