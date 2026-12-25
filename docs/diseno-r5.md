@@ -8,7 +8,8 @@ el PDF de los listados muy largos (P-3).
 **Estado:** APROBADO por el usuario el 2026-12-23, con las cinco preguntas de la sección 9 respondidas según la propuesta
 (historial 2.213). Entrega 1 (saldos y estados de cuenta) implementada el 2026-12-24 (historial 2.214), con un agregado
 decidido por el usuario: los filtros por fecha del reporte de ventas y del resumen de caja, que usa el tablero y la sección 8 dejaba
-fuera de alcance. Entregas 2 y 3 pendientes.
+fuera de alcance. Entrega 2 (siniestros y aseguradoras) implementada el 2026-12-24 (historial 2.215), con métodos aparte para la lectura en
+lote en lugar del punto 11, por decisión del usuario; `reports/insurers` quedó en el límite de los 3 segundos. Entrega 3 pendiente.
 
 ## 1. Punto de partida
 

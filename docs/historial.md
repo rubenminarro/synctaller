@@ -3348,6 +3348,46 @@ Comprobaciones (corrida local, sin la suite completa):
 * Bases y storage temporales, borrados al terminar. Sin cambios en pantallas: sin revisión en el navegador. La que prevé el diseño
   queda pendiente, con propuesta de hacerla al final de las tres entregas.
 
+### 2.215 Reportes de siniestros y de aseguradoras leídos en lote (R-5, entrega 2, 2026-12-24)
+
+Entrega 2 de la [corrección de R-5](diseno-r5.md) (2.213), en la rama `fix/r5-aseguradoras`. **Los números y el contrato no cambian.** Sin
+migraciones, rutas, permisos ni `error_code` nuevos.
+
+| Tema | Resolución |
+|---|---|
+| Resumen de siniestros | `ClaimSummaryService` lee juntos los datos de todos los siniestros y arma cada resumen con lo leído; el detalle de un siniestro es el mismo código con un lote de uno. El reporte va de a 500 siniestros, para que un período largo no los tenga todos en memoria |
+| Métodos aparte para el lote | Cambio respecto del punto 11 del diseño, aprobado por el usuario el 2026-12-24: `fullyInvoiced()` y `lastAcceptances()` son para los reportes, y `isFullyInvoiced()`, `lastAcceptance()` y `hasInsurerItems()` siguen leyendo siempre de la base. También los usan controles previos a escribir (la entrega, la creación de la OT), donde un dato precargado y desactualizado dejaría pasar algo indebido |
+| Reporte de aseguradoras | Usa las filas y las facturas del primer resumen, sin pedirlo otra vez, y lee en lote presupuestos, primeras autorizaciones y facturas |
+| Por cobrar a hoy | `ReportService::receivablesByClient()`: una sola lectura agrupada, en lugar de una por aseguradora. Con `recipient_type=insurer` la consulta trae solo las facturas de aseguradoras |
+
+Mediciones con las 50 000 facturas (MySQL 8.4.3 local). El script ahora carga presupuesto, autorización, aceptación y reparto facturado en cada
+siniestro, y deja abiertos los del último mes: por eso el "antes" no es el de 2.212.
+
+| Endpoint (mes en curso) | Antes | Ahora | Umbral (3 s, 128 MB) |
+|---|---|---|---|
+| `reports/claims` | 10,6 s, 40 MB, 3927 consultas | 1,2 s, 48 MB, 33 consultas | Cumple |
+| `reports/insurers` | 20,5 s, 50 MB, 7870 consultas | 2,9 y 3,1 s, 48 MB, 133 consultas | **En el límite del tiempo**; la memoria cumple |
+
+* **Condiciones:** antes y ahora se midieron el mismo día, sobre los mismos datos (154 siniestros en el mes) y con la máquina libre; el "antes",
+  una sola vez. Con otros procesos corriendo, `reports/insurers` llegó a dar entre 4 y 5 s.
+* **Dónde queda el tiempo de `reports/insurers`:** cerca del 40 % en las filas de los siniestros, un 35 % en las facturas con saldo y un 12 % en los
+  motivos de rechazo y la rentabilidad, que consultan por aseguradora (no por siniestro). Estos dos no se tocaron: el plan
+  aprobado los dejaba fuera, salvo decisión del usuario.
+
+Comprobaciones (corrida local, sin la suite completa):
+
+* **Mismas respuestas que `main`**, byte a byte, sobre la base de volumen con casos agregados (autorizaciones vencidas y de dos versiones, dos
+  siniestros en una recepción, presupuestos cancelados y eliminados, repartos sustituidos, borradores, anulaciones, notas de crédito y una
+  aseguradora eliminada): `reports/claims` y `reports/insurers` (JSON y CSV, con y sin filtros), 13 resúmenes de siniestros,
+  `reports/receivables` por tipo de destinatario y de un cliente, `reports/clients` y el estado de cuenta de una aseguradora.
+* **Tests nuevos:** `ClaimReportsBatchTest` (las mismas consultas con 2 siniestros que con 6, "por cobrar a hoy" contra `reports/receivables`, dos
+  siniestros de una recepción y los métodos en lote contra los de a uno). Ningún test existente se modificó.
+* **SQLite:** 238 tests y 7101 aserciones, en verde (siniestros, aseguradoras, reportes, entregas, clientes, presupuestos, OT, integridad y
+  facturas con saldo). **MySQL 8.4.3:** 40 tests y 2438 aserciones, en verde (los de los dos reportes, los demás reportes, la vigencia de las
+  autorizaciones y las facturas con saldo).
+* Bases y storage temporales, borrados al terminar. Sin cambios en pantallas: la revisión en el navegador sigue prevista para el final de las
+  tres entregas.
+
 ---
 
 ## 3. Frontend

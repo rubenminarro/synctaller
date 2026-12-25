@@ -512,27 +512,8 @@ class ReportService
     public function receivables(?InvoiceRecipientType $recipientType = null, ?int $clientId = null): array
     {
         $today = now()->startOfDay();
-        $insurerClients = $this->insurerClientIds();
-
-        $rows = Invoice::outstanding($clientId)
-            // La OT y el siniestro solo se muestran en el detalle de un cliente.
-            ->with($clientId ? ['client', 'workOrder', 'allocation.claim'] : ['client'])
-            ->orderBy('id')
-            ->get()
-            ->map(function (Invoice $invoice) use ($today, $insurerClients) {
-                $due = $invoice->condition === InvoiceCondition::CREDIT && $invoice->due_date ? $invoice->due_date : $invoice->issue_date;
-
-                return [
-                    'invoice' => $invoice,
-                    'balance' => $invoice->balance(),
-                    'type' => $this->recipientType($invoice->client_id, $insurerClients),
-                    'due_date' => $due,
-                    'days_overdue' => $due->lt($today) ? (int) $due->diffInDays($today) : 0,
-                ];
-            })
-            ->filter(fn (array $row) => bccomp($row['balance'], '0', 2) > 0)
-            ->filter(fn (array $row) => ! $recipientType || $row['type'] === $recipientType)
-            ->values();
+        // La OT y el siniestro solo se muestran en el detalle de un cliente.
+        $rows = $this->receivableRows($recipientType, $clientId, $clientId ? ['client', 'workOrder', 'allocation.claim'] : ['client']);
 
         $types = $recipientType ? [$recipientType] : InvoiceRecipientType::cases();
 
@@ -581,6 +562,63 @@ class ReportService
         }
 
         return $report;
+    }
+
+    /**
+     * Los totales de receivables() con el mismo saldo, vencido y antigüedad de cada cliente, en una sola lectura (R-5): el
+     * bloque a hoy del reporte de aseguradoras. Los clientes van en el orden de receivables().
+     */
+    public function receivablesByClient(InvoiceRecipientType $recipientType): array
+    {
+        $rows = $this->receivableRows($recipientType, columns: ['id', 'client_id', 'status', 'condition', 'issue_date', 'due_date', 'total']);
+
+        return [
+            'as_of' => now()->toDateString(),
+            'totals' => $this->receivableTotals($rows),
+            'clients' => $rows
+                ->groupBy(fn (array $row) => $row['invoice']->client_id)
+                ->map(fn (Collection $group, int $clientId) => [
+                    'client_id' => $clientId,
+                    'totals' => $this->receivableTotals($group),
+                    'max_days_overdue' => $group->max('days_overdue'),
+                ])
+                ->sortByDesc(fn (array $row) => (float) $row['totals']['balance'])
+                ->values(),
+        ];
+    }
+
+    /**
+     * Facturas con saldo, con su vencimiento, atraso y tipo de destinatario.
+     *
+     * @param  string[]  $relations
+     * @param  list<string>  $columns  las de la factura que usa quien llama
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function receivableRows(?InvoiceRecipientType $recipientType = null, ?int $clientId = null, array $relations = [], array $columns = ['*']): Collection
+    {
+        $today = now()->startOfDay();
+        $insurerClients = $this->insurerClientIds();
+
+        return Invoice::outstanding($clientId, $columns)
+            // Las de las aseguradoras se eligen en SQL: son una parte chica de las facturas.
+            ->when($recipientType === InvoiceRecipientType::INSURER, fn ($q) => $q->whereIn('invoices.client_id', $insurerClients))
+            ->with($relations)
+            ->orderBy('id')
+            ->get()
+            ->map(function (Invoice $invoice) use ($today, $insurerClients) {
+                $due = $invoice->condition === InvoiceCondition::CREDIT && $invoice->due_date ? $invoice->due_date : $invoice->issue_date;
+
+                return [
+                    'invoice' => $invoice,
+                    'balance' => $invoice->balance(),
+                    'type' => $this->recipientType($invoice->client_id, $insurerClients),
+                    'due_date' => $due,
+                    'days_overdue' => $due->lt($today) ? (int) $due->diffInDays($today) : 0,
+                ];
+            })
+            ->filter(fn (array $row) => bccomp($row['balance'], '0', 2) > 0)
+            ->filter(fn (array $row) => ! $recipientType || $row['type'] === $recipientType)
+            ->values();
     }
 
     /**
