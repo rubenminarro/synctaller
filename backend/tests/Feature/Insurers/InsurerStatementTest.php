@@ -152,6 +152,29 @@ class InsurerStatementTest extends ClaimTestCase
         $this->assertStringStartsWith('%PDF', $pdf);
     }
 
+    /**
+     * R-5, docs/diseno-r5.md, sección 4: en el de la aseguradora también cuentan las filas de "Saldo por siniestro".
+     */
+    public function test_the_pdf_is_rejected_with_more_than_250_rows(): void
+    {
+        $this->actingAsAdmin();
+        [$insurer, , $claimInvoice] = $this->insurerWithDebt();
+        $this->postJson("/api/invoices/{$claimInvoice['id']}/payments", ['amount' => 1, 'method' => 'cash'])->assertCreated();
+        $payment = collect((array) DB::table('payments')->where('invoice_id', $claimInvoice['id'])->first())->except('id')->all();
+        $repeat = fn (int $times) => DB::table('payments')->insert(array_map(fn () => [...$payment, 'receipt_number' => 'R5-'.($n = self::uniqueDigits()), 'receipt_sequence' => 900000 + (int) $n], range(1, $times)));
+
+        // 3 movimientos, 2 pendientes y 2 filas por siniestro: con 243 cobros más son 250.
+        $repeat(243);
+        $this->get("/api/insurers/{$insurer->id}/statement?format=pdf")->assertOk()->assertHeader('Content-Type', 'application/pdf');
+
+        $repeat(1);
+        $this->get("/api/insurers/{$insurer->id}/statement?format=pdf")
+            ->assertStatus(422)
+            ->assertJsonPath('error_code', 'VALIDATION_ERROR')
+            ->assertJsonPath('message', 'El estado de cuenta tiene 251 filas y el PDF admite hasta 250. Elija un período más corto o descargue el CSV.');
+        $this->get("/api/insurers/{$insurer->id}/statement?format=csv")->assertOk();
+    }
+
     public function test_the_period_is_validated(): void
     {
         $this->actingAsAdmin();

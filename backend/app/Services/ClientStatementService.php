@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\ClientException;
 use App\Models\Client;
 use App\Models\ClientCredit;
 use App\Support\Format;
@@ -16,6 +17,9 @@ use Carbon\CarbonInterface;
  */
 class ClientStatementService
 {
+    /** Filas que admite el PDF de un estado de cuenta (R-5, docs/diseno-r5.md, sección 4). El CSV no tiene límite. */
+    private const PDF_ROWS = 250;
+
     public function __construct(
         protected FinancialLedgerQuery $ledger,
         protected ReportService $reportService,
@@ -133,6 +137,8 @@ class ClientStatementService
      */
     public function pdf(array $statement): array
     {
+        $this->ensurePdfFits(count($statement['movements']) + count($statement['pending_invoices']));
+
         return $this->documentPdfService->render('pdf.statement', $this->filename($statement, 'pdf'), [
             'title' => 'Estado de cuenta',
             'statement' => $statement,
@@ -140,6 +146,19 @@ class ClientStatementService
             'money' => fn ($amount) => Format::money($amount),
             'date' => fn (?string $date) => $date ? CarbonImmutable::parse($date)->format('d/m/Y') : '',
         ]);
+    }
+
+    /**
+     * Un estado de cuenta se entrega completo: si no entra en el PDF se rechaza, no se recorta. Con mensaje propio, porque la
+     * descarga muestra `message` y no los errores por campo.
+     */
+    public function ensurePdfFits(int $rows): void
+    {
+        if ($rows > self::PDF_ROWS) {
+            $message = "El estado de cuenta tiene {$rows} filas y el PDF admite hasta ".self::PDF_ROWS.'. Elija un período más corto o descargue el CSV.';
+
+            throw new ClientException($message, 422, 'VALIDATION_ERROR', ['format' => [$message]]);
+        }
     }
 
     public function periodLabel(array $statement, string $format = 'Y-m-d'): string

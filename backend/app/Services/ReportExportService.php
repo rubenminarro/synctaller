@@ -260,6 +260,12 @@ class ReportExportService
         'without_closing_count' => 'OT sin cierre económico',
     ];
 
+    /** Filas de cada tabla que imprime el PDF (R-5, docs/diseno-r5.md, sección 4). El CSV no tiene límite. */
+    private const PDF_ROWS = 250;
+
+    /** Celdas de todas las tablas del PDF: lo que tarda en dibujarse depende de ellas, no solo de las filas. */
+    private const PDF_CELLS = 4000;
+
     public function __construct(
         protected DocumentPdfService $documentPdfService
     ) {}
@@ -325,8 +331,33 @@ class ReportExportService
         return $this->documentPdfService->render('pdf.report', $this->filename($name, $report, 'pdf'), [
             'title' => $title,
             'period' => $this->periodLabel($report),
-            'sections' => $this->sections($report),
+            'sections' => $this->limitForPdf($this->sections($report)),
         ], 'landscape');
+    }
+
+    /**
+     * Las primeras filas de cada tabla que entran en el PDF, con el total en `total_rows`. Si entre todas pasan de
+     * PDF_CELLS, las tablas chicas van enteras y las largas se reparten el resto en partes iguales.
+     *
+     * @param  array<int, array{title: string, columns: string[], rows: array<int, array<int, string>>}>  $sections
+     * @return array<int, array{title: string, columns: string[], rows: array<int, array<int, string>>, total_rows: int}>
+     */
+    private function limitForPdf(array $sections): array
+    {
+        $cells = array_map(fn (array $section) => min(count($section['rows']), self::PDF_ROWS) * count($section['columns']), $sections);
+        asort($cells);
+        $available = self::PDF_CELLS;
+        $pending = count($cells);
+
+        foreach ($cells as $i => $needed) {
+            $granted = min($needed, intdiv($available, $pending--));
+            $available -= $granted;
+            $total = count($sections[$i]['rows']);
+            $limit = $total === 0 ? 0 : max(1, intdiv($granted, count($sections[$i]['columns'])));
+            $sections[$i] = [...$sections[$i], 'rows' => array_slice($sections[$i]['rows'], 0, $limit), 'total_rows' => $total];
+        }
+
+        return $sections;
     }
 
     /**

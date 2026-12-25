@@ -367,6 +367,10 @@ Cada cambio de regla actualiza este documento en la misma rama.
 * **Documentos sin copia del emisor** (`GET reports/issuer-snapshots`, permiso `reports.issuer-snapshots`, solo
   administrador; FAC-01, historial 2.162): sin período, lista las facturas emitidas o anuladas y las notas de crédito sin
   copia de los datos del emisor (6.10, 6.28), con sus totales; se exporta con `?format=csv|pdf`.
+* **Límite del PDF** (R-5, historial 2.216; `ReportExportService`): cada tabla imprime hasta 250 filas, y entre todas hasta
+  4000 celdas (filas × columnas): las tablas chicas van enteras y las largas se reparten el resto. Una tabla recortada lleva
+  la leyenda "Se muestran 250 de 444 filas. La lista completa está en el CSV.". Los totales son siempre los de todas las
+  filas. La pantalla y el CSV no tienen límite. Los estados de cuenta no se recortan: 6.42 y 6.55.
 
 ## 6.15 Compras
 
@@ -1441,7 +1445,9 @@ Tarea COB-05 de la línea FCS, Fase 2A ([`diseno-cob-cobranza.md`](diseno-cob-co
   la aseguradora (ASE-01, 6.55). Las facturas pendientes traen también `claim_number` (6.55).
 * **PDF:** datos del taller y del cliente, período, fecha de emisión, resumen, movimientos con el saldo anterior y los
   totales, facturas pendientes y la leyenda "Documento informativo, sin valor fiscal". No se envía por email desde el
-  sistema (P-4).
+  sistema (P-4). Admite hasta 250 filas entre movimientos y facturas pendientes (R-5, historial 2.216): con más, `422
+  VALIDATION_ERROR` en `format`, con un `message` que pide un período más corto o el CSV. No se recorta, porque es un
+  documento que se entrega.
 
 ## 6.43 Gestiones de cobranza
 
@@ -2049,7 +2055,8 @@ el 2026-12-22, historial 2.205). Implementado el 2026-12-22 (historial 2.206; `I
   `policy_number`, `plate` e `insured_name`, el dueño de la recepción) si la factura sale del reparto de un siniestro
   (`invoice.allocation.claim`); si no, `null`.
 * **Archivos:** `estado-de-cuenta-aseguradora-{id}[_{desde}_{hasta}].csv|pdf`, con las columnas del siniestro, la
-  antigüedad, el saldo por siniestro y la leyenda "Documento informativo, sin valor fiscal". No se envía por email.
+  antigüedad, el saldo por siniestro y la leyenda "Documento informativo, sin valor fiscal". No se envía por email. El PDF
+  tiene el límite de 250 filas del estado de cuenta del cliente (6.42), y cuentan también las de "Saldo por siniestro".
 * **Aseguradora inactiva:** tiene estado de cuenta. **Eliminada:** `404 RESOURCE_NOT_FOUND`; su cliente conserva el suyo
   (`clients/{id}/statement`).
 * **Gestiones de cobranza** (6.43, sin tabla, campo ni permiso nuevos): las de la aseguradora se registran con su cliente.
